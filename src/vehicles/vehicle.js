@@ -6,16 +6,16 @@ import { SEA_LEVEL } from '../world/layout.js';
 import { headlightTex } from '../gfx/textures.js';
 
 export const SPECS = {
-  compact: { name: 'Fiamma Pico', len: 3.7, w: 1.7, h: 1.45, mass: 950, vmax: 36, accel: 13, grip: 7.5, steer: 0.62, profile: 'hatch', colors: ['#d8342c', '#f2f0e8', '#3a7bd5', '#f5c542', '#4caf50', '#222'] },
-  sedan: { name: 'Varenne Berlina', len: 4.6, w: 1.82, h: 1.45, mass: 1400, vmax: 44, accel: 13.5, grip: 7, steer: 0.55, profile: 'sedan', colors: ['#1d1d22', '#c0c4c8', '#7a1220', '#203a5a', '#e8e6e0', '#4a4f55'] },
-  sports: { name: 'Saetta GT', len: 4.4, w: 1.95, h: 1.18, mass: 1250, vmax: 70, accel: 25, grip: 9.5, steer: 0.55, profile: 'sport', colors: ['#e0201c', '#ffb400', '#101010', '#1a6aff', '#f4f4f4', '#6a1aa0'] },
-  muscle: { name: 'Toro 72', len: 4.9, w: 1.95, h: 1.32, mass: 1550, vmax: 56, accel: 19, grip: 6.2, steer: 0.5, profile: 'muscle', colors: ['#1a3a6a', '#7a1a1a', '#e8b030', '#0e0e0e'] },
+  compact: { name: 'Fiamma Pico', len: 3.7, w: 1.7, h: 1.45, mass: 950, vmax: 36, accel: 6.5, grip: 7.5, steer: 0.62, profile: 'hatch', colors: ['#d8342c', '#f2f0e8', '#3a7bd5', '#f5c542', '#4caf50', '#222'] },
+  sedan: { name: 'Varenne Berlina', len: 4.6, w: 1.82, h: 1.45, mass: 1400, vmax: 44, accel: 9, grip: 7, steer: 0.55, profile: 'sedan', colors: ['#1d1d22', '#c0c4c8', '#7a1220', '#203a5a', '#e8e6e0', '#4a4f55'] },
+  sports: { name: 'Saetta GT', len: 4.4, w: 1.95, h: 1.18, mass: 1250, vmax: 64, accel: 15, grip: 9.5, steer: 0.55, profile: 'sport', colors: ['#e0201c', '#ffb400', '#101010', '#1a6aff', '#f4f4f4', '#6a1aa0'] },
+  muscle: { name: 'Toro 72', len: 4.9, w: 1.95, h: 1.32, mass: 1550, vmax: 56, accel: 12.5, grip: 6.2, steer: 0.5, profile: 'muscle', colors: ['#1a3a6a', '#7a1a1a', '#e8b030', '#0e0e0e'] },
   van: { name: 'Corriere', len: 5.2, w: 2.0, h: 2.3, mass: 2300, vmax: 31, accel: 8.5, grip: 6, steer: 0.5, profile: 'van', colors: ['#f2f2f0', '#2a5a8a', '#c8a040', '#555'] },
-  truck: { name: 'Titano', len: 7.6, w: 2.45, h: 3.2, mass: 6500, vmax: 26, accel: 5.5, grip: 6, steer: 0.42, profile: 'truck', colors: ['#c84a1a', '#2a6a3a', '#3a3a3a', '#e0e0e0'] },
-  taxi: { name: 'Taxi Fiamma', len: 4.6, w: 1.82, h: 1.45, mass: 1400, vmax: 44, accel: 13.5, grip: 7, steer: 0.55, profile: 'sedan', colors: ['#f6c21a'], taxi: true },
-  police: { name: 'Polizia Interceptor', len: 4.7, w: 1.85, h: 1.45, mass: 1500, vmax: 58, accel: 19, grip: 8.5, steer: 0.58, profile: 'sedan', colors: ['#f4f4f4'], police: true },
-  moto: { name: 'Scintilla 125', len: 2.0, w: 0.7, h: 1.1, mass: 180, vmax: 40, accel: 16, grip: 8, steer: 0.7, profile: 'moto', colors: ['#d02020', '#2050d0', '#e0e0e0', '#ffb020'], bike: true },
-  phantom: { name: 'Fantôme de Minuit', len: 4.8, w: 1.95, h: 1.25, mass: 1600, vmax: 64, accel: 22, grip: 8, steer: 0.55, profile: 'muscle', colors: ['#120018'], phantom: true },
+  truck: { name: 'Titano', len: 7.6, w: 2.45, h: 3.2, mass: 6500, vmax: 26, accel: 4.2, grip: 6, steer: 0.42, profile: 'truck', colors: ['#c84a1a', '#2a6a3a', '#3a3a3a', '#e0e0e0'] },
+  taxi: { name: 'Taxi Fiamma', len: 4.6, w: 1.82, h: 1.45, mass: 1400, vmax: 44, accel: 9, grip: 7, steer: 0.55, profile: 'sedan', colors: ['#f6c21a'], taxi: true },
+  police: { name: 'Polizia Interceptor', len: 4.7, w: 1.85, h: 1.45, mass: 1500, vmax: 58, accel: 13, grip: 8.5, steer: 0.58, profile: 'sedan', colors: ['#f4f4f4'], police: true },
+  moto: { name: 'Scintilla 125', len: 2.0, w: 0.7, h: 1.1, mass: 180, vmax: 40, accel: 11, grip: 8, steer: 0.7, profile: 'moto', colors: ['#d02020', '#2050d0', '#e0e0e0', '#ffb020'], bike: true },
+  phantom: { name: 'Fantôme de Minuit', len: 4.8, w: 1.95, h: 1.25, mass: 1600, vmax: 64, accel: 15, grip: 8, steer: 0.55, profile: 'muscle', colors: ['#120018'], phantom: true },
 };
 
 const PROFILES = {
@@ -222,9 +222,10 @@ export class Vehicle {
       vr = damp(vr, 0, grip, dt);
       if (this.handbrake) vf = damp(vf, 0, 0.8, dt);
       // direction (modèle bicyclette)
-      const speedFactor = 1 / (1 + Math.abs(vf) * 0.045);
+      // vitesse de lacet maximale décroissante avec la vitesse (stabilité à haute vitesse)
       this.steerVis = damp(this.steerVis, this.steer, 8, dt);
-      const yawRate = this.steerVis * sp.steer * vf / (sp.len * 0.55) * speedFactor * 1.6;
+      const av = Math.abs(vf);
+      const yawRate = this.steerVis * Math.sign(vf) * sp.steer * 3.2 * Math.min(1, av / 5) / (1 + av * 0.045);
       this.angVel = damp(this.angVel, yawRate * (this.handbrake ? 1.5 : 1), this.handbrake ? 4 : 10, dt);
     } else {
       this.angVel *= Math.exp(-0.5 * dt);
@@ -321,5 +322,13 @@ export class Vehicle {
     if (this.dead) { this.wreckT += dt; if (this.wreckT < 20 && Math.random() < 0.2) G.fx.smokePuff(this.pos.clone().setY(this.pos.y + 1), 0.12, 2); }
     this.updateMesh();
   }
-  dispose() { this.G.scene.remove(this.mesh); this.body.geometry.dispose(); this.disposed = true; }
+  dispose() {
+    this.G.scene.remove(this.mesh);
+    const shared = new Set([glassMat, tireMat, rimMat, chromeMat, darkMat, seatMat, wreckMat]);
+    this.mesh.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      const m = o.material; if (m && !shared.has(m)) m.dispose();
+    });
+    this.disposed = true;
+  }
 }

@@ -103,7 +103,7 @@ export class Actor {
     else if (lying && this.alive) this.model.setPose('dead');
     this.root.position.set(this.pos.x, this.pos.y + this.downRot * 0.25, this.pos.z);
     this.root.rotation.set(-this.downRot * Math.PI / 2 * 0.98, this.yaw + this.downSpin * this.downRot * 0.1, 0, 'YXZ');
-    this.root.visible = !this.hidden;
+    this.root.visible = !this.hidden && !this.culled;
     const hs = Math.hypot(this.vel.x, this.vel.z);
     this.anim.speed = this.down > 0 ? 0 : hs; this.anim.grounded = this.grounded || this.swimming; this.anim.vy = this.vel.y;
     if (this.swimming) { this.anim.speed = hs * 0.6; }

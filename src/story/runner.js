@@ -2,7 +2,7 @@
 // (déplacements, dialogues, choix, combats, boss, poursuites, cinématiques), gestion des échecs et de la mort.
 import * as THREE from 'three';
 import { NPC } from '../actors/npcs.js';
-import { POI } from '../world/layout.js';
+import { POI, terrainHeight } from '../world/layout.js';
 import { frand, clamp } from '../core/util.js';
 
 export class Abort extends Error { constructor(r) { super(r || 'abort'); this.abort = true; } }
@@ -43,7 +43,7 @@ export class Story {
     }
     if (this.beam.visible) { this.beamMat.opacity = 0.25 + Math.sin(G.time * 3) * 0.08; this.ring.rotation.z += dt; this.ring.scale.setScalar(1 + Math.sin(G.time * 4) * 0.08); }
   }
-  startPos(ch) { const p = ch.start.poi ? POI[ch.start.poi] : ch.start; return new THREE.Vector3(p.x, p.y ?? 0.14, p.z); }
+  startPos(ch) { const p = ch.start.poi ? POI[ch.start.poi] : ch.start; return new THREE.Vector3(p.x, p.y ?? Math.max(0.14, terrainHeight(p.x, p.z)), p.z); }
   showBeam(p, color = 0xffcf4a) { if (!p) { this.beam.visible = this.ring.visible = false; return; } this.beam.visible = this.ring.visible = true; this.beam.position.set(p.x, (p.y || 0) + 45, p.z); this.ring.position.set(p.x, (p.y || 0) + 0.3, p.z); this.beamMat.color.set(color); this.ring.material.color.set(color); }
   async startChapter() {
     const G = this.G; if (this.active) return;
@@ -73,6 +73,7 @@ export class Story {
     // chapitre terminé
     this.cleanup(true);
     this.active = false; this.chapter++;
+    if (this.chapter >= 1) G.flags.standAwakened = true; if (this.chapter >= 4) G.stand.unlocked.gold = true; if (this.chapter >= 8) G.stand.unlocked.rewind = true;
     G.hud.setObjective(null); G.hud.showBoss(null);
     G.player.controlsEnabled = true; G.rig.clearCine(); G.hud.letterbox(false); G.env.locked = false; G.populationDensity = 1; G.trafficDensity = 1;
     G.save.write();

@@ -83,7 +83,7 @@ export class Humanoid {
     this.headMesh = add(head, headGeo, skinM);
     if (!o.stand && o.face !== false) {
       const ft = faceTex(o.skin || SKINS[0], o.eyes || '#2a1a10', fem);
-      const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.6, transparent: false });
+      const fk = 'faceMat' + (o.skin || SKINS[0]) + (o.eyes || '') + fem; if (!matCache.has(fk)) matCache.set(fk, new THREE.MeshStandardMaterial({ map: ft, roughness: 0.6 })); const fm = matCache.get(fk);
       const face = add(head, cached('face' + fem, () => { const g = new THREE.SphereGeometry(0.1165, 16, 12, -Math.PI * 0.32 + Math.PI / 2 - Math.PI / 2, Math.PI * 0.64, Math.PI * 0.25, Math.PI * 0.45); g.scale(fem ? 0.92 : 0.95, 1.12, 1.0); g.translate(0, 0.11, 0.0015); g.rotateY(0); return g; }), fm);
       face.castShadow = false;
     }
@@ -117,7 +117,7 @@ export class Humanoid {
     if (o.skirt) add(hips, cached('skirt', () => { const g = new THREE.CylinderGeometry(0.17, 0.3, 0.45, 14, 1, true); g.translate(0, -0.2, 0); return g; }), mat(o.skirt, { extra: { side: THREE.DoubleSide } }));
     if (o.coat) {
       const cm = o.stand ? o.standMat : mat(o.coat, { rough: 0.7, extra: { side: THREE.DoubleSide } });
-      this.coatTail = add(hips, cached('coat' + b, () => { const g = new THREE.CylinderGeometry(0.2 * b, 0.34 * b, 0.72, 14, 3, true, Math.PI * 0.12, Math.PI * 1.76); g.translate(0, -0.33, -0.01); return g; }), cm);
+      this.coatTail = add(hips, cached('coat' + b, () => { const g = new THREE.CylinderGeometry(0.2 * b, 0.36 * b, 0.74, 16, 3, true, Math.PI * 0.27, Math.PI * 1.46); g.translate(0, -0.33, -0.01); return g; }), cm);
       add(chest, cached('coatTop' + b + h, () => { const g = new THREE.SphereGeometry(0.215 * b, 14, 10); g.scale(1.14, 1.08 * h, 0.78); g.translate(0, 0.1 * h, -0.005); return g; }), cm);
       for (const sh of [this.lSh, this.rSh]) add(sh, capsule(0.062 * b, 0.2 * h), cm);
       // col relevé

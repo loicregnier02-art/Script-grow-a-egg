@@ -366,13 +366,13 @@ export const CHAPTERS = [
       await S.until(() => { if (!lucia.alive) throw new Fail("Lucia n'a pas survécu."); return foes.filter((f) => f.alive).length <= 3; });
       // l'instant décisif
       const shooter = foes.find((f) => f.alive && f.weapon === 'gun') || foes.find((f) => f.alive);
-      shooter.faceTo(lucia.pos); shooter.model.setPose('aim');
+      if (shooter) { shooter.faceTo(lucia.pos); shooter.model.setPose('aim'); }
       G.timeScale = 0.15; G.renderer.u.uMenace.value = 0.5;
       await S.talk([['lucia', "JONAS !", { auto: 1.2 }], ['voice', "Maintenant, Jonas. Étire l'instant. Fais durer la lumière.", { auto: 2.5 }]], { cam: false });
       const ok = await S.qte('KeyG', "L'HEURE DORÉE !", 4);
       G.timeScale = 1; G.renderer.u.uMenace.value = 0;
       G.stand.unlocked.gold = true; G.stand.energy = 100; G.stand.goldCD = 0; G.stand.goldenHour();
-      if (shooter.alive) { shooter.takeHit({ dmg: 999, from: G.player, kind: 'stand', knock: new THREE.Vector3(0, 6, 0), down: true }); }
+      if (shooter && shooter.alive) { shooter.takeHit({ dmg: 999, from: G.player, kind: 'stand', knock: new THREE.Vector3(0, 6, 0), down: true }); }
       G.hud.toast(`Nouveau pouvoir : L'HEURE DORÉE (${G.input.label('KeyG')}) — le temps ralentit, pas toi.`, 'good');
       if (!ok) await S.talk([['jonas', "(J'ai failli être trop lent... mais la lumière m'a attendu.)"]]);
       await S.fight(foes.filter((f) => f.alive), 'Élimine le reste de l\'escouade', { protect: [lucia] });

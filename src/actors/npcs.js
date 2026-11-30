@@ -8,6 +8,7 @@ import { strike, shoot, friendly } from './combat.js';
 import { clamp, damp, dampAngle, angleDiff, frand, fpick, dist2 } from '../core/util.js';
 import { districtAt, XS, ZS, terrainHeight } from '../world/layout.js';
 
+const GUN_GEO = new THREE.BoxGeometry(0.05, 0.12, 0.22), GUN_MAT = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.3 });
 const FEM_NAMES = ['Giulia', 'Chiara', 'Sofia', 'Élodie', 'Camille', 'Francesca', 'Inès', 'Lucie', 'Aurora', 'Nadia', 'Bianca', 'Léa'];
 const MAL_NAMES = ['Marco', 'Luca', 'Théo', 'Antoine', 'Paolo', 'Karim', 'Enzo', 'Hugo', 'Matteo', 'Samir', 'Rocco', 'Julien'];
 
@@ -61,7 +62,7 @@ export class NPC extends Actor {
     this.talkable = o.talkable ?? (this.brain === 'civ'); this.story = !!o.story; this.persistent = !!o.persistent || this.story;
     this.barkT = frand(3, 10); this.loop = null; this.aggro = 0; this.calledPolice = false; this.dog = null;
     this.guardT = 0; this.blockChance = o.blockChance ?? (this.brain === 'hostile' ? 0.15 : 0);
-    if (this.weapon === 'gun') { const g = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.22), new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.3 })); g.position.set(0, -0.32, 0.08); this.model.rEl.add(g); }
+    if (this.weapon === 'gun') { const g = new THREE.Mesh(GUN_GEO, GUN_MAT); g.position.set(0, -0.32, 0.08); this.model.rEl.add(g); }
     if (this.profile === 'tourist' || Math.random() < 0.15) this.hasPhone = true;
   }
   // ----------------- IA -----------------
@@ -400,6 +401,8 @@ export class NPCs {
       const d = Math.hypot(n.pos.x - focus.x, n.pos.z - focus.z);
       if (!n.persistent && (d > 150 || (!n.alive && n.deadT > 25 && d > 25))) { this.remove(n); continue; }
       if (n.vehicle) continue;
+      const near = d < 38; if (n._shadow !== near) { n._shadow = near; n.root.traverse((o) => { if (o.isMesh && !o.userData.outline) o.castShadow = near; }); }
+      n.culled = d > 125;
       // IA allégée au loin
       if (d > 80 && !n.persistent) { n.thinkT -= dt; if (n.thinkT > 0) { n.sync(dt * 0); continue; } n.thinkT = 0.3; }
       n.update(dt);

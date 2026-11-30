@@ -23,7 +23,10 @@ export class Police {
     const G = this.G; if (e.from !== G.player || this.suppressed) return;
     const t = e.target;
     if (t.team === 'police') this.report(Math.max(2, this.heat), t.pos);
-    else if (t.team === 'civ' && this.copSees(t.pos)) this.report(1, t.pos);
+    else if (t.team === 'civ') {
+      if (G.time - (this.lastAssault || -99) > 4) { this.lastAssault = G.time; G.rep.addKarma(-2, 'Agression d\'un passant'); }
+      if (this.copSees(t.pos)) this.report(1, t.pos);
+    }
   }
   onDeath(e) {
     const G = this.G; if (e.from !== G.player || this.suppressed) return;

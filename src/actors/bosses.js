@@ -14,7 +14,7 @@ export function telegraph(G, pos, radius, delay, onHit, color = 0xff2a2a) {
   const tick = (dt) => {
     t += dt; m.material.opacity = 0.15 + (t / delay) * 0.45; m.scale.setScalar(Math.min(1, t / delay));
     if (t >= delay) {
-      G.scene.remove(m); G.scene.remove(edge);
+      G.scene.remove(m); G.scene.remove(edge); m.geometry.dispose(); edge.geometry.dispose(); m.material.dispose(); edge.material.dispose();
       const P = G.player; if (P.alive && Math.hypot(P.pos.x - pos.x, P.pos.z - pos.z) < radius && P.pos.y < m.position.y + 2.5) onHit(P);
       for (const a of G.actors) if (a.team === 'ally' && a.alive && Math.hypot(a.pos.x - pos.x, a.pos.z - pos.z) < radius) onHit(a);
       return true;

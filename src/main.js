@@ -247,11 +247,12 @@ function loop() {
     else U.uFreeze.value = damp(U.uFreeze.value, 0, 6, realDt);
     G.time += wdt; G.rep.stats.playTime += realDt;
     G.env.update(st === 'menu' ? realDt : wdt, G.camera.position, P.vehicle ? P.vehicle.pos : P.pos);
-    if (st === 'play' && I.hit('KeyF') && !P.vehicle && P.alive && P.controlsEnabled) G.vehicles.tryEnter(P);
     P.update(wdt, pdt); P.sync(pdt);
     S.update(wdt, pdt);
     G.npcs.update(wdt);
+    const wantEnter = st === 'play' && I.hit('KeyF') && !P.vehicle && P.alive && P.controlsEnabled;
     G.vehicles.update(wdt);
+    if (wantEnter) G.vehicles.tryEnter(P);
     G.police.update(wdt);
     G.projectiles.update(wdt);
     for (let i = G.tickers.length - 1; i >= 0; i--) if (G.tickers[i](wdt)) G.tickers.splice(i, 1);
