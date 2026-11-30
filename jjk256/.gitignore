@@ -1,0 +1,5 @@
+out/frames/
+out/audio.wav
+plates/*.png
+!plates/g_*.png
+__pycache__/
