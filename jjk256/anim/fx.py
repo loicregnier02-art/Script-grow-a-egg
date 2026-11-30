@@ -13,23 +13,26 @@ GRADES = {
     # light, mid, shadow, ink,  chroma keep
     "dusk": ("#DCCFBF", "#A89C97", "#6C6577", "#1C1620", .35),
     "stone": ("#D8D0C4", "#A49B95", "#68616F", "#1A1520", .30),
+    "station": ("#B9B4A8", "#7D7A80", "#3E3C4A", "#120F16", .45),
+    "station_dark": ("#7C7884", "#4C4858", "#24202E", "#0A080D", .35),
     "cursed": ("#8D7A80", "#584A58", "#2A2232", "#0E0A10", .25),
 }
 _PLATES = {}
 
 
-def plate(name, grade="dusk"):
+def plate(name, grade="dusk", root=None):
     """Posterise a Blender render into 3 cel tones + ink (anime BG look)."""
-    key = (name, grade)
+    root = root or os.path.join(HERE, "plates")
+    key = (root, name, grade)
     if key in _PLATES:
         return _PLATES[key]
-    cache = os.path.join(HERE, "plates", f"g_{name}_{grade}.png")
+    cache = os.path.join(root, f"g_{name}_{grade}.png")
     if os.path.exists(cache):
         img = skia.Image.open(cache)
         _PLATES[key] = img
         return img
     from PIL import Image
-    a = np.asarray(Image.open(os.path.join(HERE, "plates", f"{name}.png")).convert("RGB")).astype(np.float32) / 255
+    a = np.asarray(Image.open(os.path.join(root, f"{name}.png")).convert("RGB")).astype(np.float32) / 255
     lum = a @ np.array([.3, .59, .11], np.float32)
     from PIL import ImageFilter
     L8 = Image.fromarray((lum * 255).astype(np.uint8))
@@ -106,8 +109,8 @@ def bolt(rng, p0, p1, jag, segs):
     return pts
 
 
-def black_flash(cv, f, center, radius, strength=1.0, seed=7, on=1):
-    """Black Flash: black lightning with a crimson aura + space distortion."""
+def black_flash(cv, f, center, radius, strength=1.0, seed=7, on=1, glow="#E0102A", mid="#FF3A3A"):
+    """Black lightning with a coloured aura (glow/mid) + space distortion."""
     if strength <= 0:
         return
     rng = Rng(seed * 31 + f // on)
@@ -120,8 +123,8 @@ def black_flash(cv, f, center, radius, strength=1.0, seed=7, on=1):
         pts = bolt(rng, p0, p1, radius * .09, 7)
         path = poly(pts, closed=False)
         w = rng.uniform(6, 16) * strength
-        cv.drawPath(path, paint(with_alpha(C("#E0102A"), .85 * strength), stroke=w * 2.6, blur=w * .9))
-        cv.drawPath(path, paint(C("#FF3A3A"), stroke=w * 1.3))
+        cv.drawPath(path, paint(with_alpha(C(glow), .85 * strength), stroke=w * 2.6, blur=w * .9))
+        cv.drawPath(path, paint(C(mid), stroke=w * 1.3))
         cv.drawPath(path, paint(C("#050206"), stroke=w * .75))
         # forks
         if rng.random() < .6:
@@ -130,7 +133,7 @@ def black_flash(cv, f, center, radius, strength=1.0, seed=7, on=1):
             b = a + rng.uniform(-.9, .9)
             q1 = (q[0] + math.cos(b) * r * .35, q[1] + math.sin(b) * r * .35)
             fp = poly(bolt(rng, q, q1, radius * .05, 4), closed=False)
-            cv.drawPath(fp, paint(C("#FF3A3A"), stroke=w * .8))
+            cv.drawPath(fp, paint(C(mid), stroke=w * .8))
             cv.drawPath(fp, paint(C("#050206"), stroke=w * .4))
 
 

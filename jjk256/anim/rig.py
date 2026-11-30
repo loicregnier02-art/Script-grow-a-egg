@@ -74,6 +74,8 @@ def to_world(pose, p):
 
 # ---------------------------------------------------------------- parts
 def draw_hand(cv, spec, wr, ang, fist, col, shade, light, lw, R):
+    if spec.get("hand_fn"):
+        return spec["hand_fn"](cv, spec, wr, ang, fist, col, shade, light, lw, R)
     d = dirv(ang)
     n = perp(d)
     if fist >= .5:
@@ -218,8 +220,18 @@ def draw_torso(cv, spec, pose, J, light, lw):
 
 
 def draw_head(cv, spec, pose, J, light, lw, R=None, detail=1.0):
-    """Head in 3/4 view facing right.  Unit = head radius R."""
+    """Head in 3/4 view facing right.  Unit = head radius R.
+    spec['head_fn'](cv, spec, pose, lw_, light) replaces the human head."""
     L, col = spec["len"], spec["col"]
+    if spec.get("head_fn"):
+        R = R or L["headR"]
+        cv.save()
+        cv.translate(*J["headc"])
+        cv.rotate(180 - J["head_ang"])
+        cv.scale(R, R)
+        spec["head_fn"](cv, spec, pose, lw / R, light)
+        cv.restore()
+        return
     R = R or L["headR"]
     c = J["headc"]
     rot = 180 - J["head_ang"]
@@ -373,6 +385,8 @@ def draw_character(cv, spec, pose, light=(-1.0, -0.8), lw=3.2, ghosts=None):
     li = (light[0] * pose["face"], light[1])
     lw_ = lw / pose["s"]
     four = spec.get("arms", 2) == 4
+    for fn in spec.get("behind_all", []):
+        fn(cv, spec, pose, J, lw_)
     if four:
         draw_arm(cv, spec, pose, J, "2B", li, lw_, back=True)
     draw_arm(cv, spec, pose, J, "B", li, lw_, back=True)
@@ -410,6 +424,8 @@ def portrait(cv, spec, x, y, R, ang=180, light=(-1.0, -0.8), lw=4.0, face=1, **e
     top = col.get("top", col["skin"]); top_s = col.get("top_s", col["skin_s"])
     if spec.get("top") == "bare":
         top, top_s = col["skin"], col["skin_s"]
+    if spec.get("bust_col"):
+        top, top_s = spec["bust_col"]
     bust = catmull([(-0.45 * R, 1.1 * R), (0.45 * R, 1.25 * R), (1.6 * R, 1.9 * R), (2.2 * R, 3.6 * R),
                     (-2.6 * R, 3.6 * R), (-2.0 * R, 1.7 * R)], True, .4)
     cel(cv, bust, top, top_s, (light[0] * face, light[1]), R * .12, lw)
