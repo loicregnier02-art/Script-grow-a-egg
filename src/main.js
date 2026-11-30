@@ -188,13 +188,15 @@ function startGame(load) {
   else { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} G.setState('play'); G.story.startChapter(); }
 }
 function setupMenus() {
-  $('btn-new').onclick = () => { if (readSave() && !confirm('Commencer une nouvelle partie ? La sauvegarde actuelle sera remplacée.')) return; startGame(false); };
+  const twice = (btn, label, fn) => { let armed = 0; const orig = btn.textContent; btn.onclick = () => { if (Date.now() - armed < 3000) { btn.textContent = orig; fn(); return; } armed = Date.now(); btn.textContent = label; setTimeout(() => { btn.textContent = orig; }, 3000); }; };
+  $('btn-new').onclick = () => startGame(false);
+  if (readSave()) twice($('btn-new'), 'Écraser la sauvegarde ? Reclique', () => startGame(false));
   $('btn-continue').onclick = () => startGame(true);
   document.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => { G.audio.init(); $(b.dataset.open).classList.add('show'); }));
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => { $(b.dataset.close).classList.remove('show'); }));
   $('btn-resume').onclick = () => togglePause(false);
   $('btn-save').onclick = () => { if (G.story.active) G.hud.toast('Sauvegarde auto au début de chaque chapitre.', 'info'); else { writeSave(); G.hud.toast('Partie sauvegardée.', 'good'); } };
-  $('btn-quit').onclick = () => { if (confirm('Retourner au menu principal ? La progression du chapitre en cours sera perdue.')) location.reload(); };
+  twice($('btn-quit'), 'Progression du chapitre perdue ? Reclique', () => location.reload());
   $('btn-map').onclick = () => { togglePause(false); openMap(true); };
   // options
   const q = $('opt-quality'), s = $('opt-sens'), inv = $('opt-invert'), vm = $('opt-vol'), vmu = $('opt-music'), vs = $('opt-sfx'), ts = $('opt-text');
@@ -237,7 +239,7 @@ function loop() {
   const running = st !== 'menu' && st !== 'pause' && st !== 'map' && st !== 'loading';
   const P = G.player, S = G.stand, U = G.renderer.u;
   if (running) {
-    if (st === 'play' && I.locked) G.rig.input(I.mdx, I.mdy, settings.sens, settings.invert);
+    if (st === 'play' && (I.locked || I.noLock)) G.rig.input(I.mdx, I.mdy, settings.sens, settings.invert);
     if (I.wheel) G.rig.zoom = clamp(G.rig.zoom + I.wheel * 0.1, 0.6, 1.8);
     let pdt = realDt, wdt = realDt;
     if (G.hitstopT > 0) { G.hitstopT -= realDt; pdt = 0; wdt = 0; }

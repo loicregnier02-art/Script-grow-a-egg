@@ -13,17 +13,19 @@ export class Input {
     });
     addEventListener('keyup', (e) => { this.down.delete(e.code); this.released.add(e.code); });
     addEventListener('blur', () => { this.down.clear(); this.mouse = [false, false, false]; });
-    addEventListener('mousemove', (e) => { if (this.locked) { this.mdx += e.movementX; this.mdy += e.movementY; } });
+    addEventListener('mousemove', (e) => { if (this.locked || (this.noLock && this.inside)) { this.mdx += e.movementX; this.mdy += e.movementY; } });
+    canvas.addEventListener('mouseenter', () => { this.inside = true; }); canvas.addEventListener('mouseleave', () => { this.inside = false; });
     canvas.addEventListener('mousedown', (e) => { this.mouse[e.button] = true; this.mPressed[e.button] = true; });
     addEventListener('mouseup', (e) => { this.mouse[e.button] = false; });
     addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; });
+    document.addEventListener('pointerlockerror', () => { this.noLock = true; });
     if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
       navigator.keyboard.getLayoutMap().then((m) => { this.layout = m; }).catch(() => {});
     }
   }
-  lock() { if (!this.locked && this.canvas.requestPointerLock) { try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
+  lock() { if (this.noLock || this.locked || !this.canvas.requestPointerLock) return; try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFails = (this.lockFails || 0) + 1; if (this.lockFails > 1) this.noLock = true; }); } catch (e) { this.noLock = true; } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
   key(c) { return this.enabled && this.down.has(c); }
   hit(c) { return this.enabled && this.pressed.has(c); }
