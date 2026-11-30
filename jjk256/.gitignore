@@ -3,3 +3,6 @@ out/audio.wav
 plates/*.png
 !plates/g_*.png
 __pycache__/
+krita/kra/
+krita/drawn/
+out/drawn_frames/

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=Krita/PythonPlugin
+X-KDE-Library=jjkbuild
+X-Python-2-Compatible=false
+Name=JJK build
+Comment=Batch-builds the JJK 256 .kra cuts, then quits (driven by env vars)

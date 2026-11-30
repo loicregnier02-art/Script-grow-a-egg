@@ -39,7 +39,12 @@ def plate(name, grade="dusk"):
     pal = [np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255 for h in (light, mid, shad, ink)]
     body = lum > .24
     t1, t2 = np.percentile(lum_s[body], [30, 62])
-    band = np.where(lum_s > t2, 0, np.where(lum_s > t1, 1, 2))
+    band = np.where(lum_s > t2, 0, np.where(lum_s > t1, 1, 2)).astype(np.uint8)
+    # clean cel shapes: remove the stipple left by render noise (majority filter)
+    bimg = Image.fromarray(band * 100)
+    for _ in range(3):
+        bimg = bimg.filter(ImageFilter.ModeFilter(9))
+    band = (np.asarray(bimg) // 100).astype(np.int64)
     tint = a / np.maximum(lum_s[..., None], 1e-3)
     tint = 1 + (tint - 1) * keep
     out = np.zeros_like(a)
