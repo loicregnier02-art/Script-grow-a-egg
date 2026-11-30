@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'Écho Doré — Porto Fiamma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Noto+Sans+JP:wght@900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body data-state="loading">
+<div id="game"></div>
+<div id="fx-layer"></div>
+<div id="letterbox"><div></div><div></div></div>
+
+<div id="hud">
+  <div id="minimap-wrap"><canvas id="minimap" width="200" height="200"></canvas><div id="district"></div></div>
+  <div id="bars">
+    <div class="bar hp"><div id="hp-lag"></div><div id="hp-fill"></div></div>
+    <div class="bar st"><div id="st-fill"></div></div>
+    <div id="stand-ui" class="hidden"><span>「GOLDEN HOUR」</span><div class="bar en"><div id="en-fill"></div></div></div>
+  </div>
+  <div id="topright"><div id="money"></div><div id="stars"></div><div id="clock"></div><div id="weather"></div><div id="rep-title"></div></div>
+  <div id="objective"></div><div id="obj-dist"></div>
+  <div id="toasts"></div>
+  <div id="hint"></div>
+  <div id="speedo"></div>
+  <div id="bossbar"><div id="boss-name"></div><div class="bb"><div id="boss-fill"></div></div></div>
+  <div id="crosshair"></div>
+</div>
+<div id="subtitle"></div>
+<div id="dialogue"><div id="dlg-name"></div><div id="dlg-text"></div><div id="dlg-choices"></div><div id="dlg-timer"></div><div class="dlg-next">▼</div></div>
+<div id="quickmenu"></div>
+<div id="card" class="card"></div>
+<div id="bigmap"><canvas id="bigmap-canvas"></canvas><div id="bigmap-info"></div><div class="map-close">Échap / M : fermer</div></div>
+<div id="death"><div class="tbc-arrow"><span>À SUIVRE</span></div><div class="death-msg"></div></div>
+<div id="fade"></div>
+<div id="save-ind">● Sauvegarde</div>
+
+<div id="loading"><div class="logo"><small>Une aventure bizarre à</small><h1>PORTO FIAMMA</h1><h2>L'ÉCHO DORÉ</h2></div><div class="load-bar"><div id="load-fill"></div></div><div id="load-msg">Chargement...</div></div>
+
+<div id="menu" class="screen">
+  <div class="menace-bg"><span>ゴ</span><span>ゴ</span><span>ゴ</span><span>ド</span><span>ゴ</span></div>
+  <div class="logo big"><small>Une aventure bizarre à</small><h1>PORTO FIAMMA</h1><h2>L'ÉCHO DORÉ</h2></div>
+  <div class="menu-btns">
+    <button id="btn-continue">Continuer</button>
+    <button id="btn-new">Nouvelle partie</button>
+    <button data-open="options">Options</button>
+    <button data-open="controls">Commandes</button>
+    <button data-open="about">À propos</button>
+  </div>
+  <div class="menu-foot">Monde ouvert · 11 chapitres · 7 fins · Tes choix ont des conséquences</div>
+</div>
+
+<div id="pause" class="screen">
+  <h2 class="pause-title">PAUSE</h2><div id="pause-stats"></div>
+  <div class="menu-btns">
+    <button id="btn-resume">Reprendre</button>
+    <button id="btn-map">Carte</button>
+    <button id="btn-save">Sauvegarder</button>
+    <button data-open="options">Options</button>
+    <button data-open="controls">Commandes</button>
+    <button id="btn-quit">Menu principal</button>
+  </div>
+</div>
+
+<div id="options" class="panel"><h2>Options</h2>
+  <label>Qualité graphique <select id="opt-quality"><option value="0">Basse</option><option value="1">Moyenne</option><option value="2">Élevée</option><option value="3">Ultra</option></select></label>
+  <label>Sensibilité souris <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+  <label>Inverser l'axe vertical <input id="opt-invert" type="checkbox"></label>
+  <label>Volume général <input id="opt-vol" type="range" min="0" max="1" step="0.05"></label>
+  <label>Musique <input id="opt-music" type="range" min="0" max="1" step="0.05"></label>
+  <label>Effets <input id="opt-sfx" type="range" min="0" max="1" step="0.05"></label>
+  <label>Vitesse du texte <input id="opt-text" type="range" min="0.5" max="3" step="0.25"></label>
+  <button data-close="options">Fermer</button></div>
+
+<div id="controls" class="panel"><h2>Commandes</h2>
+  <table>
+    <tr><td>Z Q S D / W A S D</td><td>Se déplacer (ou conduire)</td></tr>
+    <tr><td>Souris · Molette</td><td>Caméra · Zoom</td></tr>
+    <tr><td>Maj</td><td>Sprinter</td></tr><tr><td>Espace</td><td>Sauter (super saut avec l'Écho) · Frein à main</td></tr>
+    <tr><td>C</td><td>S'accroupir (discrétion)</td></tr>
+    <tr><td>Clic gauche</td><td>Coups / maintenu avec l'Écho : BARRAGE / en voiture : frappe de l'Écho</td></tr>
+    <tr><td>Clic droit</td><td>Uppercut / avec l'Écho : frappe lourde</td></tr>
+    <tr><td>R</td><td>Invoquer / renvoyer l'Écho</td></tr>
+    <tr><td>G</td><td>L'Heure Dorée (ralentit le temps)</td></tr><tr><td>B</td><td>Rembobinage (4 s en arrière)</td></tr>
+    <tr><td>V</td><td>Prendre la pose (les passants réagissent !)</td></tr>
+    <tr><td>E</td><td>Interagir · Parler · Entrer</td></tr><tr><td>F</td><td>Monter / descendre / voler un véhicule</td></tr>
+    <tr><td>H · A (police)</td><td>Klaxon · Sirène</td></tr>
+    <tr><td>M · Échap</td><td>Carte · Pause</td></tr>
+    <tr><td>1-4 / clic</td><td>Choix de dialogue</td></tr>
+  </table>
+  <p class="small">Les touches suivent la position physique : sur AZERTY, avance avec Z, sur QWERTY avec W.</p>
+  <button data-close="controls">Fermer</button></div>
+
+<div id="about" class="panel"><h2>À propos</h2>
+  <p>Porto Fiamma, 2026. Jonas « JoJo » Jourdain découvre qu'un fragment de météorite a éveillé en lui un Écho : GOLDEN HOUR.</p>
+  <p>Monde ouvert avec centre-ville, quartiers résidentiels et commerçants, docks, plage, montagne et forêts ; cycle jour/nuit, météo dynamique, circulation, police, PNJ qui réagissent à ta réputation.</p>
+  <p>Chaque choix compte : alliés gagnés ou perdus, ennemis épargnés qui reviennent, articles de presse, et 7 fins différentes.</p>
+  <p class="small">Histoire et personnages originaux, hommage au genre des aventures « bizarres » des mangas. Rendu Three.js (MIT). Tout le reste est généré procéduralement.</p>
+  <button data-close="about">Fermer</button></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
