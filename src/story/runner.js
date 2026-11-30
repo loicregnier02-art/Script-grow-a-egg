@@ -240,10 +240,10 @@ export class Story {
         G.hud.timer = false;
       },
       async qte(key, text, window = 2.5) {
-        check(); G.setState('qte'); const el = G.hud.el.card; el.className = 'card show qte'; el.innerHTML = `<div class="qte-box"><kbd>${G.input.label(key)}</kbd><span>${text}</span><div class="qte-bar"></div></div>`;
+        check(); G.setState('qte'); G.qteKey = key; const el = G.hud.el.card; el.className = 'card show qte'; el.innerHTML = `<div class="qte-box"><kbd>${G.input.label(key)}</kbd><span>${text}</span><div class="qte-bar"></div></div>`;
         let t = 0; let ok = false;
         await frame((dt) => { t += dt / Math.max(0.05, G.timeScale); el.querySelector('.qte-bar').style.width = (1 - t / window) * 100 + '%'; if (G.input.hit(key)) { ok = true; return true; } return t >= window; });
-        el.classList.remove('show'); G.setState('play'); return ok;
+        el.classList.remove('show'); G.qteKey = null; G.setState('play'); return ok;
       },
       ally(n, lines) { n.brain = 'ally'; n.team = 'ally'; if (lines) n.allyLines = lines; },
       flag(k, v) { G.flags[k] = v; },

@@ -224,6 +224,7 @@ export class Vehicles {
     const can = G.state === 'play' && P.controlsEnabled;
     v.throttle = can ? (I.key('KeyW') || I.key('ArrowUp') ? 1 : 0) - (I.key('KeyS') || I.key('ArrowDown') ? 1 : 0) : 0;
     v.steer = can ? (I.key('KeyA') || I.key('ArrowLeft') ? 1 : 0) - (I.key('KeyD') || I.key('ArrowRight') ? 1 : 0) : 0;
+    if (can && I.joy && I.joy.active) { v.throttle = Math.abs(I.joy.y) > 0.25 ? Math.sign(I.joy.y) * Math.min(1, Math.abs(I.joy.y) * 1.3) : 0; v.steer = -I.joy.x; }
     v.handbrake = can && I.key('Space'); v.brake = 0;
     if (v.throttle < 0 && v.fwdSpeed > 1) { v.brake = 1; }
     if (can && I.hit('KeyH')) { G.audio.play('horn', { vol: 0.6 }); G.events.emit('horn', { pos: v.pos.clone() }); }

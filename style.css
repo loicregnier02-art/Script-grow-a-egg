@@ -159,3 +159,75 @@ body:not([data-state="play"]):not([data-state="qte"]) #hud > *:not(#toasts):not(
 .panel .small { font-size: 12px; opacity: .7; } .panel button { margin-top: 16px; min-width: 0; }
 body[data-state="play"] { cursor: none; }
 @media (max-width: 800px) { #bars { left: 22px; bottom: 236px; } #toasts { width: 70vw; } }
+
+/* ===================== MOBILE / TACTILE ===================== */
+#touch { display: none; }
+body.touch #touch { display: block; }
+body.touch:not([data-state="play"]) #touch { display: none; }
+body.touch { cursor: auto; touch-action: none; -webkit-user-select: none; }
+#touch button { font: inherit; touch-action: none; -webkit-tap-highlight-color: transparent; }
+#t-look { position: fixed; inset: 0; z-index: 4; touch-action: none; }
+#t-stick { position: fixed; z-index: 6; left: max(22px, env(safe-area-inset-left, 0px)); bottom: max(22px, env(safe-area-inset-bottom, 0px)); width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, #ffffff14 30%, #ffffff26 70%); border: 2px solid #ffffff40; touch-action: none; }
+#t-knob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: #ffcf4acc; border: 3px solid #000; box-shadow: 0 4px 10px #0008; pointer-events: none; }
+#t-btns { position: fixed; z-index: 6; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: 236px; height: 236px; }
+#t-btns button, #t-use, #t-car, #t-top button { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; border: 3px solid #000; background: #0c0814b8; color: #fff; font-size: 22px; line-height: 1; box-shadow: 3px 3px 0 #c01a6a; padding: 0; touch-action: none; }
+#touch button small { font-family: Inter, sans-serif; font-size: 9px; font-weight: 700; margin-top: 2px; opacity: .85; }
+#touch button.on { background: var(--gold); color: #000; transform: scale(.94); }
+#t-btns .big { width: 92px; height: 92px; right: 0; bottom: 0; font-size: 34px; background: #3a1a00d0; }
+#t-btns .heavy { width: 64px; height: 64px; right: 104px; bottom: 6px; }
+#t-btns .jump { width: 64px; height: 64px; right: 14px; bottom: 104px; }
+#t-btns .sm { width: 50px; height: 50px; font-size: 18px; }
+#t-btns .stand { right: 98px; bottom: 84px; }
+#t-btns .gold { right: 160px; bottom: 76px; }
+#t-btns .rew { right: 182px; bottom: 136px; }
+#t-btns .pose { right: 84px; bottom: 146px; }
+#t-btns .run { right: 30px; bottom: 182px; }
+#t-btns .crouch { right: 140px; bottom: 192px; }
+#t-btns .horn { right: 98px; bottom: 84px; display: none; }
+#touch:not(.stand-on) .stand, #touch:not(.stand-on) .gold, #touch:not(.stand-on) .rew { display: none; }
+#touch.driving .foot { display: none; }
+#touch.driving .horn { display: flex; }
+#touch.driving .heavy { display: none; }
+#t-use { z-index: 6; width: 62px; height: 62px; right: max(256px, calc(env(safe-area-inset-right, 0px) + 240px)); bottom: max(26px, env(safe-area-inset-bottom, 0px)); font-family: Bangers, Impact; font-size: 30px; display: none !important; }
+#touch.can-use #t-use { display: flex !important; background: #4fd7ffd0; color: #000; animation: pulse .6s infinite alternate; }
+#t-car { z-index: 6; width: 58px; height: 58px; right: max(256px, calc(env(safe-area-inset-right, 0px) + 240px)); bottom: max(100px, calc(env(safe-area-inset-bottom, 0px) + 84px)); display: none !important; }
+#touch.can-car #t-car { display: flex !important; }
+#t-top { position: fixed; z-index: 6; top: max(10px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+#t-top button { position: static; width: 42px; height: 42px; font-size: 18px; box-shadow: 2px 2px 0 #000; }
+/* HUD réorganisé pour le tactile */
+body.touch #minimap-wrap { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); top: max(12px, env(safe-area-inset-top, 0px)); bottom: auto; width: 118px; height: 118px; }
+body.touch #minimap { width: 118px; height: 118px; }
+body.touch #district { bottom: auto; top: 126px; right: 0; left: auto; font-size: 20px; text-align: right; }
+body.touch #topright { right: 140px; top: 12px; }
+body.touch #money { font-size: 20px; } body.touch #stars { font-size: 20px; } body.touch #clock { font-size: 16px; } body.touch #rep-title, body.touch #weather { display: none; }
+body.touch #bars { left: max(16px, env(safe-area-inset-left, 0px)); top: max(12px, env(safe-area-inset-top, 0px)); bottom: auto; width: min(220px, 34vw); }
+body.touch #toasts { top: 86px; left: max(16px, env(safe-area-inset-left, 0px)); width: min(320px, 42vw); }
+body.touch .toast { font-size: 12px; padding: 6px 10px; }
+body.touch #objective { top: 58px; font-size: 13px; max-width: 54vw; }
+body.touch #obj-dist { top: 84px; }
+body.touch #hint { bottom: auto; top: 46%; font-size: 13px; }
+body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 12px; }
+body.touch #speedo b { font-size: 36px; }
+body.touch #crosshair { display: none; }
+body.touch #bossbar { bottom: auto; top: 100px; }
+body.touch #dialogue { bottom: 6vh; padding: 14px 16px 16px; }
+body.touch #dlg-text { font-size: 16px; }
+body.touch .choice { font-size: 15px; padding: 12px; }
+body.touch .card.qte { pointer-events: auto; }
+body.touch .qte-box::after { content: 'TOUCHE L\'ÉCRAN !'; display: block; font-size: 22px; margin-top: 8px; }
+body.touch #quickmenu { right: 50%; transform: translate(50%, -50%); width: min(300px, 86vw); }
+body.touch #bigmap .map-close::after { content: ' — touche hors de la carte'; }
+@media (max-height: 500px) {
+  .logo h1 { font-size: 44px; } .logo h2 { font-size: 22px; } .logo small { font-size: 14px; }
+  .menu-btns { margin-top: 14px; gap: 6px; } .menu-btns button { font-size: 18px; padding: 7px 16px; min-width: 220px; }
+  .menace-bg { font-size: 50px; } .menu-foot { display: none; }
+  .pause-title { font-size: 44px; }
+  .chap h1, .ending h1 { font-size: 44px; } .stand-card h1 { font-size: 38px; }
+  .panel { padding: 16px; } .panel h2 { font-size: 28px; }
+  #t-stick { width: 120px; height: 120px; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  body.touch[data-state="play"]::after { content: '↻ Tourne ton téléphone en mode paysage pour mieux jouer'; position: fixed; left: 50%; top: 42%; transform: translateX(-50%); width: 80vw; text-align: center; background: #000c; padding: 12px; border: 2px solid var(--gold); font-size: 14px; z-index: 3; pointer-events: none; animation: saveFx 6s forwards; }
+  #menu { padding-left: 16px; padding-right: 16px; } .menu-btns button { min-width: 0; width: min(300px, 86vw); }
+  .menace-bg { display: none; }
+}

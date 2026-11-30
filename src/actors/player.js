@@ -45,12 +45,12 @@ export class Player extends Actor {
     if (this.vehicle) { this.anim.speed = 0; return; }
     const can = this.controlsEnabled && G.state === 'play';
     let mx = 0, mz = 0;
-    if (can) { mx = I.axis('KeyA', 'KeyD'); mz = I.axis('KeyS', 'KeyW'); if (I.key('ArrowLeft')) mx -= 1; if (I.key('ArrowRight')) mx += 1; if (I.key('ArrowUp')) mz += 1; if (I.key('ArrowDown')) mz -= 1; }
+    if (can) { mx = I.axis('KeyA', 'KeyD'); mz = I.axis('KeyS', 'KeyW'); if (I.key('ArrowLeft')) mx -= 1; if (I.key('ArrowRight')) mx += 1; if (I.key('ArrowUp')) mz += 1; if (I.key('ArrowDown')) mz -= 1; if (I.joy && I.joy.active) { mx = I.joy.x; mz = I.joy.y; } }
     const f = G.rig.forward, r = G.rig.right;
     let wx = f.x * mz + r.x * mx, wz = f.z * mz + r.z * mx; const wl = Math.hypot(wx, wz);
     if (wl > 1) { wx /= wl; wz /= wl; }
     if (can && I.hit('KeyC')) this.crouch = !this.crouch;
-    this.sprinting = can && I.key('ShiftLeft') && wl > 0.1 && this.stamina > 1 && !this.crouch;
+    this.sprinting = can && (I.key('ShiftLeft') || !!(I.joy && I.joy.sprint && I.joy.active)) && wl > 0.1 && this.stamina > 1 && !this.crouch;
     if (this.sprinting) this.stamina = Math.max(0, this.stamina - pdt * 9); else this.stamina = Math.min(100, this.stamina + pdt * 14);
     let speed = this.crouch ? 2.0 : this.sprinting ? 8.2 : 4.6;
     if (S.active) speed *= 1.08;

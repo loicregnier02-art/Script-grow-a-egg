@@ -23,10 +23,11 @@ import { Audio } from './audio/audio.js';
 import { HUD } from './ui/hud.js';
 import { Story } from './story/runner.js';
 import { CHAPTERS } from './story/chapters.js';
+import { TouchControls, IS_TOUCH } from './ui/touch.js';
 
 const $ = (id) => document.getElementById(id);
 const SETTINGS_KEY = 'echo-dore-settings', SAVE_KEY = 'echo-dore-save';
-const defaults = { quality: 2, sens: 1, invert: false, volMaster: 0.8, volMusic: 0.6, volSfx: 0.8, textSpeed: 1 };
+const defaults = { quality: IS_TOUCH ? 0 : 2, sens: 1, invert: false, volMaster: 0.8, volMusic: 0.6, volSfx: 0.8, textSpeed: 1 };
 let settings = { ...defaults };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}
 const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} };
@@ -94,6 +95,7 @@ async function boot() {
   R.renderer.compile(R.scene, R.camera);
   await progress(100, 'Prêt.');
   setupMenus();
+  if (IS_TOUCH) G.touch = new TouchControls(G);
   G.setState('menu');
   $('loading').classList.add('done');
   showMainMenu();
@@ -183,6 +185,7 @@ function showMainMenu() {
 }
 function startGame(load) {
   G.audio.init();
+  if (IS_TOUCH) { try { const r = document.documentElement.requestFullscreen?.(); if (r && r.then) r.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {} }
   $('menu').classList.remove('show'); G.rig.clearCine(); G.env.locked = false;
   if (load) { loadSave(readSave()); G.setState('play'); G.audio.setMood('explore'); G.hud.toast('Partie chargée.', 'good'); }
   else { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} G.setState('play'); G.story.startChapter(); }
@@ -276,6 +279,7 @@ function loop() {
   updateLights();
   G.audio.update(realDt);
   if (st !== 'menu' && st !== 'loading') G.hud.update(realDt);
+  if (G.touch) G.touch.update();
   // étalonnage
   U.uGold.value = damp(U.uGold.value, S.goldT > 0 ? 1 : 0, 6, realDt);
   U.uMenace.value = damp(U.uMenace.value, 0, 0.8, realDt);

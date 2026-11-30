@@ -45,6 +45,10 @@ Sur une machine modeste, choisis « Basse » ou « Moyenne » dans **Options**.
 - **Son** 100 % synthétisé : effets spatialisés, moteurs, ambiances de ville, de mer et de pluie, musique adaptative.
 - Sauvegarde automatique au début de chaque chapitre.
 
+## Sur téléphone et tablette
+
+Le jeu détecte l'écran tactile : joystick à gauche, glisser le doigt pour la caméra, boutons d'action à droite (frapper, lourd, saut, Écho, Heure Dorée, pose, sprint…), bouton E pour interagir et bouton voiture quand un véhicule est proche. Joue en mode paysage ; la qualité graphique est réglée sur « Basse » par défaut.
+
 ## Commandes
 
 | Touche | Action |
