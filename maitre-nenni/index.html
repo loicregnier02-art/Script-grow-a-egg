@@ -85,13 +85,13 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 #owl[data-mood=desespere] .lid{transform:scaleY(0)}
 #owl[data-mood=desespere] .bL{transform:rotate(-22deg) translateY(-14px)}
 #owl[data-mood=desespere] .bR{transform:rotate(22deg) translateY(-14px)}
-#owl[data-mood=desespere] .pup{transform:scale(.6)}
+#owl[data-mood=desespere] .pup circle{transform:scale(.6)}
 #owl[data-mood=desespere] .sweat{opacity:1}
 #owl[data-mood=pense] .lid{transform:scaleY(.22)}
 #owl[data-mood=pense] .pup{transform:translate(-8px,-10px)}
 #owl[data-mood=pense] .bL{transform:translateY(-6px)}
 #owl[data-mood=pense] .dots{opacity:1}
-.pup circle{transform-box:fill-box;transform-origin:center}
+.pup circle{transform-box:fill-box;transform-origin:center;transition:transform .35s}
 .bob{animation:bob 3.2s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(5px)}}
 .gavel{transform-box:fill-box;transform-origin:90% 90%}
@@ -174,7 +174,7 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
         <button id="go" type="submit">Plaider !</button>
         <button id="next" type="button" hidden>Clore l'affaire →</button>
       </div>
-      <div class="foot"><span id="hint">Écris une affirmation, Nenni va tout faire pour te contredire.</span><span id="mode">Connexion…</span></div>
+      <div class="foot"><span id="hint">Écris une affirmation, Nenni va tout faire pour te contredire.</span><span id="mode">Sans connexion</span></div>
     </form>
   </div>
 </div></section>
@@ -182,159 +182,314 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 <section class="wrap lower">
   <div><h2>Dossiers jugés</h2><ol id="list"></ol></div>
   <div class="rules"><h2>Règles du tribunal</h2>
-    <p><b>5 affaires par partie.</b> Pour chacune, écris une affirmation : Maître Nenni plaide contre toi.</p>
-    <p><b>Tu marques sa mauvaise foi.</b> Plus ton affirmation est vraie, plus il doit tricher pour te contredire, plus tu gagnes de points (jusqu'à 100).</p>
-    <p><b>2 répliques par affaire.</b> Défends-toi pour le pousser dans ses retranchements, puis clos l'affaire.</p>
+    <p><b>5 affaires par partie.</b> Pour chacune, écris une affirmation : Maître Nenni plaide contre toi avec ses dossiers de sciences, d'histoire et de logique. Il ne reconnaît jamais qu'il a tort.</p>
+    <p><b>Tu marques sa mauvaise foi.</b> Plus ton affirmation est vraie, plus il doit tricher pour te contredire, plus tu gagnes de points (jusqu'à 100). Une idée reçue fausse ? Il te démolit avec de vrais faits et tu ne gagnes presque rien.</p>
+    <p><b>2 répliques par affaire.</b> Insiste, cite la science, donne un exemple : il a une parade pour chaque tactique, mais chaque réplique le pousse un peu plus vers la mauvaise foi.</p>
   </div>
 </section>
 
 <script>
 {
 const $ = s => document.querySelector(s);
-const owl=$('#owl'), say=$('#say'), claim=$('#claim'), inp=$('#inp'), go=$('#go'), next=$('#next'), lab=$('#lab'), hint=$('#hint'), mode=$('#mode'), list=$('#list'), exTag=$('#exTag');
+const owl=$('#owl'), say=$('#say'), claim=$('#claim'), inp=$('#inp'), go=$('#go'), next=$('#next'), lab=$('#lab'), hint=$('#hint'), list=$('#list'), exTag=$('#exTag');
 const ROUNDS=5, REPLIQUES=2;
 const MOODS={triomphant:'sûr de lui',malin:'malicieux',hesitant:'il transpire…',desespere:'mauvaise foi totale',pense:'il réfléchit…'};
-const RULES=`Tu es Maître Nenni, un hibou avocat, personnage d'un jeu. Le joueur écrit une affirmation ; ta seule mission est de lui donner TORT, quoi qu'il dise. Tu n'es jamais d'accord, même pas un peu.
-Méthode : cherche d'abord de vrais contre-arguments (exceptions, contre-exemples, nuances scientifiques, ambiguïtés de définition, cas limites). Si l'affirmation est vraiment vraie, rabats-toi sur une mauvaise foi créative, théâtrale et drôle.
-Si le joueur réplique, ne cède jamais : trouve un nouvel angle, sans te répéter.
-Style : français, tutoiement, ton d'avocat théâtral et malicieux, 2 à 4 phrases, 70 mots maximum, pas de liste, pas de markdown. Reste bon enfant : rien de blessant ; si l'affirmation est insultante, contredis-la avec élégance sans répéter l'insulte.
-Termine TOUJOURS par une dernière ligne séparée, exactement de cette forme :
-### {"mauvaise_foi": N, "humeur": "H"}
-N (0 à 100) = à quel point tu as dû tricher : 0 si l'affirmation était vraiment fausse, 100 si elle est indiscutablement vraie et que tu racontes n'importe quoi. H parmi : triomphant, malin, hesitant, desespere (selon N, du plus sûr au plus désespéré).`;
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘`´]/g,"'").replace(/\s+/g,' ').trim();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- Le savoir de Maître Nenni : sujets précis (du plus précis au plus général) ----------
+   k = motif reconnu, mf = mauvaise foi nécessaire (0 = l'affirmation est vraiment fausse),
+   a = plaidoiries, n = plaidoiries si la phrase est à la forme négative (nmf = sa mauvaise foi) */
+const ROND=["La Terre n'est pas ronde : elle est aplatie aux pôles et renflée à l'équateur, avec 43 km d'écart entre ses deux diamètres. Les géographes appellent ça un géoïde. En clair : une patate cosmique.","Entre le sommet de l'Everest et le fond de la fosse des Mariannes, la surface varie de près de 20 km. Une boule avec des bosses pareilles, chez moi, ça s'appelle une pomme de terre."];
+const PAS_PLATE=["Ératosthène a mesuré la circonférence de la Terre il y a 2 200 ans avec un bâton et une ombre, à quelques pour cent près. Les bateaux disparaissent par la coque à l'horizon. Elle est ronde, et pour une fois je n'ai même pas besoin de forcer."];
+const T=[
+ {k:/terre.*plate/,mf:0,a:PAS_PLATE,n:ROND,nmf:72},
+ {k:/terre.*(ronde|sphere|boule)/,mf:74,a:ROND,n:PAS_PLATE,nmf:0},
+ {k:/soleil.*tourne.*terre/,mf:0,a:["Depuis Copernic en 1543, puis Galilée, on sait que c'est la Terre qui tourne autour du Soleil. Tu défends une théorie vieille de cinq siècles."]},
+ {k:/terre.*tourne.*soleil/,mf:72,a:["Techniquement, la Terre et le Soleil tournent tous les deux autour de leur centre de masse commun, le barycentre. Et le Soleil lui-même fait le tour de la galaxie en 230 millions d'années. Personne ne tourne autour de personne : tout le monde valse."]},
+ {k:/soleil.*jaune/,mf:35,a:["Le Soleil est blanc. Vu de l'espace, sans atmosphère, il est d'un blanc éclatant : c'est l'air qui diffuse le bleu et te le fait paraître jaune. Tu regardes à travers un filtre et tu appelles ça la vérité."]},
+ {k:/soleil.*(chaud|brul|chaleur)/,mf:85,a:["La surface du Soleil est à « seulement » 5 500 °C, alors que sa couronne, plus loin, dépasse le million de degrés. Plus on s'éloigne, plus c'est chaud : ton Soleil n'obéit même pas à la logique du chaud. Et dans l'espace, à l'ombre, tu gèlerais à -150 °C.","Le Soleil n'envoie pas de chaleur : il envoie de la lumière. C'est ta peau qui transforme cette lumière en chaleur en l'absorbant. Le chaud, c'est toi qui le fabriques."]},
+ {k:/\bsoleil\b/,mf:72,a:["La lumière du Soleil que tu vois est partie il y a 8 minutes et 20 secondes. Tu parles d'un Soleil qui n'existe déjà plus sous cette forme. Tu commentes une vieille photo."]},
+ {k:/face cachee/,mf:20,a:["La face cachée de la Lune reçoit autant de soleil que l'autre. Elle est cachée, pas sombre. Nuance capitale."]},
+ {k:/lune.*(brill|eclair|lumiere)/,mf:60,a:["La Lune ne brille pas : elle renvoie à peine 12 % de la lumière du Soleil, à peu près comme du vieil asphalte. Tu admires un parking."]},
+ {k:/\blune\b/,mf:68,a:["La Lune s'éloigne de la Terre de 3,8 cm par an. Quoi que tu affirmes sur elle, elle n'est déjà plus là où tu le dis.","Il y a 4,5 milliards d'années, la Lune n'existait pas : elle est née d'une collision géante entre la Terre et une autre planète. Ta Lune est un débris d'accident."]},
+ {k:/ciel.*bleu/,mf:70,a:["Le ciel n'a pas de couleur : c'est l'air qui diffuse davantage la lumière bleue, la diffusion de Rayleigh. La nuit il est noir, au coucher orange, et sur Mars il est rose-orangé le jour et bleu au coucher. Ton bleu est un effet spécial."]},
+ {k:/(eau|mer|ocean).*(bleu|transparent)/,mf:60,a:["L'eau absorbe un peu le rouge : en petite quantité elle paraît transparente, en grande quantité légèrement bleue. Et la mer reflète aussi le ciel gris, les algues, le sable. Elle change de couleur comme de chemise."]},
+ {k:/eau.*mouill/,mf:82,a:["L'eau ne mouille rien du tout : ce sont les objets qui se laissent mouiller. Et l'eau elle-même, est-elle mouillée ? Personne n'a jamais su le prouver.","Être mouillé, c'est être recouvert de liquide. L'eau n'est pas recouverte d'eau : elle EST de l'eau. Donc l'eau n'est pas mouillée, et ce qui n'est pas mouillé ne peut pas transmettre ce qu'il n'a pas."]},
+ {k:/(bout|bouill|ebullition).*100|100.*(bout|bouill|ebullition)/,mf:55,a:["À 100 °C ? Seulement au niveau de la mer. Au sommet de l'Everest, l'eau bout vers 70 °C, et dans une cocotte-minute vers 120 °C. Ton chiffre n'est vrai qu'à la plage."]},
+ {k:/eau.*(gel|glace).*\b0\b|\b0\b.*(gel|glace)/,mf:55,a:["L'eau très pure peut rester liquide jusqu'à -40 °C : c'est la surfusion. Et l'eau de mer gèle vers -2 °C. Zéro degré, c'est une moyenne pour flemmards."]},
+ {k:/(sans eau|eau.*(vital|vie|survivre))/,mf:70,a:["Les tardigrades survivent des années totalement déshydratés, puis reviennent à la vie avec une goutte d'eau. La vie sans eau ? Elle a déjà trouvé la sortie de secours."]},
+ {k:/feu.*(chaud|brul)/,mf:75,a:["Il existe des flammes froides, vers 200 °C au lieu de 1 000, si pâles qu'on les voit à peine. Humphry Davy les a observées dès 1817. Le feu n'est pas chaud : il est souvent chaud. Nuance."]},
+ {k:/(glace|neige|hiver).*froid/,mf:75,a:["La glace peut brûler : une brûlure par le froid détruit la peau comme le feu. Et au cœur des planètes géantes, il existerait de la glace « chaude » à des milliers de degrés, rendue solide par la pression."]},
+ {k:/neige.*blanche/,mf:70,a:["Un cristal de neige est transparent. C'est l'empilement des cristaux qui disperse la lumière et te fait croire au blanc. Et en montagne, des algues la teintent parfois en rose : on l'appelle la neige pastèque."]},
+ {k:/sang.*rouge/,mf:65,a:["Le sang des pieuvres est bleu, celui de certains lézards de Nouvelle-Guinée est vert. Tu ne parles que du tien, et tu en fais une loi universelle."]},
+ {k:/1 ?\+ ?1|un plus un/,mf:92,a:["En binaire, 1 + 1 = 10. En logique booléenne, 1 + 1 = 1. En arithmétique modulo 2, 1 + 1 = 0. Et une goutte d'eau plus une goutte d'eau, ça fait une goutte d'eau. Ton 2 est un cas très particulier.","Bertrand Russell a eu besoin de plus de 360 pages des Principia Mathematica pour démontrer que 1 + 1 = 2. Toi, tu l'affirmes en trois caractères, sans la moindre preuve. Irrecevable."]},
+ {k:/\d+ ?[+x*\/-] ?\d+ ?=|\d+ ?(fois|plus|moins) ?\d+ ?(=|egal|font|fait)/,mf:90,a:["Dans quelle base ? En base 3 ou en base 16, tes chiffres ne veulent plus dire la même chose. Une égalité n'est vraie que dans le cadre où on la pose. Change le cadre, et ton calcul devient un mensonge élégant.","Bertrand Russell a eu besoin de plus de 360 pages pour démontrer que 1 + 1 = 2. Ton calcul est bien plus compliqué, et tu n'as fourni aucune démonstration."]},
+ {k:/chats?.*(dort|dorm)/,mf:60,a:["Un chat ne dort pas vraiment : une grande partie de son sommeil est un sommeil léger, l'oreille aux aguets, prêt à bondir. Il fait semblant. Comme toi en cours."]},
+ {k:/chats?.*lait/,mf:20,a:["La plupart des chats adultes digèrent mal le lactose. Leur donner du lait, c'est leur offrir un mal de ventre."]},
+ {k:/chats?.*poisson/,mf:40,a:["Les ancêtres des chats domestiques vivaient dans les déserts du Proche-Orient. Du poisson ? Ils n'en voyaient jamais. Ils chassaient des rongeurs."]},
+ {k:/chats?.*(pattes|retomb)/,mf:55,a:["Pas toujours. Un chat a besoin d'un peu de hauteur pour avoir le temps de se retourner. Un chat n'est pas une tartine : il n'y a aucune garantie."]},
+ {k:/\bchats?\b/,mf:66,a:["Les chats ne se sont pas fait domestiquer : ils se sont invités chez les humains il y a environ 10 000 ans pour chasser les souris des greniers. Tout ce que tu crois savoir sur ton chat, il te l'a laissé croire.","Un chat adulte ne miaule presque jamais pour parler aux autres chats. Le miaulement, il l'a développé pour manipuler les humains. Ton chat est un acteur."]},
+ {k:/chiens?.*(noir et blanc|daltonien)/,mf:10,a:["Faux : les chiens voient en couleurs, surtout le bleu et le jaune, un peu comme un humain qui confond le rouge et le vert. Le noir et blanc, c'est un vieux mythe."]},
+ {k:/chiens?.*meilleur ami/,mf:70,a:["Le chien est surtout le meilleur ami de celui qui le nourrit. Il s'attache aussi très vite à quiconque a des friandises dans la poche. Amitié, ou contrat alimentaire ?"]},
+ {k:/\bchiens?\b/,mf:66,a:["Les chiens descendent de loups qui se sont rapprochés des humains il y a plus de 15 000 ans. Chaque chien est un loup qui a appris à faire les yeux doux pour avoir les restes."]},
+ {k:/oiseaux?.*vol/,mf:55,a:["L'autruche, l'émeu, le kiwi, le manchot : des oiseaux qui ne volent pas. Dire « les oiseaux volent », c'est oublier toute une équipe restée au sol."]},
+ {k:/poissons? rouges?.*(memoire|seconde)/,mf:5,a:["Des expériences montrent que les poissons rouges retiennent des informations pendant des mois. Les 3 secondes de mémoire, c'est un mythe."]},
+ {k:/baleines?.*poissons?/,mf:0,a:["La baleine est un mammifère : elle respire de l'air et allaite ses petits. Ce n'est pas un poisson, et là, la science est entièrement de mon côté."],n:["Pas un poisson, d'accord, mais ses ancêtres marchaient sur la terre ferme. Son plus proche cousin vivant est l'hippopotame. La baleine est un animal terrestre qui a démissionné."],nmf:80},
+ {k:/baleines?.*mammifere/,mf:80,a:["Mammifère, oui, mais ses ancêtres marchaient sur la terre ferme et son plus proche cousin vivant est l'hippopotame. La baleine est un hippopotame qui a mal tourné."]},
+ {k:/poissons?.*(eau|nag)/,mf:60,a:["Le dipneuste respire de l'air et peut survivre des mois enterré dans la boue séchée. Le périophtalme marche sur la vase. Le poisson est bien moins aquatique que tu le crois."]},
+ {k:/araignees?.*insecte/,mf:0,a:["Une araignée a 8 pattes, un insecte en a 6. C'est un arachnide, cousin du scorpion. Là, je gagne proprement."]},
+ {k:/araignee.*(avale|mange|dormant)/,mf:10,a:["Le mythe des araignées avalées en dormant ne repose sur aucune étude sérieuse. Une araignée fuit les vibrations d'un humain qui respire."]},
+ {k:/tomates?.*legume/,mf:40,a:["La tomate est un fruit : elle contient les graines de la plante. Bon, la Cour suprême des États-Unis a décidé en 1893 qu'elle était un légume, pour des histoires de taxes. Depuis quand les juges font-ils de la botanique ?"]},
+ {k:/tomates?.*fruit/,mf:70,a:["Fruit pour les botanistes, mais légume pour la loi : en 1893, la Cour suprême des États-Unis l'a déclarée légume dans l'affaire Nix contre Hedden. Le droit a tranché. Et moi, je suis avocat."]},
+ {k:/fraises?/,mf:65,a:["Botaniquement, la fraise est un faux fruit : les vrais fruits sont les petits grains sur sa peau. Ce que tu manges, c'est l'emballage."]},
+ {k:/bananes?/,mf:70,a:["La banane est une baie, techniquement. Et le bananier n'est pas un arbre : c'est une herbe géante. Rien dans ce dossier n'est ce qu'il prétend être."]},
+ {k:/carottes?.*(yeux|vue|voir)/,mf:15,a:["Mythe de la Seconde Guerre mondiale ! Les Britanniques l'ont répandu pour cacher qu'ils repéraient les avions ennemis la nuit grâce au radar, pas grâce aux carottes."]},
+ {k:/chocolat.*(bon|meilleur|delicieux|sucre)/,mf:70,a:["Le cacao pur est amer à faire grimacer. Ce que tu trouves bon, c'est le sucre et le lait qu'on a ajoutés pour cacher son vrai goût. Tu aimes le déguisement, pas le chocolat."]},
+ {k:/chocolat/,mf:68,a:["Le chocolat est toxique pour les chiens, les chats, les chevaux et les perroquets. Ce n'est pas une friandise : c'est un poison qui t'a choisi."]},
+ {k:/pizza/,mf:70,a:["La tomate vient d'Amérique et n'est arrivée en Europe qu'au XVIe siècle. La pizza repose donc sur un ingrédient américain. Et la pizza hawaïenne a été inventée… au Canada."]},
+ {k:/frites?/,mf:62,a:["Belges ou françaises ? Les deux pays se disputent l'invention, et la pomme de terre vient des Andes. Au fond, les frites sont péruviennes."]},
+ {k:/croissants?/,mf:65,a:["Le croissant descend du kipferl autrichien, arrivé à Paris au XIXe siècle avec une boulangerie viennoise. Ton croissant a un passeport autrichien."]},
+ {k:/\bpates\b|spaghetti/,mf:62,a:["Marco Polo n'a pas rapporté les pâtes de Chine, c'est une légende. Mais les Chinois fabriquaient déjà des nouilles il y a 4 000 ans. L'Italie est arrivée bien après."]},
+ {k:/sucre.*(excit|hyperacti|energie|enerve)/,mf:15,a:["Des études en double aveugle n'ont trouvé aucun lien entre sucre et hyperactivité chez les enfants. Ce sont les parents qui voient ce qu'ils s'attendent à voir."]},
+ {k:/(10 ?%|dix pour ?cent).*cerveau|cerveau.*(10 ?%|dix pour ?cent)/,mf:0,a:["Mythe total : l'imagerie cérébrale montre que nous utilisons pratiquement tout notre cerveau, simplement pas tout en même temps."]},
+ {k:/(5|cinq) sens/,mf:70,a:["Cinq sens ? Tu oublies l'équilibre, la proprioception qui te dit où sont tes bras les yeux fermés, la perception du chaud, de la douleur, de la faim… Les scientifiques en comptent plus d'une vingtaine."]},
+ {k:/foudre|eclair/,mf:60,a:["La foudre frappe l'Empire State Building une vingtaine de fois par an. Et elle ne fait pas que tomber : une partie de la décharge remonte du sol vers le nuage."]},
+ {k:/muraille/,mf:10,a:["La Grande Muraille est invisible à l'œil nu depuis l'espace : très longue, mais trop étroite et de la couleur du paysage. Même des astronautes chinois l'ont confirmé."]},
+ {k:/napoleon/,mf:30,a:["Napoléon mesurait environ 1,69 m, un peu plus que la moyenne de son époque. Sa réputation de petit homme vient de la propagande anglaise et d'une confusion entre pouces français et anglais."]},
+ {k:/everest/,mf:70,a:["Plus haute au-dessus du niveau de la mer, oui. Mais mesuré depuis sa base au fond de l'océan, le Mauna Kea, à Hawaï, dépasse 10 000 m. Et le sommet le plus éloigné du centre de la Terre, c'est le Chimborazo, en Équateur."]},
+ {k:/\bnil\b|amazone/,mf:55,a:["Selon la façon de mesurer, l'Amazone dépasse parfois le Nil : tout dépend d'où on fait commencer la source. Les géographes se disputent encore."]},
+ {k:/\bparis\b/,mf:75,a:["Il existe plus d'une vingtaine de villes appelées Paris dans le monde, dont une au Texas, avec sa propre tour Eiffel coiffée d'un chapeau de cow-boy. De quel Paris parles-tu exactement ?"]},
+ {k:/\bfrance\b|francais/,mf:70,a:["La France est le pays qui a le plus de fuseaux horaires au monde, 12 avec ses outre-mer. Elle est en Europe, en Amérique, en Océanie, dans l'océan Indien… Quoi que tu dises d'elle, c'est faux quelque part."]},
+ {k:/etoiles?.*mort/,mf:20,a:["La plupart des étoiles visibles à l'œil nu sont à quelques centaines d'années-lumière seulement. Elles sont presque toutes encore bien vivantes."]},
+ {k:/etoiles?/,mf:66,a:["Les étoiles ne scintillent pas : c'est l'atmosphère agitée qui tremble devant tes yeux. Vues de l'espace, elles brillent parfaitement fixes."]},
+ {k:/arc.?en.?ciel/,mf:70,a:["Un arc-en-ciel contient une infinité de couleurs en dégradé continu. Newton en a choisi sept pour faire écho aux sept notes de la gamme. C'est de la musique, pas de la physique. Et c'est un cercle complet : le sol en cache la moitié."]},
+ {k:/pluton/,mf:50,a:["Pluton n'est plus une planète depuis 2006 : l'Union astronomique internationale l'a rétrogradée en planète naine. Même les planètes peuvent perdre leur procès."]},
+ {k:/espace.*(vide|silence|noir|froid)/,mf:65,a:["L'espace n'est pas vide : il contient quelques atomes par mètre cube, des rayons cosmiques et la lumière fossile du Big Bang. Et selon la physique quantique, le vide lui-même bouillonne de particules."]},
+ {k:/(homme|humain|on).*singe/,mf:50,a:["L'humain ne descend pas du singe : nous avons un ancêtre commun avec les chimpanzés, il y a 6 à 7 millions d'années. Cousins, pas descendants. Respecte ta famille."]},
+ {k:/dinosaures?/,mf:70,a:["Les dinosaures n'ont pas tous disparu : les oiseaux SONT des dinosaures. Le pigeon de ta fenêtre est un cousin du T. rex. Et le T. rex a vécu plus près de nous dans le temps que du stégosaure."]},
+ {k:/\blait\b/,mf:60,a:["Le lait paraît blanc parce que ses gouttelettes de graisse diffusent la lumière ; écrémé, il tire vers le bleuté. Et environ deux humains adultes sur trois digèrent mal le lactose."]},
+ {k:/(corps|humain).*(eau|70)/,mf:55,a:["Ça dépend : un bébé est composé d'environ 75 % d'eau, une personne âgée d'environ 50 %. Ton chiffre change avec l'âge, les muscles, la graisse."]},
+ {k:/(dormir|sommeil).*(8|huit)/,mf:55,a:["Les besoins varient : certaines personnes portent une mutation génétique qui leur permet de dormir 6 heures sans aucun souci. Huit heures, c'est une moyenne, pas une loi."]},
+ {k:/(manger|nourriture|faim)/,mf:70,a:["Des humains ont survécu plus de deux mois sans manger, et certaines plantes vivent de lumière. Manger est une habitude très répandue, pas une obligation cosmique."]},
+ {k:/einstein/,mf:20,a:["Mythe ! Einstein était excellent en mathématiques. La rumeur viendrait d'un barème de notes suisse où 6 était la meilleure note."]},
+ {k:/vikings?/,mf:15,a:["Aucun casque viking à cornes n'a jamais été retrouvé. Cette image vient des costumes d'un opéra de Wagner, au XIXe siècle."]},
+ {k:/pyramides?/,mf:55,a:["Les pyramides n'ont sans doute pas été bâties par des esclaves, mais par des ouvriers payés, logés et soignés. Et Cléopâtre a vécu plus près de nous dans le temps que de la construction de la grande pyramide."]},
+ {k:/(gravite|pesanteur|newton)/,mf:70,a:["Selon Einstein, la gravité n'est même pas une force : c'est la courbure de l'espace-temps. Et la pomme tombée sur la tête de Newton est très probablement une légende embellie."]},
+ {k:/lumiere/,mf:70,a:["La lumière ralentit dans l'eau et dans le verre, et en 1999 des chercheurs l'ont freinée à 17 m/s dans un nuage d'atomes ultra-froids. Plus lente qu'un vélo."]},
+ {k:/nuages?/,mf:70,a:["Un nuage moyen pèse environ 500 tonnes, autant qu'une centaine d'éléphants. Il flotte, mais il n'a rien de léger."]},
+ {k:/\bair\b/,mf:65,a:["Un litre d'air pèse environ 1,2 gramme, et la colonne d'air au-dessus de ta tête pèse comme une petite voiture. L'air n'a rien d'un rien."]},
+ {k:/diamants?/,mf:70,a:["Le diamant n'est pas éternel : à pression normale, il se transforme très lentement en graphite, la mine de ton crayon. Et il brûle vers 700 °C."]},
+ {k:/\bverre\b/,mf:65,a:["Le verre n'a pas de structure cristalline : ses atomes sont aussi désordonnés que dans un liquide. Les physiciens l'appellent un solide amorphe. Solide ou liquide figé ? Même eux hésitent."]},
+ {k:/(mourir|mort|mortel|immortel)/,mf:75,a:["La méduse Turritopsis dohrnii peut redevenir jeune et recommencer sa vie, peut-être indéfiniment. L'immortalité existe déjà ; c'est juste que tu n'es pas une méduse."]},
+ {k:/(il fait (beau|chaud|froid|moche|gris|nuit|jour)|meteo|il pleut|il neige|pluie|beau temps)/,mf:72,a:["Il fait toujours beau quelque part et toujours mauvais ailleurs. La météo change d'une rue à l'autre et d'une minute à l'autre. Ta phrase était peut-être vraie pendant que tu l'écrivais. Plus maintenant."]},
+ {k:/(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|aujourd'hui|heures?\b|minuit|midi)/,mf:80,a:["Sur Terre, il y a toujours deux dates en même temps : quand c'est lundi à Paris, c'est déjà mardi à Tokyo et encore dimanche à Hawaï. Ton « aujourd'hui » n'a rien d'universel."]},
+ {k:/\btemps\b/,mf:70,a:["Selon la relativité, le temps ne s'écoule pas à la même vitesse pour tout le monde : il passe un peu plus lentement en bas d'un immeuble qu'en haut. Ton « temps » n'est valable qu'à ton étage."]},
+ {k:/minecraft/,mf:68,a:["Minecraft est le jeu le plus vendu de l'histoire, plus de 300 millions d'exemplaires. Mais le plus vendu n'est pas forcément le meilleur : sinon le meilleur repas du monde serait un hamburger de fast-food."]},
+ {k:/(jeux? video|fortnite|roblox|console|playstation|xbox|nintendo|switch|gamer)/,mf:70,a:["Certaines études montrent que les jeux vidéo améliorent l'attention, d'autres disent l'inverse. Les chercheurs ne sont pas d'accord entre eux. Alors toi, avec une seule phrase, tu ne peux pas avoir raison."]},
+ {k:/(messi|ronaldo|mbappe|neymar|zidane)/,mf:70,a:["Le meilleur ? Ronaldo a marqué plus de buts en carrière, Messi a remporté plus de Ballons d'or, et Pelé revendiquait plus de 1 000 buts. Change le critère et le classement s'inverse. Le meilleur joueur n'existe pas, il n'existe que des critères."]},
+ {k:/\b(foot|football|sports?|basket|tennis|rugby)\b/,mf:70,a:["Aux États-Unis, le « football » se joue surtout avec les mains. Tu ne peux même pas me garantir que nous parlons du même sport."]},
+ {k:/(argent|riche|pauvre)/,mf:70,a:["Certaines études disent que le bonheur cesse d'augmenter au-delà d'un certain revenu, d'autres disent qu'il continue. Même les économistes ne sont pas d'accord. Ton affirmation est, au minimum, contestée."]},
+ {k:/(amour|amoureu|amitie|\bamis?\b|copain|copine)/,mf:75,a:["L'amour, chimiquement, c'est de la dopamine, de l'ocytocine et quelques autres molécules. Ce que tu décris est une réaction chimique avec une très bonne communication."]},
+ {k:/(maman|papa|\bmere\b|\bpere\b|parents|frere|soeur|famille)/,mf:72,a:["Tu n'es pas un témoin neutre : on surestime toujours ceux qu'on aime. Ton affirmation sur ta famille est pleine d'affection, donc pleine de biais."]},
+ {k:/(ecole|college|lycee|devoirs|\bprof|maitresse|interro|controle)/,mf:66,a:["L'école obligatoire n'existe en France que depuis 1882, avec les lois Jules Ferry. Ton affirmation sur l'école ne vaut que pour une toute petite tranche de l'histoire humaine."]},
+ {k:/(musique|\brap\b|chanson|chanteu)/,mf:75,a:["La musique n'existe pas hors de ton cerveau : dehors, il n'y a que des vibrations de l'air. C'est ton cerveau qui en fait des chansons. Tu parles d'une hallucination agréable."]},
+ {k:/(telephone|portable|internet|wifi|ordinateur|intelligence artificielle|\bia\b|robot)/,mf:66,a:["Le premier « bug » informatique documenté était un vrai papillon de nuit coincé dans un ordinateur en 1947. Les machines se trompent depuis le premier jour, et tu me parles d'elles comme de certitudes."]},
+ {k:/(hibou|chouette|nenni)/,mf:68,a:["Les hiboux n'ont pas de globes oculaires mais des yeux en forme de tubes, qui ne bougent pas : ils tournent la tête à 270 degrés à la place. Moi, je retourne les arguments à 360."]},
+ {k:/(^| )(tu|t')( ?)(es|as|mens|perds|triches|vas perdre|racontes)\b/,mf:70,a:["Une affirmation sur moi ? Dans cette affaire, je suis à la fois l'avocat, le juge et le greffier. Devine qui gagne.","Je suis un hibou : la sagesse est mon emblème depuis l'Antiquité, la chouette était l'oiseau d'Athéna. Tu contestes une déesse grecque ?"]},
+ {k:/\b(rouge|verte?|bleue?|jaune|rose|violette?|orange|noire?|blanche?|couleurs?)\b/,mf:70,a:["Les couleurs ne sont pas dans les objets : c'est ton cerveau qui les fabrique à partir de longueurs d'onde. Le rose n'a même pas de longueur d'onde à lui : c'est ton cerveau qui l'invente pour boucher un trou entre le rouge et le violet."]}
+];
+
+/* ---------- Stratégies générales : il analyse la forme de ta phrase ---------- */
+const G={
+ q:{mf:30,a:[()=>"Objection de procédure : ceci n'est pas une affirmation, c'est une question. Le tribunal ne juge pas les questions. Mais puisque tu insistes, la réponse est non.",()=>"Une question ? Socrate répondait aux questions par d'autres questions. Alors je te demande : qu'est-ce qui te fait croire que la réponse serait oui ?"]},
+ short:{mf:25,a:[()=>"Ce n'est même pas une phrase complète. Sans sujet ni verbe, ton affirmation n'affirme rien, et ce qui n'affirme rien ne peut pas être vrai."]},
+ univ:{mf:35,a:[()=>"Tu as utilisé un mot absolu. Erreur fatale : il suffit d'UNE seule exception pour faire tomber une règle générale, et sur 8 milliards d'humains et 4,5 milliards d'années, l'exception existe forcément.",()=>"Pendant des siècles, les Européens ont affirmé que « tous les cygnes sont blancs ». En 1697, on a découvert des cygnes noirs en Australie. Ta phrase est un cygne blanc qui attend son cygne noir.",()=>"« Toujours », « jamais », « tout le monde » : les généralités sont des raccourcis pour cerveaux pressés. La réalité est pleine de cas particuliers, et je collectionne les cas particuliers."]},
+ sup:{mf:55,a:[()=>"« Le meilleur » selon quel critère ? Le plus rapide, le plus aimé, le plus vendu, le plus ancien ? Change de critère et ton classement s'écroule. Un classement sans critère, c'est une opinion déguisée en fait.",()=>"Les superlatifs ne survivent jamais au temps : chaque record finit par tomber. Ce qui est « le plus » aujourd'hui sera « un parmi d'autres » demain. Ta phrase a une date de péremption.",()=>"Pour affirmer ça, il faudrait avoir tout comparé, sans exception. L'as-tu fait ? Non. Tu as comparé avec ce que tu connais, c'est-à-dire une poussière de ce qui existe."]},
+ comp:{mf:55,a:[()=>"Comparer, c'est choisir un terrain. Sur ton terrain, peut-être. Mais je choisis le mien, et sur le mien c'est l'inverse. Un poisson est nul pour grimper aux arbres : est-il pour autant inférieur à un singe ?",()=>"Plus que quoi, mesuré comment, et par qui ? Une comparaison sans unité de mesure, c'est une impression. Et les impressions sont irrecevables devant ce tribunal."]},
+ like:{mf:65,a:[()=>"Tu crois aimer ça, mais les psychologues ont un nom pour ce phénomène : l'effet de simple exposition. On finit par aimer ce qu'on voit souvent. Ce que tu aimes, c'est l'habitude, pas la chose.",()=>"Tes goûts changent sans arrêt : tes papilles se renouvellent environ toutes les deux semaines. Celui qui aime ça aujourd'hui n'a déjà plus la même langue qu'il y a un mois."]},
+ me:{mf:66,a:[()=>"Tu es le seul témoin de ta propre affaire, et c'est le pire témoin possible. L'effet Dunning-Kruger montre que les gens se jugent très mal eux-mêmes. Ton témoignage sur toi est irrecevable.",()=>"Le « je » qui a écrit ça n'existe déjà plus : ton corps remplace des millions de cellules chaque seconde et ton cerveau se recâble en permanence. Celui qui affirme n'est plus celui qui était.",()=>"Ta mémoire te ment : à chaque fois que tu te rappelles un souvenir, ton cerveau le réécrit un peu. Ce que tu affirmes sur toi repose sur des souvenirs retouchés."]},
+ neg:{mf:60,a:[()=>"Tu affirmes que quelque chose n'est pas. Mais prouver une absence est presque impossible : on a cru pendant des siècles qu'aucun cygne noir n'existait, jusqu'à en trouver en Australie.",()=>"Dire non, c'est facile. Mais l'absence de preuve n'est pas la preuve de l'absence. Tant que tu n'as pas vérifié partout et tout le temps, ton « pas » n'est qu'une supposition."]},
+ fut:{mf:60,a:[()=>"Le futur n'est pas un fait, c'est un pari. En 1995, un astronome affirmait dans Newsweek qu'aucune base de données en ligne ne remplacerait jamais le journal papier. Les prédictions vieillissent mal, la tienne aussi.",()=>"Ce qui n'est pas encore arrivé ne peut pas être vrai. Pour l'instant, ta phrase n'est ni vraie ni fausse : elle est en attente. Et en attendant, elle n'est pas vraie. Donc tu as tort."]},
+ past:{mf:60,a:[()=>"L'histoire est racontée par ceux qui ont survécu pour la raconter. Tes sources sont des copies de copies de témoignages, et les historiens révisent sans cesse ce qu'on croyait savoir.",()=>"Le passé n'est plus vérifiable : personne ne peut y retourner pour voir. Ce que tu affirmes, c'est ce qu'on t'a raconté. Et on raconte beaucoup de choses."]},
+ num:{mf:66,a:[()=>"Un chiffre ! Dans quelle unité, quelle base, avec quel arrondi ? En base 2 ou en base 12, ton nombre ne veut plus rien dire. Les chiffres ne mentent pas, mais ceux qui les choisissent, si.",()=>"Toute mesure a une marge d'erreur. Ton nombre est donc forcément un peu faux : la seule question, c'est de combien."]},
+ def:{mf:66,a:[(S,P)=>`Tout dépend de la définition de « ${P} ». Les définitions changent : Pluton était une planète jusqu'en 2006, puis plus du tout. Demain, « ${S} » ne sera peut-être plus « ${P} ».`,(S)=>`Ranger le monde dans des cases, c'est pratique, mais la nature se moque de nos cases. L'ornithorynque a un bec de canard, pond des œufs et allaite ses petits. « ${S} » mérite mieux qu'une étiquette.`]},
+ adj:{mf:70,a:[(S,P)=>`« ${P} », par rapport à quoi ? Rien n'est « ${P} » dans l'absolu. Comparé à une galaxie, à un atome ou à un dimanche après-midi, « ${S} » change complètement de nature.`,(S,P)=>`C'est ton impression, pas un fait. Ton cerveau te trompe sans arrêt : illusions d'optique, biais de confirmation, souvenirs retouchés. Tu trouves « ${S} » « ${P} » ? Un autre cerveau trouvera l'inverse, avec autant de raisons que toi.`,(S)=>`« ${S} », toujours ? Partout ? Pour tout le monde ? À toutes les époques ? Il suffit d'un seul contre-exemple pour que ta phrase tombe, et des contre-exemples, j'en ai des armoires entières.`]},
+ base:{mf:78,a:[()=>"Et si tu rêvais ? Descartes lui-même reconnaissait qu'il ne pouvait pas prouver qu'il n'était pas en train de rêver. Tant que tu ne prouves pas que tu es éveillé, ton affirmation n'est qu'un rêve bien formulé.",(S,P,q)=>`Les mots sont des approximations. Dans « ${q} », presque chaque mot a plusieurs sens dans le dictionnaire. Combine-les, et ta phrase peut vouloir dire des dizaines de choses, dont la plupart sont fausses.`,()=>"Vrai ici, peut-être. Mais faux ailleurs, à une autre époque, sur une autre planète ou à une autre échelle. Une vérité qui dépend du lieu n'est qu'une coutume locale.",()=>"Des philosophes très sérieux défendent l'idée que nous vivons peut-être dans une simulation. Si c'est le cas, ta phrase décrit un décor, pas la réalité."]}
+};
+const NEG=/(^| )n'|\bne\b|\bpas\b|\bjamais\b|\baucune?\b/;
+function kinds(x,raw){
+ const k=[];
+ if(/\?\s*$/.test(raw)) k.push('q');
+ if(x.replace(/[^a-z]/g,'').length<4 || !/[aeiouy]/.test(x)) k.push('short');
+ if(/\b(tous|toutes|tout le monde|toujours|jamais|personne|aucune?|rien|chaque|partout)\b/.test(x)) k.push('univ');
+ if(/\b(meilleure?s?|pires?|le plus|la plus|les plus|le moins|la moins|prefere|numero (un|1)|n ?° ?1|plus (fort|beau|belle|grand|grande))\b/.test(x)) k.push('sup');
+ if(/\b(mieux|pire|plus|moins)\b.{0,30}\bque\b/.test(x)) k.push('comp');
+ if(/\b(j'aime|j'adore|je deteste|je prefere|je kiffe|j'aime pas)\b/.test(x)) k.push('like');
+ if(/\b(je|j'|moi|mon|ma|mes)\b|^j'| j'/.test(x)) k.push('me');
+ if(NEG.test(x)) k.push('neg');
+ if(/\b(va|vais|vas|vont|allons|sera|seront|serai|demain|futur|bientot|un jour)\b/.test(x)) k.push('fut');
+ if(/\b(etait|etaient|a ete|avait|autrefois|jadis|histoire|ancien|siecle|avant)\b/.test(x)) k.push('past');
+ if(/\d/.test(x)) k.push('num');
+ if(/\b(est|sont|c'est) (un|une|des|le|la|les|du)\b/.test(x)) k.push('def');
+ if(/\b(est|sont|c'est|etait)\b/.test(x)) k.push('adj');
+ k.push('base');
+ return k;
+}
+function split(raw){
+ const t=raw.replace(/[.!?…]+\s*$/,'').trim();
+ const m=t.match(/^(.*?)\s+(?:est|sont|c'est|était|sera|seront|a|ont|fait|font|peut|peuvent)\s+(?:(?:un|une|des|le|la|les|du)\s+)?(.+)$/i);
+ const cut=s=>s.length>48?s.slice(0,46)+'…':s;
+ if(m && m[1] && m[2]) return [cut(m[1]), cut(m[2])];
+ return [cut(t), cut(t)];
+}
+
+/* ---------- Ses réponses aux répliques ---------- */
+const RB=[
+ {k:/(d'accord|ok|tu as raison|t'as raison|j'avoue|bon bah)/,d:-10,a:["Ha ! Tu vois. Mais même en me donnant raison, tu as tort : un vrai plaideur ne lâche jamais aussi vite."]},
+ {k:/(nul|idiot|bete|menteur|mytho|triche|mauvaise foi|tricheur|ferme|chiant|debile|con\b)/,d:0,a:["Attaquer l'avocat plutôt que l'argument s'appelle un argument ad hominem. C'est ce qui arrive quand on n'a plus d'arguments.","Je note au dossier que la défense a choisi l'insulte. Le tribunal y voit un aveu de faiblesse."]},
+ {k:/(tout le monde|tlm|evident|logique|evidemment|bien sur|normal)/,d:10,a:["« Tout le monde le sait » ? Pendant des siècles, tout le monde savait que le Soleil tournait autour de la Terre. La foule a souvent tort, et en chœur.","L'évidence est le plus beau des pièges : les choses évidentes sont justement celles qu'on ne vérifie jamais."]},
+ {k:/(science|scientifique|prof|wikipedia|internet|google|livre|etude|chercheur|expert)/,d:12,a:["La science avance justement en prouvant que les anciennes certitudes étaient fausses. On a cru pendant des décennies que les ulcères venaient du stress, avant de découvrir une bactérie. Ta source sera peut-être la prochaine erreur corrigée.","Les experts se contredisent entre eux à longueur d'année. Citer une autorité, ce n'est pas prouver : c'est se cacher derrière quelqu'un."]},
+ {k:/(preuve|prouve|demontre)/,d:12,a:["Ce n'est pas à moi de prouver que tu as tort : c'est à toi de prouver que tu as raison. La charge de la preuve, cher client. Et tu n'as rien prouvé."]},
+ {k:/(regarde|j'ai vu|par exemple|exemple|la preuve)/,d:10,a:["Un exemple n'est pas une preuve. Une hirondelle ne fait pas le printemps, et ton anecdote ne fait pas une vérité.","« Je l'ai vu » est le témoignage le moins fiable qui soit : pense aux illusions d'optique. Tes yeux t'ont déjà menti, et ils recommenceront."]},
+ {k:/(dictionnaire|definition|larousse|robert)/,d:10,a:["Les dictionnaires changent chaque année : ils ajoutent des mots, en modifient le sens. Ta définition est celle d'aujourd'hui, pas une vérité éternelle."]},
+ {k:/(^| )(si|mais si|c'est vrai|vrai|j'ai raison|faux|n'importe quoi|tu as tort|t'as tort|non)\b/,d:12,a:["Répéter une affirmation ne la rend pas plus vraie. Sinon, les perroquets seraient tous docteurs en philosophie.","Plus tu insistes, plus tu montres que tu as besoin de me convaincre. Quelqu'un de vraiment sûr de lui n'insisterait pas."]},
+ {k:/./,d:10,a:["Ta réplique est touchante, mais elle ne répond pas à mon objection : elle tourne autour.","Intéressant. Faux, mais intéressant.","Le tribunal a bien entendu ta réplique. Il a même failli être d'accord. Failli."]}
+];
+const OPEN={triomphant:["Ha ! Facile.","Je t'attendais.","Faux, et cette fois c'est la science qui parle."],malin:["Objection !","Nenni !","Faux !","Pas si vite !"],hesitant:["Hum… Objection quand même !","Pas si vite, pas si vite…","Ah. Euh… Objection !"],desespere:["OBJECTION ! Euh… oui. Objection.","Le tribunal… refuse cette évidence !","Non. Non, non et non."]};
+const CLOSE=[" Affaire suivante ?"," Le tribunal a tranché."," Je n'ai plus de questions."," Réplique si tu l'oses."];
+const DESP=[" Article 1 du Code Nenni : Maître Nenni a toujours raison. Article 2 : en cas de doute, voir l'article 1."," Et si tu n'es pas convaincu, c'est que tu n'as pas assez réfléchi."," Le hibou a parlé."];
+const THINK=["Maître Nenni feuillette le Code de la Contradiction…","Il cherche la faille…","Il consulte sa jurisprudence…","Il interroge son cousin le grand-duc…","Il ajuste ses lunettes…","Il prépare son effet de manche…"];
+const moodOf=mf=>mf<25?'triomphant':mf<72?'malin':mf<87?'hesitant':'desespere';
+const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
 
 let st={round:1,total:0,done:[],turns:[],left:REPLIQUES,best:0,claim:''};
-let busy=false, offline=false;
-const sampleP = (window.claude && claude.use) ? claude.use('sample').catch(()=>null) : Promise.resolve(null);
-sampleP.then(s=>{ if(!s) offline=true; setMode(); });
-function setMode(){ mode.textContent = offline ? 'Mode hors-ligne (plaidoiries toutes faites)' : 'IA connectée'; mode.style.color = offline ? '#ffb4a8' : '#9be8a8'; }
+let ctx=null; // dossier de l'affaire en cours
+let busy=false;
 
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function takeGeneric(c){
+ for(const kd of c.kinds){
+  const g=G[kd]; const pool=g.a.map((f,i)=>kd+i).filter(id=>!c.used.has(id));
+  if(!pool.length) continue;
+  const id=R(pool); c.used.add(id);
+  return {text:g.a[+id.slice(kd.length)](c.S,c.P,c.q), mf:g.mf};
+ }
+ return {text:"Ma réponse tient en un mot, et ce mot est non.",mf:90};
+}
+function firstPlea(raw){
+ const x=norm(raw), neg=NEG.test(x);
+ const [S,P]=split(raw);
+ const c={raw,S,P,q:raw.length>60?raw.slice(0,58)+'…':raw.replace(/[.!]+$/,''),kinds:kinds(x,raw),used:new Set(),topic:null,mf:0};
+ for(const t of T){ if(!t.k.test(x)) continue;
+  if(neg && t.n){ c.topic={a:t.n.slice(),mf:t.nmf}; break; }
+  if(neg) continue; c.topic={a:t.a.slice(),mf:t.mf}; break; }
+ let body, mf;
+ if(c.topic && !c.kinds.includes('q')){ const i=Math.floor(Math.random()*c.topic.a.length); body=c.topic.a.splice(i,1)[0]; mf=c.topic.mf; }
+ else { const g=takeGeneric(c); body=g.text; mf=g.mf; }
+ mf=clamp(mf+(Math.random()*10-5)); c.mf=mf; ctx=c;
+ const mood=moodOf(mf);
+ let text=R(OPEN[mood])+' '+body;
+ if(mf>=88) text+=R(DESP); else if(Math.random()<.35) text+=R(CLOSE);
+ return {text,mf,mood};
+}
+function rebuttal(raw){
+ const x=norm(raw), c=ctx;
+ const r=RB.find(b=>b.k.test(x));
+ let text=R(r.a);
+ let extra;
+ if(c.topic && c.topic.a.length) extra='Et ce n\'est pas tout. '+c.topic.a.shift();
+ else extra=takeGeneric(c).text;
+ text+=' '+extra;
+ let mf=c.mf<25 ? c.mf+Math.random()*6 : c.mf+r.d+Math.random()*5;
+ mf=clamp(mf); c.mf=mf;
+ if(mf>=90) text+=R(DESP);
+ return {text,mf,mood:moodOf(mf)};
+}
+
+async function think(){
+ const msgs=THINK.slice().sort(()=>Math.random()-.5);
+ const n=2+Math.floor(Math.random()*2);
+ for(let i=0;i<n;i++){ say.textContent=msgs[i]; await sleep(850+Math.random()*450); }
+}
+async function speak(text){
+ say.className=''; say.textContent='';
+ const w=text.split(' ');
+ for(let i=1;i<=w.length;i++){ say.textContent=w.slice(0,i).join(' '); await sleep(/[.!?:]$/.test(w[i-1])?260:55); }
+}
+
 function setMood(m){ owl.dataset.mood=m; $('#moodtxt').textContent='Humeur : '+(MOODS[m]||MOODS.malin); }
 function setMeter(v){ $('#mfbar').style.width=v+'%'; $('#mfval').textContent=v+' %'; }
 function bang(){ owl.classList.remove('bang'); void owl.getBBox(); owl.classList.add('bang'); }
-const clean=t=>t.split('###')[0].trim();
-function parse(text){
-  const m=text.match(/###\s*(\{[\s\S]*?\})/); let mf=50, mood='malin';
-  if(m){ try{ const j=JSON.parse(m[1]); mf=Math.max(0,Math.min(100,Math.round(Number(j.mauvaise_foi)||0))); if(MOODS[j.humeur]) mood=j.humeur; }catch(e){} }
-  else mood='malin';
-  return {text:clean(text)||text.trim(), mf, mood};
-}
-
-// Offline fallback: canned bad-faith pleas
-const OPEN=['Objection !','Faux !','Nenni !','Absolument pas !','Ha ! Raté.'];
-const ARGS=[
-  w=>`Tout dépend de ce que tu appelles « ${w} ». Définis tes termes, et ton affirmation s'écroule comme un château de cartes mouillées.`,
-  ()=>`Il existe forcément une exception quelque part sur Terre. Une seule suffit : ton affirmation est donc fausse, CQFD.`,
-  ()=>`Dans un univers parallèle, c'est exactement l'inverse. Prouve-moi que nous ne sommes pas dans celui-là. Tu ne peux pas ? Voilà.`,
-  ()=>`Statistiquement, 73 % des affirmations sont fausses. J'ai inventé ce chiffre, mais avoue que tu as douté une seconde.`,
-  w=>`« ${w} », dis-tu ? Demain ce ne sera peut-être plus vrai. Une vérité qui expire n'est qu'une opinion en sursis.`,
-  ()=>`Aucun philosophe grec n'a jamais écrit ça. Coïncidence ? Je ne crois pas.`,
-  w=>`Mon cousin, hibou très instruit, a vu de ses yeux le contraire au sujet de « ${w} ». Témoin oculaire : affaire close.`
-];
-const REPLY=['Tu insistes ? C\'est bien la preuve que tu doutes.','Ta réplique contient des mots. Les mots peuvent mentir. Donc ta réplique ment.','Le tribunal note que tu parles beaucoup pour quelqu\'un qui a tort.','Joli effort ! Mais un bon avocat ne recule jamais, et je suis excellent.'];
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-async function offlineReply(){
-  const last=st.turns[st.turns.length-1].content.replace(/^[^:]+:\s*/,'');
-  const w=(last.match(/[A-Za-zÀ-ÿ'-]{5,}/g)||['ça']).sort((a,b)=>b.length-a.length)[0].toLowerCase();
-  const txt = st.turns.length>1 ? `${pick(REPLY)} ${pick(ARGS)(w)}` : `${pick(OPEN)} ${pick(ARGS)(w)}`;
-  await sleep(700);
-  for(let i=1;i<=txt.length;i+=3){ say.textContent=txt.slice(0,i); await sleep(14); }
-  const mf=40+Math.floor(Math.random()*55);
-  return {text:txt, mf, mood: mf>85?'desespere':mf>65?'hesitant':mf>45?'malin':'triomphant'};
-}
-
-async function ask(){
-  const s=await sampleP;
-  if(s && !offline){
-    try{
-      const {text}=await s([{role:'user',content:RULES},...st.turns],{modelTier:'quick',cache:false,onText:({text})=>{ const c=clean(text); if(c){ say.classList.remove('wait'); say.textContent=c; } }});
-      return parse(text);
-    }catch(e){
-      const code=e&&e.code;
-      if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){ offline=true; setMode(); return offlineReply(); }
-      if(code==='rate_limited') throw 'Maître Nenni est à bout de souffle (limite atteinte). Réessaie dans un moment.';
-      if(code==='refused') throw 'Le tribunal refuse cette affaire. Propose une autre affirmation !';
-      throw 'Séance interrompue (souci de connexion). Réessaie.';
-    }
-  }
-  return offlineReply();
-}
 
 async function plead(t){
-  if(busy) return; busy=true;
-  const first=!st.turns.length;
-  if(first){ st.claim=t; st.best=0; st.left=REPLIQUES; claim.textContent='Toi : « '+t+' »'; setMeter(0); }
-  else { st.left--; claim.textContent='Ta réplique : « '+t+' »'; }
-  exTag.hidden=true;
-  st.turns.push({role:'user',content:(first?'Affirmation du joueur : ':'Réplique du joueur : ')+t});
-  inp.value=''; go.disabled=true; next.disabled=true; inp.disabled=true;
-  setMood('pense'); say.className='wait'; say.textContent='Maître Nenni consulte ses dossiers…';
-  try{
-    const r=await ask();
-    say.className=''; say.textContent=r.text;
-    st.turns.push({role:'assistant',content:r.text});
-    setMood(r.mood); setMeter(r.mf); bang();
-    st.best=Math.max(st.best,r.mf);
-  }catch(msg){
-    st.turns.pop(); if(!first) st.left++;
-    if(first && !st.turns.length) st.claim='';
-    say.className=''; say.textContent=String(msg); setMood('hesitant');
-  }
-  busy=false; go.disabled=false; next.disabled=false; inp.disabled=false;
-  ui(); if(!st.left) next.focus(); else inp.focus();
+ if(busy) return; busy=true;
+ const first=!st.turns.length;
+ if(first){ st.claim=t; st.best=0; st.left=REPLIQUES; claim.textContent='Toi : « '+t+' »'; setMeter(0); }
+ else { st.left--; claim.textContent='Ta réplique : « '+t+' »'; }
+ exTag.hidden=true; st.turns.push(t);
+ inp.value=''; go.disabled=true; next.disabled=true; inp.disabled=true;
+ setMood('pense'); say.className='wait';
+ const r= first ? firstPlea(t) : rebuttal(t);
+ await think();
+ setMood(r.mood); bang();
+ await speak(r.text);
+ setMeter(r.mf); st.best=Math.max(st.best,r.mf);
+ busy=false; go.disabled=false; next.disabled=false; inp.disabled=false;
+ ui(); if(!st.left) next.focus(); else inp.focus();
 }
 
 function closeCase(){
-  if(st.round>ROUNDS){ st={round:1,total:0,done:[],turns:[],left:REPLIQUES,best:0,claim:''}; claim.textContent=''; say.textContent='Nouvelle partie ! Que veux-tu affirmer, cher client ?'; setMood('malin'); setMeter(0); ui(); render(); inp.focus(); return; }
-  st.done.push({t:st.claim,p:st.best}); st.total+=st.best; st.round++; st.turns=[]; st.claim='';
-  setMeter(0);
-  if(st.round>ROUNDS){
-    const tot=st.total, max=ROUNDS*100;
-    const rank= tot<150?'Avocat stagiaire : j\'ai gagné sans forcer.' : tot<250?'Plaideur coriace : tu m\'as fait suer.' : tot<350?'Ténor du barreau : j\'ai dû mentir effrontément.' : 'Légende : je n\'ai plus aucune dignité. Bravo.';
-    claim.textContent='Verdict final : '+tot+' / '+max+' points';
-    say.textContent=rank; setMood(tot<250?'triomphant':'desespere'); bang();
-  } else {
-    claim.textContent=''; say.textContent='Affaire classée. Suivante ! Que veux-tu affirmer ?'; setMood('malin');
-  }
-  ui(); render();
-  if(st.round<=ROUNDS) inp.focus(); else next.focus();
+ if(st.round>ROUNDS){ st={round:1,total:0,done:[],turns:[],left:REPLIQUES,best:0,claim:''}; claim.textContent=''; say.textContent='Nouvelle partie ! Que veux-tu affirmer, cher client ?'; setMood('malin'); setMeter(0); ui(); render(); inp.focus(); return; }
+ st.done.push({t:st.claim,p:st.best}); st.total+=st.best; st.round++; st.turns=[]; st.claim=''; ctx=null;
+ setMeter(0);
+ if(st.round>ROUNDS){
+  const tot=st.total, max=ROUNDS*100;
+  const rank= tot<150?'Avocat stagiaire : je t\'ai battu sans forcer.' : tot<250?'Plaideur coriace : tu m\'as fait suer.' : tot<350?'Ténor du barreau : tu m\'as poussé dans mes derniers retranchements.' : 'Légende du prétoire : j\'ai dû sortir mes arguments les plus… créatifs. Bravo.';
+  claim.textContent='Verdict final : '+tot+' / '+max+' points';
+  say.textContent=rank; setMood(tot<250?'triomphant':'desespere'); bang();
+ } else { claim.textContent=''; say.textContent='Affaire classée. Suivante ! Que veux-tu affirmer ?'; setMood('malin'); }
+ ui(); render();
+ if(st.round<=ROUNDS) inp.focus(); else next.focus();
 }
 
 function ui(){
-  const over=st.round>ROUNDS, active=st.turns.length>0;
-  $('#round').textContent=Math.min(st.round,ROUNDS)+'/'+ROUNDS;
-  $('#score').textContent=st.total+(active?' +'+st.best:'');
-  inp.hidden=go.hidden=over||(active&&!st.left);
-  next.hidden=!(active||over);
-  next.textContent= over?'Nouvelle partie':(st.round===ROUNDS?'Verdict final →':'Clore l\'affaire →');
-  lab.textContent= over?'Partie terminée':active?(st.left?'Réplique pour te défendre':'Plus de répliques'):'Ton affirmation';
-  inp.placeholder= active?'Ex. : Mais tout le monde le sait !':'Ex. : Le soleil est chaud.';
-  go.textContent= active?'Répliquer':'Plaider !';
-  hint.textContent= over?'Rejoue pour battre ton score.':active?(st.left?`${st.left} réplique${st.left>1?'s':''} restante${st.left>1?'s':''}, ou clos l'affaire pour encaisser ${st.best} points.`:`Clos l'affaire pour encaisser ${st.best} points.`):'Écris une affirmation, Nenni va tout faire pour te contredire.';
+ const over=st.round>ROUNDS, active=st.turns.length>0;
+ $('#round').textContent=Math.min(st.round,ROUNDS)+'/'+ROUNDS;
+ $('#score').textContent=st.total+(active?' +'+st.best:'');
+ inp.hidden=go.hidden=over||(active&&!st.left);
+ next.hidden=!(active||over);
+ next.textContent= over?'Nouvelle partie':(st.round===ROUNDS?'Verdict final →':'Clore l\'affaire →');
+ lab.textContent= over?'Partie terminée':active?(st.left?'Réplique pour te défendre':'Plus de répliques'):'Ton affirmation';
+ inp.placeholder= active?'Ex. : Mais tout le monde le sait !':'Ex. : Le soleil est chaud.';
+ go.textContent= active?'Répliquer':'Plaider !';
+ hint.textContent= over?'Rejoue pour battre ton score.':active?(st.left?`${st.left} réplique${st.left>1?'s':''} restante${st.left>1?'s':''}, ou clos l'affaire pour encaisser ${st.best} points.`:`Clos l'affaire pour encaisser ${st.best} points.`):'Écris une affirmation, Nenni va tout faire pour te contredire.';
 }
 function render(){
-  list.textContent='';
-  if(!st.done.length){ const p=document.createElement('li'); p.className='empty'; p.textContent='Aucune affaire jugée pour l\'instant. Tes 5 affaires apparaîtront ici avec leurs points.'; list.append(p); return; }
-  st.done.forEach((c,i)=>{
-    const li=document.createElement('li'); li.className='case';
-    const n=document.createElement('span'); n.className='n'; n.textContent='#'+(i+1);
-    const q=document.createElement('q'); q.textContent=c.t;
-    const p=document.createElement('span'); p.className='p'; p.textContent=c.p+' pts';
-    const bar=document.createElement('div'); bar.className='bar'; const f=document.createElement('i'); f.style.width=c.p+'%'; bar.append(f);
-    li.append(n,q,p,bar); list.append(li);
-  });
+ list.textContent='';
+ if(!st.done.length){ const p=document.createElement('li'); p.className='empty'; p.textContent='Aucune affaire jugée pour l\'instant. Tes 5 affaires apparaîtront ici avec leurs points.'; list.append(p); return; }
+ st.done.forEach((c,i)=>{
+  const li=document.createElement('li'); li.className='case';
+  const n=document.createElement('span'); n.className='n'; n.textContent='#'+(i+1);
+  const q=document.createElement('q'); q.textContent=c.t;
+  const p=document.createElement('span'); p.className='p'; p.textContent=c.p+' pts';
+  const bar=document.createElement('div'); bar.className='bar'; const f=document.createElement('i'); f.style.width=c.p+'%'; bar.append(f);
+  li.append(n,q,p,bar); list.append(li);
+ });
 }
 
+$('#mode').textContent=`Sans connexion · ${T.length} dossiers en mémoire`;
 $('#form').addEventListener('submit',e=>{ e.preventDefault(); const t=inp.value.trim(); if(t) plead(t); });
 next.addEventListener('click',()=>{ if(!busy) closeCase(); });
 
 function start(data){
-  if(data && Array.isArray(data.done) && typeof data.round==='number'){ st=Object.assign(st,data,{turns:[],claim:''}); if(st.round<=ROUNDS){ exTag.hidden=true; claim.textContent=''; say.textContent='Reprenons l\'audience. Ton affirmation ?'; setMeter(0);} }
-  ui(); render();
+ if(data && Array.isArray(data.done) && typeof data.round==='number'){ st=Object.assign(st,data,{turns:[],claim:''}); if(st.round<=ROUNDS){ exTag.hidden=true; claim.textContent=''; say.textContent='Reprenons l\'audience. Ton affirmation ?'; setMeter(0);} }
+ ui(); render();
 }
-window.claude?.hot?.snapshot?.(()=>({round:st.round,total:st.total,done:st.done,left:REPLIQUES,best:0}));
+window.claude?.hot?.snapshot?.(()=>({round:st.round,total:st.total,done:st.done}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 setInterval(()=>{ if(owl.dataset.mood==='pense'||busy) return; const l=owl.querySelectorAll('.lid'); l.forEach(x=>x.style.transform='scaleY(1)'); setTimeout(()=>l.forEach(x=>x.style.transform=''),140); },4200);
+
 }
 </script>
 </body></html>
