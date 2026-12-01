@@ -7,6 +7,12 @@
         "/home/user/Script-grow-a-egg/tools/krita-mcp/mcp_server.py"
       ],
       "env": {}
+    },
+    "kritapilot": {
+      "type": "stdio",
+      "command": "kritapilot",
+      "args": [],
+      "env": {}
     }
   }
 }
