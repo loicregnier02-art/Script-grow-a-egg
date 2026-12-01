@@ -182,12 +182,13 @@ ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 <section class="wrap lower">
   <div><h2>Dossiers jugés</h2><ol id="list"></ol></div>
   <div class="rules"><h2>Règles du tribunal</h2>
-    <p><b>5 affaires par partie.</b> Pour chacune, écris une affirmation : Maître Nenni plaide contre toi avec ses dossiers de sciences, d'histoire et de logique. Il ne reconnaît jamais qu'il a tort.</p>
+    <p><b>5 affaires par partie.</b> Pour chacune, écris une affirmation : Maître Nenni plaide contre toi avec ses dossiers : sciences, histoire, pays et élections du monde entier, jeux vidéo récents, sport, séries, youtubeurs… Il ne reconnaît jamais qu'il a tort.</p>
     <p><b>Tu marques sa mauvaise foi.</b> Plus ton affirmation est vraie, plus il doit tricher pour te contredire, plus tu gagnes de points (jusqu'à 100). Une idée reçue fausse ? Il te démolit avec de vrais faits et tu ne gagnes presque rien.</p>
     <p><b>2 répliques par affaire.</b> Insiste, cite la science, donne un exemple : il a une parade pour chaque tactique, mais chaque réplique le pousse un peu plus vers la mauvaise foi.</p>
   </div>
 </section>
 
+<script src="savoir.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -377,20 +378,72 @@ function takeGeneric(c){
  }
  return {text:"Ma réponse tient en un mot, et ce mot est non.",mf:90};
 }
+/* ---------- Le savoir encyclopédique (savoir.js) ---------- */
+const SAV=window.NENNI_SAVOIR||{E:'',ent:[]};
+const kw=k=>k?new RegExp(k.split('|').map(w=>w==='E'?SAV.E:w).join('|')):null;
+const ENT=SAV.ent.map(e=>({n:e.n,y:e.y,cn:e.cn,d:e.d,rx:new RegExp('(^|[^a-z0-9])(?:'+e.n+')(?=$|[^a-z0-9])'),cr:e.c?new RegExp(e.c):null,f:e.f.map(x=>({t:x[0],k:kw(x[1]),p:x[2]||'x'}))}));
+const PRIO={jeu:0,pers:1,sport:2,cult:3,pays:4,gen:5};
+const POSW=/\b(meilleure?s?|bonn?e?s?|bien|genial|geniale|top|incroyable|fort|forte|beau|belle|super|gagne|gagner|gagnera|va gagner|reussi|aime|adore|kiffe|legende|goat|parfaite?|cool|excellente?|populaire|riche|puissante?|intelligente?|ouf|masterclass|le plus|la plus|numero (un|1)|champion)\b/;
+const NEGW=/\b(nul|nulle|nuls|mauvaise?|pire|naze|nase|eclate|perd|perdu|perdra|rate|deteste|ennuyeux|moche|bide|flop|faible|cringe|arnaque|inutile|surcote|horrible|catastrophe|dangereux|bete|idiot|menteur|trop cher|degueu|degueulasse)\b/;
+function polarity(x){ const n=NEGW.test(x), p=POSW.test(x), ng=NEG.test(x); if(n) return ng?'pos':'neg'; if(p) return ng?'neg':'pos'; return 'neu'; }
+function findEnt(x){
+ const hits=[];
+ for(const e of ENT){ const m=e.rx.exec(x); if(m) hits.push({e,pos:m.index+m[1].length,len:m[0].length-m[1].length}); }
+ return hits;
+}
+function pickFact(e,x,pol,used){
+ const want=pol==='pos'?'m':pol==='neg'?'p':'x';
+ let best=null,bs=-1e9;
+ e.f.forEach((f,i)=>{ const id=e.n+'#'+i; if(used.has(id)) return;
+  let s=Math.random();
+  if(f.k&&f.k.test(x)) s+=10;
+  if(f.p===want) s+=4; else if(f.p==='x') s+=2; else s-=3;
+  if(s>bs){bs=s;best={f,id,hit:!!(f.k&&f.k.test(x))};} });
+ if(best) used.add(best.id);
+ return best;
+}
+const FRAME={pos:["Avant de t'emballer, écoute bien.","Pas si glorieux que ça.","Tu idéalises."],neg:["Tu es bien sévère.","Pas si nul que ça.","Tu exagères."],neu:["Tu simplifies.","C'est plus compliqué que ça.","Tu oublies un détail."]};
+function entityPlea(c,x){
+ const hits=findEnt(x); if(!hits.length) return null;
+ const byPos=hits.slice().sort((a,b)=>a.pos-b.pos||b.len-a.len);
+ hits.sort((a,b)=>PRIO[a.e.y]-PRIO[b.e.y]||b.len-a.len||a.pos-b.pos);
+ const pol=c.pol;
+ let e=hits[0].e;
+ // Comparaison entre deux fiches du même genre : il démonte le premier et défend le second
+ if(c.kinds.includes('comp')||/\b(que|contre|vs|versus)\b/.test(x)){
+  const same=byPos.filter(h=>h.e.y===byPos[0].e.y && h.e!==byPos[0].e);
+  if(same.length){
+   const a=byPos[0].e,b=same[0].e; c.ent=a; c.ent2=b;
+   const fa=pickFact(a,x,pol,c.used), fb=pickFact(b,x,pol==='pos'?'neg':pol==='neg'?'pos':'neu',c.used);
+   if(fa&&fb) return {body:fa.f.t+' Et de l\'autre côté : '+fb.f.t, mf:66};
+  }
+ }
+ c.ent=e;
+ // Capitales : il vérifie
+ if(e.cr && /capitale/.test(x)){
+  const capFact=pickFact(e,'capitale',pol,c.used);
+  if(!e.cr.test(x)) return {body:`Faux, et c'est vérifiable : la capitale ${e.d} est ${e.cn}.`+(capFact&&capFact.hit&&!/^La capitale/.test(capFact.f.t)?' '+capFact.f.t:''), mf:3};
+  if(capFact) return {body:capFact.f.t, mf:capFact.hit?80:70};
+ }
+ const f=pickFact(e,x,pol,c.used); if(!f) return null;
+ return {body:R(FRAME[pol])+' '+f.f.t, mf:f.hit?72:66};
+}
 function firstPlea(raw){
  const x=norm(raw), neg=NEG.test(x);
  const [S,P]=split(raw);
- const c={raw,S,P,q:raw.length>60?raw.slice(0,58)+'…':raw.replace(/[.!]+$/,''),kinds:kinds(x,raw),used:new Set(),topic:null,mf:0};
+ const c={raw,x,S,P,q:raw.length>60?raw.slice(0,58)+'…':raw.replace(/[.!]+$/,''),kinds:kinds(x,raw),used:new Set(),topic:null,ent:null,mf:0,pol:polarity(x)};
  for(const t of T){ if(!t.k.test(x)) continue;
   if(neg && t.n){ c.topic={a:t.n.slice(),mf:t.nmf}; break; }
   if(neg) continue; c.topic={a:t.a.slice(),mf:t.mf}; break; }
  let body, mf;
- if(c.topic && !c.kinds.includes('q')){ const i=Math.floor(Math.random()*c.topic.a.length); body=c.topic.a.splice(i,1)[0]; mf=c.topic.mf; }
+ const ep = (c.topic && c.topic.mf<=20) ? null : entityPlea(c,x);
+ if(ep){ body=ep.body; mf=ep.mf; }
+ else if(c.topic && !c.kinds.includes('q')){ const i=Math.floor(Math.random()*c.topic.a.length); body=c.topic.a.splice(i,1)[0]; mf=c.topic.mf; }
  else { const g=takeGeneric(c); body=g.text; mf=g.mf; }
- mf=clamp(mf+(Math.random()*10-5)); c.mf=mf; ctx=c;
+ mf=clamp(mf+(Math.random()*8-4)); c.mf=mf; ctx=c;
  const mood=moodOf(mf);
  let text=R(OPEN[mood])+' '+body;
- if(mf>=88) text+=R(DESP); else if(Math.random()<.35) text+=R(CLOSE);
+ if(mf>=88) text+=R(DESP); else if(Math.random()<.3) text+=R(CLOSE);
  return {text,mf,mood};
 }
 function rebuttal(raw){
@@ -398,7 +451,9 @@ function rebuttal(raw){
  const r=RB.find(b=>b.k.test(x));
  let text=R(r.a);
  let extra;
- if(c.topic && c.topic.a.length) extra='Et ce n\'est pas tout. '+c.topic.a.shift();
+ const ef=c.ent && (pickFact(c.ent,x+' '+c.x,c.pol,c.used) || (c.ent2 && pickFact(c.ent2,x+' '+c.x,c.pol,c.used)));
+ if(ef) extra='Et ce n\'est pas tout. '+ef.f.t;
+ else if(c.topic && c.topic.a.length) extra='Et ce n\'est pas tout. '+c.topic.a.shift();
  else extra=takeGeneric(c).text;
  text+=' '+extra;
  let mf=c.mf<25 ? c.mf+Math.random()*6 : c.mf+r.d+Math.random()*5;
@@ -478,7 +533,7 @@ function render(){
  });
 }
 
-$('#mode').textContent=`Sans connexion · ${T.length} dossiers en mémoire`;
+$('#mode').textContent=`Sans connexion · ${T.length+ENT.length} dossiers en mémoire`;
 $('#form').addEventListener('submit',e=>{ e.preventDefault(); const t=inp.value.trim(); if(t) plead(t); });
 next.addEventListener('click',()=>{ if(!busy) closeCase(); });
 
