@@ -44,7 +44,7 @@ python scripts/krita_bridge.py kritapilot /tmp/C-01 ~/KritaMCP/afs_C-01   # puis
   effets (`fx.py`), lanceur (`render.py`), inspection (`review.py`), controles
   mesures (`qc.py`), video comparative (`compare.py`), passerelle Krita
   (`krita_bridge.py`), audit (`toolcheck.py`).
-- `examples/` : personnage original et plan de demonstration ;
-  `examples/demo_output/` : resultats reels (video, planches, rapport qc, .ora, MANIFEST
-  d'exemple). Le paquet KritaPilot complet de la demo est livre a part
-  (`anime-frame-studio-kritapilot-demo.zip` : a dezipper dans `~/KritaMCP/`).
+- `examples/` : personnage original et plan de demonstration.
+
+La demo rendue (video, planches, rapport qc, paquet KritaPilot) est hors du skill pour
+le garder leger : dossier `demo_output/` du depot.
