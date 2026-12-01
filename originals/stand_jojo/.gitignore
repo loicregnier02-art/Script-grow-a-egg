@@ -1,0 +1,9 @@
+cuts/*/cels/
+cuts/*/strokes/
+cuts/*/genga/
+cuts/*/final/
+cuts/*_keys/
+13_EXPORT/seq/
+13_EXPORT/son.wav
+__pycache__/
+13_EXPORT/*.kra

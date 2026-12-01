@@ -1,0 +1,1031 @@
+{
+ "name": "VERDE LAMA (Stand d'Enzo, original)",
+ "notes": "Unite = 1 hauteur de tete. Proportions ~7.6 tetes, carrure athletique 'gekiga'. Les entrees _L sont dupliquees automatiquement en _R (miroir x).",
+ "mirror": true,
+ "joints": [
+  {
+   "name": "pelvis",
+   "parent": null,
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "spine",
+   "parent": "pelvis",
+   "offset": [
+    0,
+    0.35,
+    0
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "spine",
+   "offset": [
+    0.0,
+    0.9974999999999999,
+    0.0
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "chest",
+   "offset": [
+    0,
+    0.98,
+    -0.05
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "offset": [
+    0,
+    0.58,
+    0.06
+   ]
+  },
+  {
+   "name": "shoulder_L",
+   "parent": "chest",
+   "offset": [
+    0.9900000000000001,
+    0.77,
+    -0.022000000000000002
+   ]
+  },
+  {
+   "name": "elbow_L",
+   "parent": "shoulder_L",
+   "offset": [
+    0.0,
+    -1.5336,
+    0.0
+   ]
+  },
+  {
+   "name": "wrist_L",
+   "parent": "elbow_L",
+   "offset": [
+    0.0,
+    -1.2084,
+    0.0
+   ]
+  },
+  {
+   "name": "fist_L",
+   "parent": "wrist_L",
+   "offset": [
+    0,
+    -0.34,
+    0.02
+   ]
+  },
+  {
+   "name": "hip_L",
+   "parent": "pelvis",
+   "offset": [
+    0.42,
+    -0.12,
+    0
+   ]
+  },
+  {
+   "name": "knee_L",
+   "parent": "hip_L",
+   "offset": [
+    0.0,
+    -2.184,
+    0.0
+   ]
+  },
+  {
+   "name": "ankle_L",
+   "parent": "knee_L",
+   "offset": [
+    0.0,
+    -2.068,
+    0.0
+   ]
+  },
+  {
+   "name": "toe_L",
+   "parent": "ankle_L",
+   "offset": [
+    0,
+    -0.26,
+    0.78
+   ]
+  }
+ ],
+ "palette": {
+  "skin": {
+   "base": "#9FE0C2",
+   "shade": "#4E9C86",
+   "dark": "#18443C"
+  },
+  "armor": {
+   "base": "#2BB592",
+   "shade": "#167560",
+   "dark": "#06302A"
+  },
+  "plate": {
+   "base": "#E9F4E8",
+   "shade": "#A6C2B4",
+   "dark": "#4C6A60"
+  },
+  "blade": {
+   "base": "#D8FFF1",
+   "shade": "#7CCFB8",
+   "dark": "#2E6F60"
+  },
+  "gem": {
+   "base": "#FF5A6E",
+   "shade": "#B0243A",
+   "dark": "#4A0A16"
+  },
+  "eye": {
+   "base": "#F4F1EA",
+   "shade": "#C9C4BC",
+   "dark": "#C9C4BC"
+  }
+ },
+ "face": {
+  "eye_u": 22,
+  "eye_v": -4,
+  "eye_w": 16,
+  "eye_h": 4.0,
+  "iris": 0.0,
+  "brow_v": 3,
+  "nose_v": -24,
+  "mouth_v": -36,
+  "mouth_w": 10,
+  "ear_u": 84,
+  "neutral": {
+   "brow": -1,
+   "eye_open": 0.7,
+   "mouth_open": 0,
+   "mouth_curve": -0.3,
+   "gaze": [
+    0,
+    0
+   ]
+  }
+ },
+ "groups": [
+  {
+   "name": "neck",
+   "zbias": [
+    0,
+    0,
+    -0.05
+   ],
+   "zbias_joint": "chest",
+   "prims": [
+    {
+     "type": "capsule",
+     "a": "neck",
+     "b": "head",
+     "r": [
+      0.3,
+      0.25
+     ],
+     "color": "skin",
+     "bulges": [
+      {
+       "t": 0.3,
+       "w": 0.4,
+       "amp": 0.05,
+       "dir": [
+        1,
+        0,
+        0
+       ]
+      },
+      {
+       "t": 0.3,
+       "w": 0.4,
+       "amp": 0.05,
+       "dir": [
+        -1,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "zbias": [
+    0,
+    0,
+    0.35
+   ],
+   "zbias_joint": "head",
+   "shade_mul": 0.7,
+   "prims": [
+    {
+     "id": "cranium",
+     "type": "ellipsoid",
+     "joint": "head",
+     "offset": [
+      0,
+      0.04,
+      0
+     ],
+     "radii": [
+      0.42,
+      0.5,
+      0.46
+     ],
+     "color": "skin"
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "head",
+     "offset": [
+      0,
+      -0.27,
+      0.12
+     ],
+     "radii": [
+      0.3,
+      0.25,
+      0.3
+     ],
+     "color": "skin"
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "head",
+     "offset": [
+      0,
+      -0.08,
+      0.05
+     ],
+     "radii": [
+      0.4,
+      0.32,
+      0.42
+     ],
+     "color": "skin"
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "head",
+     "offset": [
+      0,
+      0.12,
+      -0.08
+     ],
+     "radii": [
+      0.45,
+      0.48,
+      0.46
+     ],
+     "color": "armor",
+     "id": "helm"
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "head",
+     "offset": [
+      0,
+      0.32,
+      0.38
+     ],
+     "radii": [
+      0.06,
+      0.06,
+      0.04
+     ],
+     "color": "gem"
+    }
+   ],
+   "details": [
+    {
+     "type": "face",
+     "prim": "cranium"
+    },
+    {
+     "type": "surf",
+     "prim": "helm",
+     "uv": [
+      [
+       -70,
+       10
+      ],
+      [
+       -35,
+       20
+      ],
+      [
+       0,
+       12
+      ],
+      [
+       35,
+       20
+      ],
+      [
+       70,
+       10
+      ]
+     ],
+     "w": 1.2,
+     "red": true
+    }
+   ]
+  },
+  {
+   "name": "torso",
+   "zbias": [
+    0,
+    0,
+    0.0
+   ],
+   "zbias_joint": "chest",
+   "shade_mul": 0.55,
+   "prims": [
+    {
+     "id": "pelvisv",
+     "type": "ellipsoid",
+     "joint": "pelvis",
+     "offset": [
+      0,
+      0.0,
+      0
+     ],
+     "radii": [
+      0.64,
+      0.47,
+      0.42
+     ],
+     "color": "armor"
+    },
+    {
+     "type": "capsule",
+     "a": "spine",
+     "b": "chest",
+     "r": [
+      0.6,
+      0.7
+     ],
+     "color": "armor"
+    },
+    {
+     "id": "ribcage",
+     "type": "ellipsoid",
+     "joint": "chest",
+     "offset": [
+      0,
+      0.42,
+      0.02
+     ],
+     "radii": [
+      0.92,
+      0.8,
+      0.6
+     ],
+     "color": "armor"
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "chest",
+     "offset": [
+      0,
+      0.9,
+      -0.08
+     ],
+     "radii": [
+      0.62,
+      0.22,
+      0.36
+     ],
+     "color": "armor"
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "chest",
+     "offset": [
+      0,
+      0.5,
+      0.42
+     ],
+     "radii": [
+      0.1,
+      0.1,
+      0.06
+     ],
+     "color": "gem"
+    }
+   ],
+   "details": [
+    {
+     "type": "patch",
+     "prim": "ribcage",
+     "poly": [
+      [
+       -40,
+       60
+      ],
+      [
+       40,
+       60
+      ],
+      [
+       25,
+       -20
+      ],
+      [
+       0,
+       -60
+      ],
+      [
+       -25,
+       -20
+      ]
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "surf",
+     "prim": "ribcage",
+     "uv": [
+      [
+       -40,
+       60
+      ],
+      [
+       -25,
+       -20
+      ],
+      [
+       0,
+       -60
+      ],
+      [
+       25,
+       -20
+      ],
+      [
+       40,
+       60
+      ]
+     ],
+     "w": 1.1
+    },
+    {
+     "type": "surf",
+     "prim": "ribcage",
+     "uv": [
+      [
+       -12,
+       30
+      ],
+      [
+       -16,
+       0
+      ],
+      [
+       -10,
+       -25
+      ]
+     ],
+     "w": 0.7
+    },
+    {
+     "type": "surf",
+     "prim": "ribcage",
+     "uv": [
+      [
+       12,
+       30
+      ],
+      [
+       16,
+       0
+      ],
+      [
+       10,
+       -25
+      ]
+     ],
+     "w": 0.7
+    }
+   ]
+  },
+  {
+   "name": "arm_L",
+   "zbias": [
+    0.12,
+    0,
+    0.05
+   ],
+   "zbias_joint": "chest",
+   "shade_mul": 0.75,
+   "prims": [
+    {
+     "type": "ellipsoid",
+     "joint": "shoulder_L",
+     "offset": [
+      0.04,
+      -0.12,
+      0
+     ],
+     "radii": [
+      0.34,
+      0.4,
+      0.36
+     ],
+     "color": "armor"
+    },
+    {
+     "type": "capsule",
+     "a": "shoulder_L",
+     "b": "elbow_L",
+     "r": [
+      0.31,
+      0.24
+     ],
+     "color": "armor",
+     "bulges": [
+      {
+       "t": 0.45,
+       "w": 0.35,
+       "amp": 0.06,
+       "dir": [
+        0,
+        0,
+        1
+       ]
+      },
+      {
+       "t": 0.35,
+       "w": 0.35,
+       "amp": 0.05,
+       "dir": [
+        0,
+        0,
+        -1
+       ]
+      }
+     ]
+    },
+    {
+     "type": "capsule",
+     "a": "elbow_L",
+     "b": "wrist_L",
+     "r": [
+      0.25,
+      0.16
+     ],
+     "color": "skin",
+     "bulges": [
+      {
+       "t": 0.22,
+       "w": 0.3,
+       "amp": 0.07,
+       "dir": [
+        1,
+        0,
+        0.3
+       ]
+      },
+      {
+       "t": 0.3,
+       "w": 0.35,
+       "amp": 0.03,
+       "dir": [
+        -1,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "wrist_L",
+     "offset": [
+      0,
+      -0.2,
+      0.03
+     ],
+     "radii": [
+      0.19,
+      0.22,
+      0.17
+     ],
+     "color": "skin"
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "wrist_L",
+     "offset": [
+      0,
+      -0.33,
+      0.05
+     ],
+     "radii": [
+      0.2,
+      0.13,
+      0.17
+     ],
+     "color": "skin"
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "wrist_L",
+     "offset": [
+      -0.12,
+      -0.25,
+      0.12
+     ],
+     "radii": [
+      0.08,
+      0.13,
+      0.08
+     ],
+     "color": "skin"
+    },
+    {
+     "type": "spikes",
+     "joint": "elbow_L",
+     "offset": [
+      0.18,
+      -0.5,
+      -0.05
+     ],
+     "radii": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "width": 0.13,
+     "color": "blade",
+     "list": [
+      {
+       "uv": [
+        90,
+        0
+       ],
+       "dir": [
+        0.2,
+        1,
+        -0.3
+       ],
+       "len": 1.45,
+       "curl": [
+        0,
+        0,
+        0
+       ],
+       "flex": 0.1,
+       "wind": 1.0,
+       "w": 0.2
+      }
+     ],
+     "taper": 1.4,
+     "lag_mul": 0.0
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "shoulder_L",
+     "offset": [
+      0.12,
+      0.1,
+      0
+     ],
+     "radii": [
+      0.42,
+      0.18,
+      0.38
+     ],
+     "color": "plate"
+    }
+   ],
+   "details": [
+    {
+     "type": "ring",
+     "a": "shoulder_L",
+     "b": "elbow_L",
+     "t": 0.97,
+     "r": 0.29,
+     "droop": 0.04,
+     "w": 1.2
+    },
+    {
+     "type": "ring",
+     "a": "shoulder_L",
+     "b": "elbow_L",
+     "t": 0.86,
+     "r": 0.29,
+     "w": 0.6
+    },
+    {
+     "type": "crease",
+     "a": "shoulder_L",
+     "joint": "elbow_L",
+     "b": "wrist_L",
+     "r": 0.27,
+     "min_bend": 30
+    },
+    {
+     "type": "ring",
+     "a": "elbow_L",
+     "b": "wrist_L",
+     "t": 0.98,
+     "r": 0.17,
+     "w": 0.6
+    },
+    {
+     "type": "ring",
+     "a": "wrist_L",
+     "b": "fist_L",
+     "t": 0.78,
+     "r": 0.17,
+     "w": 0.7
+    },
+    {
+     "type": "ring",
+     "a": "wrist_L",
+     "b": "fist_L",
+     "t": 0.95,
+     "r": 0.16,
+     "w": 0.6
+    }
+   ]
+  },
+  {
+   "name": "leg_L",
+   "zbias": [
+    0.05,
+    0,
+    0.1
+   ],
+   "zbias_joint": "pelvis",
+   "shade_mul": 0.65,
+   "prims": [
+    {
+     "type": "capsule",
+     "a": "hip_L",
+     "b": "knee_L",
+     "r": [
+      0.44,
+      0.3
+     ],
+     "color": "armor",
+     "bulges": [
+      {
+       "t": 0.35,
+       "w": 0.4,
+       "amp": 0.05,
+       "dir": [
+        0,
+        0,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "knee_L",
+     "offset": [
+      0,
+      0,
+      0.03
+     ],
+     "radii": [
+      0.29,
+      0.3,
+      0.3
+     ],
+     "color": "armor"
+    },
+    {
+     "type": "capsule",
+     "a": "knee_L",
+     "b": "ankle_L",
+     "r": [
+      0.3,
+      0.23
+     ],
+     "color": "armor",
+     "bulges": [
+      {
+       "t": 0.28,
+       "w": 0.3,
+       "amp": 0.08,
+       "dir": [
+        0,
+        0,
+        -1
+       ]
+      },
+      {
+       "t": 0.25,
+       "w": 0.3,
+       "amp": 0.04,
+       "dir": [
+        1,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "type": "capsule",
+     "a": "ankle_L",
+     "b": "toe_L",
+     "r": [
+      0.24,
+      0.19
+     ],
+     "color": "plate"
+    },
+    {
+     "type": "ellipsoid",
+     "joint": "ankle_L",
+     "offset": [
+      0,
+      -0.1,
+      -0.05
+     ],
+     "radii": [
+      0.25,
+      0.28,
+      0.27
+     ],
+     "color": "plate"
+    }
+   ],
+   "details": [
+    {
+     "type": "crease",
+     "a": "hip_L",
+     "joint": "knee_L",
+     "b": "ankle_L",
+     "r": 0.36,
+     "min_bend": 30,
+     "max": 4
+    },
+    {
+     "type": "ring",
+     "a": "knee_L",
+     "b": "ankle_L",
+     "t": 0.86,
+     "r": 0.29,
+     "droop": 0.05,
+     "w": 1.1
+    },
+    {
+     "type": "ring",
+     "a": "ankle_L",
+     "b": "toe_L",
+     "t": 0.25,
+     "r": 0.24,
+     "w": 0.6
+    }
+   ]
+  },
+  {
+   "name": "crest",
+   "zbias": [
+    0,
+    0,
+    -0.2
+   ],
+   "zbias_joint": "head",
+   "shade_mul": 0.6,
+   "prims": [
+    {
+     "type": "spikes",
+     "joint": "head",
+     "offset": [
+      0,
+      0.1,
+      0
+     ],
+     "radii": [
+      0.45,
+      0.5,
+      0.48
+     ],
+     "width": 0.13,
+     "color": "armor",
+     "list": [
+      {
+       "uv": [
+        0,
+        70
+       ],
+       "dir": [
+        0,
+        0.6,
+        -1
+       ],
+       "len": 0.95,
+       "curl": [
+        0,
+        0.3,
+        0
+       ],
+       "flex": 0.4,
+       "wind": 1.0
+      },
+      {
+       "uv": [
+        60,
+        45
+       ],
+       "dir": [
+        0.6,
+        0.2,
+        -1
+       ],
+       "len": 0.7,
+       "curl": [
+        0,
+        0,
+        0
+       ],
+       "flex": 0.3,
+       "wind": 1.0
+      },
+      {
+       "uv": [
+        -60,
+        45
+       ],
+       "dir": [
+        -0.6,
+        0.2,
+        -1
+       ],
+       "len": 0.7,
+       "curl": [
+        0,
+        0,
+        0
+       ],
+       "flex": 0.3,
+       "wind": 1.0
+      },
+      {
+       "uv": [
+        150,
+        20
+       ],
+       "dir": [
+        0.2,
+        -0.6,
+        -1
+       ],
+       "len": 1.1,
+       "curl": [
+        0,
+        0,
+        0
+       ],
+       "flex": 1.2,
+       "wind": 1.0
+      },
+      {
+       "uv": [
+        210,
+        20
+       ],
+       "dir": [
+        -0.2,
+        -0.6,
+        -1
+       ],
+       "len": 1.1,
+       "curl": [
+        0,
+        0,
+        0
+       ],
+       "flex": 1.2,
+       "wind": 1.0
+      }
+     ],
+     "taper": 1.2,
+     "lag_mul": 0.8
+    }
+   ],
+   "details": []
+  }
+ ],
+ "style": {
+  "shade_th": 0.12
+ }
+}
