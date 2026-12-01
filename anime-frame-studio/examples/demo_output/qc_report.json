@@ -1,0 +1,26 @@
+{
+ "bones": {
+  "status": "PASS",
+  "detail": "ecart max 0.00%"
+ },
+ "contacts": {
+  "status": "PASS",
+  "detail": "knee_R img 1-51: glissement 0.0px (ok / 6px); toe_L img 1-13: glissement 4.2px (ok / 8px)"
+ },
+ "pops": {
+  "status": "PASS",
+  "detail": "mediane 8.5px/dessin"
+ },
+ "moved": {
+  "status": "PASS",
+  "detail": "aucun"
+ },
+ "flicker": {
+  "status": "WARN",
+  "detail": "variation sur dessins tenus aux images [2, 4, 6, 8, 10, 12, 16, 17, 24, 26] (normal si un effet s'anime pendant la tenue ; sinon : boiling involontaire)"
+ },
+ "timing": {
+  "status": "PASS",
+  "detail": "13 dessins / 2.12s = 6.1 dessins/s ; expositions 1-12 images"
+ }
+}
