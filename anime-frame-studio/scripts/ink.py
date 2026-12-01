@@ -400,3 +400,59 @@ def timing_chart(img, xy, length, fractions, color=(60, 60, 75), width=2,
             d.line((xx, y - s, xx, y + s), fill=color + (230,), width=width)
     if label:
         hand_text(img, (x, y - size * 2.2), label, size, color)
+
+
+# --------------------------------------------------------------------------
+# Pixels de bord -> traces vectoriels (pour que TOUT trait soit rejouable)
+# --------------------------------------------------------------------------
+
+def edge_paths(edge, min_len=6, step=2.0):
+    """Convertit un masque de pixels de bord (fins) en polylignes ordonnees."""
+    ys, xs = np.nonzero(edge)
+    if len(xs) == 0:
+        return []
+    pts = set(zip(xs.tolist(), ys.tolist()))
+    nb8 = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]
+
+    def neigh(p):
+        return [(p[0] + dx, p[1] + dy) for dx, dy in nb8 if (p[0] + dx, p[1] + dy) in pts]
+
+    paths = []
+    while pts:
+        # partir d'une extremite si possible
+        start = next(iter(pts))
+        for _ in range(2000):
+            n = neigh(start)
+            if len(n) <= 1:
+                break
+            start = n[0]
+            if start == next(iter(pts)):
+                break
+        path = [start]
+        pts.discard(start)
+        cur, d = start, None
+        while True:
+            n = neigh(cur)
+            if not n:
+                break
+            if d is not None:
+                n.sort(key=lambda q: -((q[0] - cur[0]) * d[0] + (q[1] - cur[1]) * d[1]))
+            nxt = n[0]
+            d = (nxt[0] - cur[0], nxt[1] - cur[1])
+            pts.discard(nxt)
+            # avaler les pixels voisins (bords epais de 2 px)
+            for q in neigh(nxt):
+                if (q[0] - cur[0]) * d[0] + (q[1] - cur[1]) * d[1] <= 0:
+                    pts.discard(q)
+            path.append(nxt)
+            cur = nxt
+        if len(path) >= min_len:
+            P = np.array(path, float)
+            P = P[::2] if len(P) > 6 else P
+            if len(P) >= 3:
+                k = np.ones(3) / 3
+                P = np.stack([np.convolve(np.pad(P[:, i], 1, mode="edge"), k, "valid") for i in (0, 1)], 1)
+            P = resample(P, step)
+            if len(P) >= 3:
+                paths.append(P)
+    return paths

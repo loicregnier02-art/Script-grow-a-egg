@@ -569,11 +569,11 @@ def render_character(ch, pose, cam, light, W_px, H_px, ss=2, style=None,
             edge |= e
             e2 = mask & (Ps >= 0) & (Ps != PID) & (Zs - Z > zt)
             edge |= ink.shift(e2, dx, dy, fill=False)
-        if edge.any():
-            ew = ink.blur(ink.dilate(edge, max(1, int(lw_i0 * 0.35))).astype(np.float32), 0.8 * ss)
-            ewp = ink.blur(edge.astype(np.float32), 0.6 * ss)
-        else:
-            ew = ewp = None
+        # traces vectoriels (et non pixels) -> rejouables dans Krita
+        for run in ink.edge_paths(edge, min_len=int(4 * ss), step=1.5 * ss):
+            prof = ink.taper(max(4, len(run) * 4), 0.25, 0.3)
+            im.stroke(run, lw_i0 * 0.8, pressure=prof, smooth=True)
+            pm.stroke(run, lw_p0 * 0.9, pressure=prof, smooth=True)
         # details internes (coord. globales -> locales)
         off = np.array([x0, y0], float)
         for run, wmul, red in group_details(Wj, cam, ch, g, expr, out, mask, hair_lag):
@@ -590,9 +590,6 @@ def render_character(ch, pose, cam, light, W_px, H_px, ss=2, style=None,
                 pm.polygon(poly)
         clip = (~occ[sl]).astype(np.float32)
         ia, pa = im.array(), pm.array()
-        if ew is not None:
-            ia = np.maximum(ia, np.clip(ew * 1.6, 0, 1))
-            pa = np.maximum(pa, np.clip(ewp * 1.4, 0, 1))
         out.ink[sl] = np.maximum(out.ink[sl], ia * clip)
         out.pencil[sl] = np.maximum(out.pencil[sl], pa * clip)
         out.red[sl] = np.maximum(out.red[sl], rm.array() * clip)

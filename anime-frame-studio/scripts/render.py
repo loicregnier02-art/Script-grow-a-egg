@@ -132,7 +132,7 @@ def run_shot(shot_path, outdir, keys_only=False, frame_range=None):
         col = ink.layer_over(dr.color.copy(), dr.shade)
         ink.comp_over(col, ink.hexrgb("#F4F1EA"), dr.eye_white.astype(np.float32))
         ink.downsample(ink.to_image(col), ss).save(os.path.join(outdir, "cels", f"{cel}_color.png"))
-        kg = compose.genga_layer(dr)  # avec kage
+        kg = compose.genga_layer(dr, lines=False, paper=None)  # ombres au crayon de couleur seules
         ink.downsample(ink.to_image(kg), ss).save(os.path.join(outdir, "cels", f"{cel}_kage.png"))
         # traits vectoriels (coordonnees de SORTIE) pour rejouer dans Krita
         strokes = {k: [{**s, "points": (np.array(s["points"]) / ss).round(2).tolist(),

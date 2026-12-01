@@ -11,6 +11,15 @@
       Fichier OpenRaster multi-calques (Krita l'ouvre nativement) pour UN dessin :
       genga, kage, color, line (+ fond si present).
 
+  python krita_bridge.py kritapilot SHOTDIR PKGDIR [--name afs_C-01] [--mode ink|brush]
+                         [--keys-only] [--abs-root /chemin/absolu/du/workspace]
+      PAQUET KRITAPILOT : a creer DANS le dossier de travail KritaPilot (~/KritaMCP par
+      defaut, voir krita_status). Contient les sequences d'images et des fichiers
+      d'operations pour l'outil `batch(operations_file=...)` : document, timeline,
+      calques animes, puis chaque dessin rejoue trait par trait sur sa cle de timeline
+      (`ink_stroke` avec pression, ou `brush_stroke` + vrai preset si Krita >= 5.3).
+      Lire PKGDIR/MANIFEST.md pour l'ordre des appels.
+
   python krita_bridge.py script SHOTDIR OUT.py [--kra /chemin/plan.kra]
       Genere un script Python A EXECUTER DANS KRITA (outil 'executer du python' du MCP
       s'il existe, sinon Outils > Scripts > Scripter) : cree le document, regle les i/s,
@@ -176,6 +185,161 @@ def krita_script(shotdir, out, kra=None, fps=24):
     print("ok", out)
 
 
+# --------------------------------------------------------------------------
+# Paquet KritaPilot (outils reels : document_new, animation_set, keyframe,
+# ink_stroke, brush_stroke, set_selection, fill_selection, import_frames,
+# update_layer, save_document, export_animation_frames, render_video, batch)
+# --------------------------------------------------------------------------
+
+BRUSH_PRESETS_53 = {"pencil": "Pencil-2", "red": "Pencil-2", "ink": "Ink-3 Gpen"}
+LAYER_NAMES = {"pencil": "GENGA_CRAYON", "red": "GENGA_ROUGE", "ink": "ENCRE"}
+MAX_OPS = 180          # batch accepte 200 operations max
+MAX_POINTS = 15000     # ink_stroke accepte 20000 points max par appel
+
+
+def _chunks(seq, n):
+    for i in range(0, len(seq), n):
+        yield seq[i:i + n]
+
+
+def kritapilot_package(shotdir, pkgdir, name=None, mode="ink", keys_only=False, abs_root=None):
+    import shutil
+    shotdir = os.path.abspath(shotdir)
+    meta = json.load(open(os.path.join(shotdir, "drawings.json")))
+    frames = meta["frames"]
+    drawings = {d["index"]: d for d in meta["drawings"]}
+    name = name or os.path.basename(os.path.normpath(pkgdir))
+    os.makedirs(pkgdir, exist_ok=True)
+    root = (abs_root.rstrip("/") + "/" + name) if abs_root else name   # chemin vu par KritaPilot
+
+    def wpath(*parts):
+        return "/".join([root] + list(parts))
+
+    # 1) images : sequences finales/genga + cels (couleur, kage) par dessin
+    for sub in ("final", "genga"):
+        os.makedirs(os.path.join(pkgdir, "frames", sub), exist_ok=True)
+        for f in sorted(os.listdir(os.path.join(shotdir, sub))):
+            shutil.copy(os.path.join(shotdir, sub, f), os.path.join(pkgdir, "frames", sub, f))
+    os.makedirs(os.path.join(pkgdir, "cels"), exist_ok=True)
+    for f in os.listdir(os.path.join(shotdir, "cels")):
+        if f.endswith(("_color.png", "_kage.png", "_genga.png")):
+            shutil.copy(os.path.join(shotdir, "cels", f), os.path.join(pkgdir, "cels", f))
+    W, H = Image.open(os.path.join(shotdir, "final", sorted(os.listdir(os.path.join(shotdir, "final")))[0])).size
+    n = len(frames)
+    first = {}
+    for f, di in enumerate(frames):
+        first.setdefault(di, f)       # images Krita indexees a partir de 0
+    ops_dir = os.path.join(pkgdir, "ops")
+    os.makedirs(ops_dir, exist_ok=True)
+    manifest = []
+
+    def write_ops(fname, ops, what):
+        for k, part in enumerate(_chunks(ops, MAX_OPS)):
+            fn = fname if k == 0 else fname.replace(".json", f"_{k + 1}.json")
+            json.dump({"operations": part}, open(os.path.join(ops_dir, fn), "w"))
+            manifest.append((fn, what if k == 0 else what + f" (suite {k + 1})", len(part)))
+
+    # 2) mise en place : document, timeline, sequences de reference et de couleur
+    seq = lambda kind: [wpath("cels", f"{drawings[di]['cel']}_{kind}.png") for di in frames if di in drawings]
+    setup = [
+        {"tool": "document_new", "args": {"width": W, "height": H, "name": name, "background": "#FBFAF6"}},
+        {"tool": "animation_set", "args": {"fps": 24, "start": 0, "end": n - 1, "frame": 0}},
+        {"tool": "import_frames", "args": {"paths": [wpath("frames", "final", f) for f in sorted(os.listdir(os.path.join(pkgdir, "frames", "final")))], "first_frame": 0, "step": 1}},
+        {"tool": "update_layer", "args": {"name": "REF_FINAL", "visible": False}},
+        {"tool": "import_frames", "args": {"paths": seq("color"), "first_frame": 0, "step": 1}},
+        {"tool": "update_layer", "args": {"name": "COULEUR", "visible": False}},
+        {"tool": "import_frames", "args": {"paths": seq("kage"), "first_frame": 0, "step": 1}},
+        {"tool": "update_layer", "args": {"name": "GENGA_KAGE", "opacity": 0.8}},
+    ]
+    for kind in ("pencil", "red", "ink"):
+        setup.append({"tool": "create_layer", "args": {"name": LAYER_NAMES[kind], "type": "paintlayer"}})
+    write_ops("00_setup.json", setup, "document 1280x720 24 i/s, calques REF_FINAL / COULEUR / GENGA_KAGE (sequences importees), calques de traits vides")
+
+    # 3) chaque dessin : cle blanche a sa 1re image d'exposition puis traits
+    order = sorted(first, key=lambda di: first[di])
+    for di in order:
+        d = drawings.get(di)
+        if d is None or (keys_only and not d["key"]):
+            continue
+        cel = d["cel"]
+        S = json.load(open(os.path.join(shotdir, "strokes", f"{cel}.json")))
+        f0 = first[di]
+        ops = [{"tool": "animation_set", "args": {"frame": f0}}]
+        for kind in ("pencil", "red", "ink"):
+            strokes = S["layers"].get(kind, [])
+            if not strokes:
+                continue
+            layer = LAYER_NAMES[kind]
+            ops.append({"tool": "keyframe", "args": {"frame": f0, "kind": "blank", "layer": layer}})
+            color = LAYER_COLORS[kind]
+            if mode == "brush":
+                for s in strokes:
+                    P = np.array(s["points"], float)
+                    idx = rdp(P, 0.4)
+                    pr = np.array(s["pressure"], float)[idx]
+                    pts = [[round(P[i][0], 1), round(P[i][1], 1), round(float(p), 3)] for i, p in zip(idx, pr)]
+                    if len(pts) < 2:
+                        continue
+                    ops.append({"tool": "brush_stroke", "args": {
+                        "points": pts, "preset": BRUSH_PRESETS_53[kind], "size": round(max(1.0, s["width"]), 1),
+                        "color": color, "layer": layer, "smooth": True}})
+            else:
+                batch_strokes, count = [], 0
+                for s in strokes:
+                    P = np.array(s["points"], float)
+                    idx = rdp(P, 0.3)
+                    if len(idx) < 3:   # ink_stroke ignore les traits de moins de 3 points
+                        idx = sorted(set([0, len(P) // 2, len(P) - 1]))
+                        if len(idx) < 3:
+                            continue
+                    pr = np.array(s["pressure"], float)[idx]
+                    pts = [[round(P[i][0], 1), round(P[i][1], 1), round(float(p), 3)] for i, p in zip(idx, pr)]
+                    batch_strokes.append({"points": pts, "width": round(max(0.8, s["width"]), 2), "color": color,
+                                          "taper_start": 0.0, "taper_end": 0.0,
+                                          "opacity": 0.9 if kind != "ink" else 1.0})
+                    count += len(pts)
+                    if count > MAX_POINTS:
+                        ops.append({"tool": "ink_stroke", "args": {"strokes": batch_strokes, "layer": layer, "smoothing": 2, "min_width": 0.4}})
+                        batch_strokes, count = [], 0
+                if batch_strokes:
+                    ops.append({"tool": "ink_stroke", "args": {"strokes": batch_strokes, "layer": layer, "smoothing": 2, "min_width": 0.4}})
+        # formes pleines (iris, bouche, sourcils) sur le calque encre
+        for poly in S.get("fills", []):
+            if len(poly) >= 3:
+                ops.append({"tool": "set_selection", "args": {"kind": "polygon", "points": [[round(x, 1), round(y, 1)] for x, y in poly]}})
+                ops.append({"tool": "fill_selection", "args": {"color": LAYER_COLORS["ink"], "layer": LAYER_NAMES["ink"]}})
+        ops.append({"tool": "set_selection", "args": {"kind": "none"}})
+        ops.append({"tool": "canvas_snapshot", "args": {"max_size": 1024, "frame": f0}})
+        write_ops(f"10_{f0:04d}_{cel}.json", ops,
+                  f"dessin {cel} ({d['kind']}) a l'image {f0} : traits {'brush_stroke' if mode == 'brush' else 'ink_stroke'} + snapshot")
+
+    # 4) fin : sauvegarde, export, video
+    finish = [
+        {"tool": "save_document", "args": {"path": wpath(f"{name}.kra")}},
+        {"tool": "export_animation_frames", "args": {"folder": wpath("export_krita"), "prefix": "frame"}},
+        {"tool": "animation_contact_sheet", "args": {"start": 0, "end": n - 1, "step": max(1, n // 24)}},
+        {"tool": "render_video", "args": {"path": wpath(f"{name}_krita.mp4")}},
+    ]
+    write_ops("90_finish.json", finish, "enregistre le .kra, exporte les images, planche contact, video")
+
+    lines = [f"# Paquet KritaPilot : {name}", "",
+             f"Plan : {n} images a 24 i/s, {len(drawings)} dessins, mode de trait : **{mode}**.",
+             "Ce dossier doit se trouver DANS le dossier de travail KritaPilot (`krita_status` donne son chemin).",
+             "", "## Ordre des appels (un appel `batch` par ligne)", "",
+             "| # | Appel | Contenu | ops |", "|---|---|---|---|"]
+    for k, (fn, what, cnt) in enumerate(manifest, 1):
+        lines.append(f"| {k} | `batch(operations_file=\"{root}/ops/{fn}\")` | {what} | {cnt} |")
+    lines += ["", "## Apres chaque appel",
+              "- Lire le resultat : `stop_on_error` arrete au premier echec ; noter l'operation fautive.",
+              "- Regarder le `canvas_snapshot` renvoye par chaque fichier de dessin (Read de l'image) ;",
+              "  comparer a `cels/<CEL>_genga.png` ; retoucher a la main (ink_stroke/brush_stroke) si besoin.",
+              "- Si `import_frames` a renomme/active un autre calque que prevu : `list_layers` puis `update_layer`.",
+              "- Mode `brush` : uniquement Krita >= 5.3 (en 5.2, `brush_stroke` echoue : paintAbility).",
+              "- Pelure d'oignon : `krita_action(name=\"toggle_onion_skin\", layer=\"GENGA_CRAYON\")`."]
+    open(os.path.join(pkgdir, "MANIFEST.md"), "w").write("\n".join(lines) + "\n")
+    print(f"ok {pkgdir} : {len(manifest)} fichiers d'operations (voir MANIFEST.md)")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -184,9 +348,14 @@ if __name__ == "__main__":
     o = sub.add_parser("ora"); o.add_argument("shotdir"); o.add_argument("cel"); o.add_argument("out")
     s = sub.add_parser("script"); s.add_argument("shotdir"); s.add_argument("out")
     s.add_argument("--kra", default=None); s.add_argument("--fps", type=int, default=24)
+    k = sub.add_parser("kritapilot"); k.add_argument("shotdir"); k.add_argument("pkgdir")
+    k.add_argument("--name", default=None); k.add_argument("--mode", default="ink", choices=["ink", "brush"])
+    k.add_argument("--keys-only", action="store_true"); k.add_argument("--abs-root", default=None)
     a = ap.parse_args()
     if a.cmd == "plan":
         plan(a.strokes, a.out, a.max_points, a.min_len)
+    elif a.cmd == "kritapilot":
+        kritapilot_package(a.shotdir, a.pkgdir, a.name, a.mode, a.keys_only, a.abs_root)
     elif a.cmd == "ora":
         ora_for_cel(a.shotdir, a.cel, a.out)
     else:

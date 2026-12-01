@@ -1,92 +1,100 @@
 # Krita via MCP
 
-Les MCP Krita existants n'exposent pas tous les memes outils ni les memes noms. **Ne
-jamais supposer un nom d'outil** : lister ceux de la session, puis remplir cette table.
+Configuration cible (pack fourni par l'utilisateur, `mcp.json`) : **deux serveurs**.
 
-## 1. Table d'audit (a recopier dans PROJECT/capabilities.md)
+| Serveur | Lancement | Role dans ce skill |
+|---|---|---|
+| `kritapilot` (KritaPilot 1.0, 98 outils, pont 127.0.0.1:5679) | `kritapilot` (stdio) | **principal** : documents, calques, traits, timeline, snapshots, `batch` |
+| `krita` (krita-mcp, pont 9797/9798) | `python3 .../krita-mcp/mcp_server.py` | secours : `run_python` dans Krita, `get_image`, `draw` |
+| `krita_hand/hand.py` (optionnel) | script Python | vrais pinceaux sur Krita 5.2 via evenements X (`xdotool`) — **Linux/X11 uniquement** |
 
-| Capacite | Outil MCP trouve | Teste ? | Resultat |
-|---|---|---|---|
-| Creer / ouvrir un document | | | |
-| Lister les presets de pinceau | | | |
-| Choisir un preset | | | |
-| Taille / opacite / couleur du pinceau | | | |
-| **Trait libre (liste de points)** | | | |
-| Pression par point | | | |
-| Creer / nommer / selectionner un calque | | | |
-| Remplissage (pot de peinture / selection) | | | |
-| Importer une image comme calque | | | |
-| **Lire le canevas (capture / export → image)** | | | |
-| Timeline : creer une image cle / aller a l'image N | | | |
-| Pelure d'oignon | | | |
-| Executer du Python dans Krita | | | |
-| Exporter PNG / sequence / enregistrer .kra | | | |
+Etat teste par l'utilisateur (Krita 5.2.2, Linux) — a re-verifier a chaque session :
 
-Un outil n'est « disponible » qu'apres un **test reel** dont le resultat a ete regarde
-(Read de l'image exportee). Un message « success » ne suffit pas.
+| Capacite | Outil | Etat |
+|---|---|---|
+| Document | `document_new(width, height, name, background)` | OK |
+| Calques | `create_layer(name, type)`, `update_layer(layer, name, visible, opacity)`, `list_layers` | OK |
+| Presets reels | `list_brush_presets(filter)` | OK (144 : `Pencil-2`, `Ink-3 Gpen`, `Sumi-e`…) |
+| **Trait au vrai preset** | `brush_stroke(points [[x,y,p]], preset, size, color, layer)` | **ECHEC en 5.2** (`paintAbility`) ; OK a partir de **Krita 5.3** |
+| **Trait encre a pression** | `ink_stroke(strokes=[{points [[x,y,p]], width, color, taper_start, taper_end}], layer)` | OK (rendu par le plugin, net ; **≥ 3 points par trait**) |
+| Formes pleines | `set_selection(kind="polygon", points)` + `fill_selection(color, layer)` | OK |
+| Voir le canevas | `canvas_snapshot(max_size, layer, frame, grid, x,y,width,height)` | OK |
+| Timeline | `animation_set(fps, start, end, frame)`, `keyframe(frame, kind="blank", layer)`, `list_keyframes` | OK |
+| Sequences | `import_frames(paths, first_frame, step)` (cree un calque anime) | OK |
+| Revue | `animation_contact_sheet(start, end, step)`, `export_animation_frames(folder)` | OK |
+| Video | `render_video(path)` (ffmpeg de Krita) | a verifier |
+| Pelure d'oignon | `krita_action(name="toggle_onion_skin", layer)` | present, non verifie visuellement |
+| Lot | `batch(operations=[...] ou operations_file="dossier/ops.json")` (200 ops max) | OK |
+| Python dans Krita | `krita.run_python(code)` | OK (pas d'API de peinture en 5.2) |
+| Pression souris | — | non disponible (la pression vient des donnees envoyees) |
 
-## 2. Test de trait (protocole)
+**Dossier de travail KritaPilot** : KritaPilot ne lit/ecrit QUE dans son workspace
+(`~/KritaMCP` par defaut, `KRITAPILOT_WORKSPACE`, chemin exact via `krita_status`).
+Tout fichier a importer ou a lancer en `batch` doit y etre.
 
-1. Document 800x400, fond blanc, calque `test`.
-2. Lister les presets ; en choisir un de type crayon et un de type encre **dans la
-   liste renvoyee** (noms Krita 5 courants : `b) Pencil-2`, `c) Pen Ink Inking-2`,
-   `b) Basic-5 Size` — a confirmer).
-3. Six traits : horizontale, verticale, courbe en C, courbe en S, trait fin, trait
-   epais ; si la pression existe : un trait avec pression 0.1 → 1 → 0.1.
-4. Exporter/capturer → Read. Verifier : traits presents, lisses, epaisseurs differentes,
-   effilement visible si pression.
-5. Noter les defauts (ex. coordonnees decalees, pression ignoree, lissage absent).
+## 1. Audit de debut de session (obligatoire)
 
-## 3. Rejouer un dessin (mode A)
+1. `krita_status` → version de Krita, workspace, documents ouverts. Si des appels
+   echouent juste apres le demarrage : `dismiss_recovery_dialog`.
+2. Choisir le **mode de trait** :
+   - Krita ≥ 5.3 → `brush` (vrais presets : texture crayon, encre G-pen) ;
+   - Krita 5.2 → `ink` (`ink_stroke`, net, pression respectee) ; option Linux :
+     `hand.py` pour quelques cles au vrai pinceau.
+3. Test de trait reel dans un document 800x400 : 3 `ink_stroke` (droite, courbe,
+   pression 0.1→1→0.1) + 1 `brush_stroke` avec `Pencil-2` → `canvas_snapshot` →
+   **Read** : traits presents ? effilement visible ? Si `brush_stroke` echoue, le noter
+   et rester en mode `ink`.
+4. Ecrire le resultat dans `PROJECT/capabilities.md` (table ci-dessus, colonne « Etat »
+   mise a jour avec ce qui a ete vu).
+
+## 2. Rejouer un plan entier : le paquet KritaPilot
 
 ```bash
-python scripts/krita_bridge.py plan cuts/C-01/strokes/A4.json cuts/C-01/krita/A4_plan.json --max-points 48
+python scripts/krita_bridge.py kritapilot cuts/C-01 ~/KritaMCP/afs_C-01 --mode ink
+#   --mode brush   si Krita >= 5.3
+#   --keys-only    pour ne rejouer que les cles (validation rapide)
+#   --abs-root ~/KritaMCP   si les chemins relatifs au workspace sont refuses
 ```
-Le plan contient, par calque (`A4_pencil`, `A4_red`, `A4_ink`) : couleur, presets
-conseilles, et une liste de traits `{points: [[x,y]...], pressure: [...], max_width_px}`
-en pixels du canevas (meme taille que le plan : 1280x720 par defaut).
+Le paquet contient `frames/` (final, genga), `cels/` (couleur, ombres), `ops/*.json` et
+`MANIFEST.md` qui donne l'ordre exact :
 
-Boucle :
-1. Document a la taille du plan (ou ouvrir le `.kra` du plan). Image de timeline = image
-   de premiere exposition du dessin (voir `xsheet.txt`).
-2. Creer le calque, choisir le preset, regler la couleur.
-3. Pour chaque trait : taille du pinceau = `max_width_px` (crayon : ×1, encre : ×1),
-   envoyer les points ; si l'outil accepte la pression, envoyer `pressure`, sinon
-   decouper le trait en 2–3 segments de tailles decroissantes vers les extremites.
-4. Si l'outil limite le nombre de points par appel, decouper en morceaux qui se
-   chevauchent d'un point. Regrouper plusieurs traits par appel si l'outil le permet.
-5. Formes pleines (`fills` : iris, bouche, sourcils) : selection polygonale + remplissage,
-   ou importer `cels/A4_line.png`.
-6. Couleur/ombres : importer `cels/A4_color.png` et `cels/A4_kage.png` comme calques
-   sous les traits (ou remplissage par zone si l'import n'existe pas).
-7. Capturer → Read → comparer a `cels/A4_genga.png` et `cels/A4_line.png`. Corriger.
-8. Retouches artistiques au pinceau la ou `qc.py`/l'inspection signalent un defaut :
-   mains, plis, meches, expression. Garder l'avant/apres.
+1. `batch(operations_file="afs_C-01/ops/00_setup.json")` : document, 24 i/s, plage,
+   calques `REF_FINAL` (cache), `COULEUR` (cache), `GENGA_KAGE` (ombres bleu/vert),
+   calques de traits `GENGA_CRAYON`, `GENGA_ROUGE`, `ENCRE`.
+2. Un `batch` par dessin (`10_<image>_<cel>.json`) : aller a l'image de premiere
+   exposition → `keyframe blank` sur chaque calque de traits → traits (pression
+   incluse) → formes pleines → `canvas_snapshot` de controle. Les images tenues
+   n'ont pas de nouvelle cle : Krita tient le dessin jusqu'a la cle suivante, comme
+   sur la feuille d'exposition.
+3. `batch(operations_file="afs_C-01/ops/90_finish.json")` : `.kra`, export des images,
+   planche contact, video.
 
-Volume : un dessin = 150–400 traits. Commencer par les **cles** ; pour les intervalles,
-rejouer seulement si le temps le permet, sinon importer les PNG (le dire dans le rapport).
+Apres chaque `batch` : lire le resultat (premier echec = operation fautive), **Read**
+le snapshot et le comparer a `cels/<CEL>_genga.png`. Si `import_frames` n'a pas
+active le calque attendu, corriger avec `list_layers` / `update_layer`.
 
-## 4. Assembler l'animation
+## 3. Retouches a la main dans Krita
 
-- **Avec Python dans Krita** :
-  ```bash
-  python scripts/krita_bridge.py script cuts/C-01 cuts/C-01/krita/import.py --kra /chemin/C-01.kra
-  ```
-  puis executer le contenu du fichier via l'outil MCP. Il cree le document, regle les
-  i/s et la plage, importe `final/` et `genga/` comme calques animes
-  (`Document.importAnimation`), puis enregistre. Verifier la sortie (`print`) et la
-  presence des calques.
-- **Sans Python** : creer une image cle par dessin (aux images de l'X-sheet) et y peindre
-  ou importer le dessin ; les images tenues n'ont pas de nouvelle image cle.
-- **Pelure d'oignon** : activer sur le calque genga (icone ampoule), 2 images avant
-  (rouge) et 2 apres (vert), puis parcourir la timeline et capturer quelques images.
-- **Export** : sequence PNG (Rendu de l'animation) + `.kra`. Si le MCP ne sait pas
-  exporter de video, utiliser `scripts/compare.py` sur les PNG.
+Apres le rejeu, corriger ce que la construction rend mal (mains, plis, meches,
+expression) directement avec `ink_stroke` (ou `brush_stroke` en 5.3) sur le calque
+et a l'image concernes (`animation_set(frame=...)`), avec `canvas_snapshot(grid=50,
+x, y, width, height)` pour lire les coordonnees exactes. Toujours : snapshot avant /
+apres. Gommer : `brush_stroke(..., eraser=true)` (5.3) ou `set_selection` +
+`fill_selection` sans couleur.
 
-## 5. Ce qu'il ne faut pas faire
+## 4. Verifier l'animation dans Krita
 
-- Inventer un nom d'outil ou de preset.
-- Dessiner le personnage avec des rectangles/ellipses parce que c'est le seul outil
-  disponible : passer en mode C et le signaler.
-- Declarer « dessine dans Krita » si les images ont ete importees en PNG : dire
-  precisement ce qui a ete peint au pinceau et ce qui a ete importe.
+- `krita_action(name="toggle_onion_skin", layer="GENGA_CRAYON")` puis
+  `canvas_snapshot(frame=N)` sur quelques images.
+- `animation_contact_sheet(start=0, end=N, step=2)` → Read : rythme, stabilite.
+- `export_animation_frames(folder="afs_C-01/export_krita")` puis, cote Python,
+  `review.py`/`qc.py` sur ces images si besoin.
+
+## 5. Interdits
+
+- Inventer un nom d'outil ou de preset (toujours `list_brush_presets`).
+- Utiliser `generate_image` / `edit_image` / `create_artwork` (modeles generatifs) pour
+  produire les dessins du personnage : ce skill DESSINE. Ces outils ne servent, au
+  mieux, qu'a des references, et seulement si l'utilisateur le demande.
+- Dessiner le personnage avec `draw_shapes` (formes geometriques).
+- Dire « peint au pinceau Krita » si c'etait `ink_stroke` ou un import PNG : preciser.

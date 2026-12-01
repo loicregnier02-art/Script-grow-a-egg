@@ -78,7 +78,7 @@ def main():
     for exe in ("krita", "kritarunner"):
         w = shutil.which(exe)
         rows.append(row(f"Binaire {exe} (ligne de commande)", bool(w), w or "absent du PATH (normal si Krita pilote via MCP)"))
-    rows.append(row("MCP Krita", False, "A AUDITER PAR L'AGENT : lister ses outils, faire le test de trait (references/krita_mcp.md)"))
+    rows.append(row("MCP Krita", False, "A AUDITER PAR L'AGENT : krita_status, list_brush_presets, test ink_stroke + brush_stroke + canvas_snapshot (references/krita_mcp.md)"))
     txt = "\n".join(rows)
     print(txt)
     if a.out:
