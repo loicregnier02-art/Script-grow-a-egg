@@ -155,6 +155,34 @@ def shifted(path, dx, dy):
     return q
 
 
+STYLE = dict(hatch=False, hatch_density=16.0)
+
+
+def hatch(cv, path, line, density=None, angle=45.0, ink=INK, cross=False):
+    """Manga hatching clipped to a shadow shape (parallel ink lines)."""
+    b = path.getBounds()
+    if b.width() <= 0 or b.height() <= 0:
+        return
+    dens = density or STYLE["hatch_density"]
+    gap = max(b.width(), b.height()) / dens
+    cv.save()
+    cv.clipPath(path, doAntiAlias=True)
+    pt = paint(ink, stroke=max(line * .38, 1e-3))
+    diag = b.width() + b.height()
+    for a in ((angle, -angle) if cross else (angle,)):
+        r = math.radians(a)
+        d = (math.cos(r), math.sin(r))
+        n = (-d[1], d[0])
+        cx, cy = b.centerX(), b.centerY()
+        k = -diag
+        while k <= diag:
+            p0 = (cx + n[0] * k - d[0] * diag, cy + n[1] * k - d[1] * diag)
+            p1 = (cx + n[0] * k + d[0] * diag, cy + n[1] * k + d[1] * diag)
+            cv.drawLine(*p0, *p1, pt)
+            k += gap
+    cv.restore()
+
+
 def cel(cv, path, base, shade=None, light=(-1.0, -0.8), depth=9.0, line=3.0, hi=None, ink=INK):
     """Fill a shape with base colour, a hard cel shadow on the side away from
     the light, optional highlight, then an ink outline."""
@@ -163,6 +191,8 @@ def cel(cv, path, base, shade=None, light=(-1.0, -0.8), depth=9.0, line=3.0, hi=
         sh = skia.Op(path, shifted(path, light[0] * depth, light[1] * depth), skia.PathOp.kDifference_PathOp)
         if sh is not None:
             cv.drawPath(sh, paint(shade))
+            if STYLE["hatch"] and line > 0:
+                hatch(cv, sh, line)
     if hi is not None:
         h = skia.Op(path, shifted(path, -light[0] * depth * .6, -light[1] * depth * .6), skia.PathOp.kDifference_PathOp)
         if h is not None:
