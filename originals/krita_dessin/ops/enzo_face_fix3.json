@@ -1,0 +1,18 @@
+{"scale": [603, 250, 500, 520, 4, 4.0],
+ "ops": [
+  {"tool": "ink_stroke", "scale": true, "args": {"layer": "COULEUR", "smoothing": 3, "taper_start": 0, "taper_end": 0, "strokes": [
+    {"points": [[549,246],[548,280],[552,310],[560,340]], "width": 4, "color": "#1f4f5c"},
+    {"points": [[662,250],[660,290],[662,330]], "width": 4, "color": "#1f4f5c"},
+    {"points": [[586,252],[591,251],[595,255],[594,260],[589,262],[586,258],[586,253]], "width": 1.6, "color": "#2f9e90"},
+    {"points": [[632,252],[637,251],[640,255],[639,259],[634,260],[632,256],[632,253]], "width": 1.4, "color": "#2f9e90"},
+    {"points": [[589,255],[591,255],[591,258],[589,258],[589,255]], "width": 0.8, "color": "#0c1a1c"},
+    {"points": [[635,254],[637,254],[637,257],[635,257],[635,254]], "width": 0.7, "color": "#0c1a1c"}
+  ]}},
+  {"tool": "ink_stroke", "scale": true, "args": {"layer": "INK", "smoothing": 3, "strokes": [
+    {"points": [[577,262],[588,263],[599,259]], "width": 2.6, "color": "#15111a", "taper_start": 0.3, "taper_end": 0.3},
+    {"points": [[623,259],[634,261],[645,257]], "width": 2.4, "color": "#15111a", "taper_start": 0.3, "taper_end": 0.3},
+    {"points": [[587,253],[588,252],[589,253]], "width": 0.7, "color": "#ffffff", "taper_start": 0, "taper_end": 0},
+    {"points": [[633,252],[634,251],[635,252]], "width": 0.6, "color": "#ffffff", "taper_start": 0, "taper_end": 0}
+  ]}},
+  {"tool": "canvas_snapshot", "args": {"max_size": 700}}
+ ]}

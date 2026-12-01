@@ -1,0 +1,50 @@
+{"scale": [603, 250, 500, 520, 4, 2.0],
+ "ops": [
+  {"tool": "set_selection", "args": {"kind": "rect", "x": 384, "y": 598, "width": 84, "height": 26}},
+  {"tool": "set_selection", "args": {"kind": "rect", "x": 612, "y": 600, "width": 42, "height": 58, "mode": "add"}},
+  {"tool": "fill_selection", "args": {"layer": "INK"}},
+  {"tool": "set_selection", "args": {"kind": "none"}},
+  {"tool": "ink_stroke", "scale": true, "args": {"layer": "INK", "color": "#15111a", "smoothing": 3, "strokes": [
+    {"points": [[572,257],[580,251],[590,249],[600,252],[604,256]], "width": 9, "taper_start": 0.15, "taper_end": 0.35},
+    {"points": [[620,256],[628,250],[638,248],[648,252]], "width": 8, "taper_start": 0.35, "taper_end": 0.15},
+    {"points": [[611,250],[609,262],[610,274]], "width": 1.5, "taper_start": 0.4, "taper_end": 0.4},
+    {"points": [[640,296],[630,306],[618,314]], "width": 2.2, "taper_start": 0.3, "taper_end": 0.4}
+  ]}},
+  {"tool": "ink_stroke", "scale": true, "args": {"layer": "COULEUR", "smoothing": 3, "taper_start": 0, "taper_end": 0, "strokes": [
+    {"points": [[566,252],[600,250],[650,250]], "width": 26, "color": "#f2c9a6"},
+    {"points": [[562,272],[600,276],[652,272]], "width": 30, "color": "#f2c9a6"},
+    {"points": [[570,296],[604,300],[640,294]], "width": 24, "color": "#f2c9a6"},
+    {"points": [[588,312],[612,314],[626,308]], "width": 10, "color": "#f2c9a6"},
+    {"points": [[560,238],[600,236],[652,240]], "width": 10, "color": "#f2c9a6"},
+    {"points": [[551,256],[551,272]], "width": 8, "color": "#f2c9a6"},
+    {"points": [[598,320],[606,330],[618,328]], "width": 22, "color": "#f2c9a6"},
+    {"points": [[600,350],[614,350]], "width": 18, "color": "#f2c9a6"},
+    {"points": [[560,200],[600,184],[648,200]], "width": 34, "color": "#1f4f5c"},
+    {"points": [[574,175],[600,168],[636,172]], "width": 16, "color": "#1f4f5c"},
+    {"points": [[560,222],[600,218],[650,224]], "width": 14, "color": "#1f4f5c"},
+    {"points": [[661,225],[666,270],[668,320],[674,365]], "width": 16, "color": "#1f4f5c"},
+    {"points": [[552,236],[544,280],[540,330],[537,365]], "width": 14, "color": "#1f4f5c"},
+    {"points": [[576,340],[640,336]], "width": 22, "color": "#d9a53a"},
+    {"points": [[574,362],[642,360]], "width": 18, "color": "#d9a53a"},
+    {"points": [[586,252],[591,251],[595,255],[594,260],[589,262],[586,258],[586,253]], "width": 6, "color": "#3fb0a0"},
+    {"points": [[632,252],[637,251],[640,255],[639,259],[634,260],[632,256],[632,253]], "width": 5.5, "color": "#3fb0a0"},
+    {"points": [[589,255],[591,255],[591,258],[589,258],[589,255]], "width": 3, "color": "#0c1a1c"},
+    {"points": [[635,254],[637,254],[637,257],[635,257],[635,254]], "width": 2.6, "color": "#0c1a1c"}
+  ]}},
+  {"tool": "ink_stroke", "scale": true, "args": {"layer": "INK", "color": "#ffffff", "smoothing": 2, "taper_start": 0, "taper_end": 0, "strokes": [
+    {"points": [[587,253],[588,252],[589,253]], "width": 2.4},
+    {"points": [[633,252],[634,251],[635,252]], "width": 2}
+  ]}},
+  {"tool": "update_layer", "args": {"layer": "OMBRES", "blend_mode": "multiply", "opacity": 0.6}},
+  {"tool": "ink_stroke", "scale": true, "args": {"layer": "OMBRES", "color": "#7a5a8e", "smoothing": 3, "strokes": [
+    {"points": [[650,232],[655,260],[650,282],[636,300],[618,314]], "width": 9, "taper_start": 0.2, "taper_end": 0.4},
+    {"points": [[588,322],[606,330],[628,322]], "width": 10, "taper_start": 0.2, "taper_end": 0.2},
+    {"points": [[574,244],[590,244],[602,246]], "width": 4, "taper_start": 0.2, "taper_end": 0.4},
+    {"points": [[620,245],[636,244],[648,248]], "width": 4, "taper_start": 0.4, "taper_end": 0.2},
+    {"points": [[607,258],[610,270],[612,282]], "width": 4, "taper_start": 0.3, "taper_end": 0.3},
+    {"points": [[566,226],[600,222],[650,228]], "width": 6, "taper_start": 0.1, "taper_end": 0.1},
+    {"points": [[664,240],[668,290],[670,340]], "width": 6, "taper_start": 0.1, "taper_end": 0.3},
+    {"points": [[628,340],[640,350],[644,366]], "width": 8, "taper_start": 0.1, "taper_end": 0.3}
+  ]}},
+  {"tool": "canvas_snapshot", "args": {"max_size": 700}}
+ ]}
