@@ -1,6 +1,6 @@
 ---
 name: anime-frame-studio
-description: Produit de vraies animations 2D style anime japonais, dessinees image par image, au format « genga vs final » (dessins cles au crayon avec indications d'ombres aux crayons de couleur, numeros de cellules et chartes de timing, puis plan colorise et composite avec decor et effets). Pilote Krita via MCP (vrais coups de pinceau) et un pipeline Python de construction en volumes qui garantit perspective, raccourcis et coherence du personnage. A utiliser pour animer un personnage (coup, impact, saut, course, chute, rotation), creer une fiche personnage, dessiner keyframes/breakdowns/inbetweens, faire une video comparative genga/final, ou inspecter et noter une animation existante.
+description: Produit de vraies animations 2D style anime japonais, dessinees image par image, au format « genga vs final » (dessins cles au crayon avec indications d'ombres aux crayons de couleur, numeros de cellules et chartes de timing, puis plan colorise et composite avec decor et effets). Pilote Krita via MCP (KritaPilot : traits a pression ou vrais presets, calques animes, timeline) et un pipeline Python de construction en volumes qui garantit perspective, raccourcis et coherence du personnage. A utiliser pour animer un personnage (coup, impact, saut, course, chute, rotation), creer une fiche personnage, dessiner keyframes/breakdowns/inbetweens, faire une video comparative genga/final, ou inspecter et noter une animation existante.
 ---
 
 # ANIME FRAME STUDIO
@@ -78,29 +78,29 @@ python SKILL_DIR/scripts/toolcheck.py --out PROJECT/capabilities.md
 Teste reellement : trait peint (pixels comptes), construction du personnage,
 encodage ffmpeg, ecriture/relecture ORA. Lis la table produite.
 
-### 2b. MCP Krita
-1. **Lister** les outils du MCP Krita disponibles dans la session (noms + schemas).
-2. **Classer** chaque outil dans la table de `references/krita_mcp.md` :
-   trait libre (points + pression ?), choix de preset, taille/opacite/couleur,
-   calques (creer, nommer, selectionner), remplissage, lecture du canevas
-   (capture/export renvoyant une image), timeline/animation, execution de Python
-   dans Krita, ouverture/enregistrement de fichiers.
-3. **Test de trait reel** : document temporaire 800x400 → 1 preset crayon + 1 preset
-   encre reels (pris dans la liste renvoyee par Krita, pas inventes) → 6 traits
-   (droite, courbe, S, fin, epais, pression variable) → exporter/capturer le canevas →
-   **Read l'image** → verifier que les traits existent, que l'epaisseur varie,
-   que les courbes sont lisses. Sauver `PROJECT/00_REFERENCES/krita_test.png`.
+### 2b. MCP Krita (KritaPilot + krita-mcp)
+
+Serveurs attendus (voir `references/krita_mcp.md`) : **`kritapilot`** (principal, 98 outils)
+et **`krita`** (krita-mcp, secours : `run_python`). Ne jamais supposer un outil : verifier
+qu'il est liste dans la session.
+
+1. `krita_status` → version de Krita + dossier de travail (workspace, `~/KritaMCP` par
+   defaut). Si les appels bloquent au demarrage : `dismiss_recovery_dialog`.
+2. `list_brush_presets(filter="pencil")` et `filter="ink"` → noter les noms REELS.
+3. **Test de trait** dans un document 800x400 (`document_new`) :
+   `ink_stroke` (3 traits dont un avec pression 0.1→1→0.1, ≥ 3 points chacun) +
+   `brush_stroke(points=[[x,y,p],...], preset="Pencil-2", size=4)` → `canvas_snapshot`
+   → **Read l'image** : traits presents ? effilement ? texture du preset ?
 4. **Choisir le mode** et l'ecrire dans `capabilities.md` :
 
 | Mode | Condition | Travail |
 |---|---|---|
-| **A — Krita natif** | trait libre + calques + relecture du canevas | construction Python → rejeu des traits dans Krita avec vrais presets → retouches au pinceau dans Krita → export |
-| **B — Script Krita** | le MCP execute du Python dans Krita | comme A via scripts Krita (import des sequences, calques, `.kra`) |
-| **C — Pipeline seul** | MCP absent / inutilisable | rendu Python complet + `.ora` + script Krita a lancer par l'utilisateur |
+| **A-brush** | Krita ≥ 5.3 et `brush_stroke` OK au test | rejeu des traits avec vrais presets (`Pencil-2` genga, `Ink-3 Gpen` encre) |
+| **A-ink** | Krita 5.2 (`brush_stroke` echoue : `paintAbility`) | rejeu en `ink_stroke` (net, pression respectee) ; option Linux/X11 : `krita_hand/hand.py` pour les cles au vrai pinceau |
+| **C — Pipeline seul** | MCP absent / Krita ferme | rendu Python complet + `.ora` + paquet KritaPilot a lancer plus tard |
 
-Si le MCP ne sait faire que des formes geometriques (rectangles, ellipses), ne
-dessine **pas** le personnage avec : utilise le mode C pour le dessin et Krita
-seulement pour l'assemblage/export, et signale la limite.
+Dans tous les cas : les dessins du personnage sont **dessines** (traits), jamais produits
+par `generate_image`/`edit_image`/`create_artwork`, ni assembles avec `draw_shapes`.
 
 ---
 
@@ -224,25 +224,29 @@ rouge) et finale. Pour un effet nouveau, l'ajouter dans `scripts/fx.py` en le
 
 ---
 
-## 9. Phase 6 — Passage dans Krita (modes A/B)
+## 9. Phase 6 — Passage dans Krita (KritaPilot)
 
-Detail des appels : `references/krita_mcp.md`.
-1. Pour chaque dessin (cles d'abord) :
+Detail et pieges : `references/krita_mcp.md`.
+1. Construire le paquet **dans le workspace KritaPilot** (chemin donne par `krita_status`) :
    ```bash
-   python SKILL_DIR/scripts/krita_bridge.py plan cuts/C-01/strokes/A4.json cuts/C-01/krita/A4_plan.json
+   python SKILL_DIR/scripts/krita_bridge.py kritapilot cuts/C-01 ~/KritaMCP/afs_C-01 --mode ink --keys-only
    ```
-2. Dans Krita via MCP : calque `A4_pencil` → preset crayon reel → rejouer chaque trait
-   du plan (points + pression + epaisseur max) ; idem `A4_red` (crayon rouge) et
-   `A4_ink` (encre). Remplissages : importer `cels/A4_color.png` / `A4_kage.png` comme
-   calques si le MCP le permet, sinon remplissage par zone.
-3. Capturer le canevas → Read → comparer au rendu Python (`cels/A4_genga.png`) :
-   traits manquants, coupures, epaisseurs. Retoucher au pinceau la ou les controles
-   ont signale un probleme (main, pli, meche).
-4. Assembler l'animation : mode B → `krita_bridge.py script cuts/C-01 cuts/C-01/krita/import.py`
-   puis l'executer dans Krita ; mode A → creer les images de la timeline via le MCP.
-   Activer la pelure d'oignon, relire la sequence, exporter les PNG et le `.kra`.
-5. Mode C : `krita_bridge.py ora cuts/C-01 A4 cuts/C-01/krita/A4.ora` (calques separes)
-   et fournir le script Krita a l'utilisateur.
+   (`--mode brush` si Krita ≥ 5.3 ; retirer `--keys-only` une fois les cles validees.)
+2. Executer dans l'ordre de `MANIFEST.md`, un appel par fichier :
+   `batch(operations_file="afs_C-01/ops/00_setup.json")`, puis chaque
+   `10_<image>_<cel>.json`, puis `90_finish.json`.
+   Chaque dessin est rejoue trait par trait (pression incluse) sur une cle de timeline a
+   son image de premiere exposition ; les tenues sont gerees par la timeline.
+3. Apres chaque dessin : **Read** le `canvas_snapshot` renvoye et comparer a
+   `cels/<CEL>_genga.png`. Retoucher a la main (`ink_stroke`/`brush_stroke` sur le
+   bon calque, a la bonne image ; `canvas_snapshot(grid=50, ...)` pour viser).
+4. Verifier dans Krita : `krita_action(name="toggle_onion_skin")`,
+   `animation_contact_sheet`, quelques `canvas_snapshot(frame=N)`.
+5. Livrer : `.kra` + export d'images (`90_finish.json`). Si Krita n'est pas disponible :
+   `krita_bridge.py ora` (calques separes) et le paquet pret a lancer.
+
+Dire exactement ce qui a ete rejoue en traits (et avec quel outil) et ce qui a ete
+importe en images (sequences couleur/ombres/reference).
 
 ---
 
