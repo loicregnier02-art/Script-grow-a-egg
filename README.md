@@ -47,7 +47,7 @@ Sur une machine modeste, choisis « Basse » ou « Moyenne » dans **Options**.
 
 ## Sur téléphone et tablette
 
-Le jeu détecte l'écran tactile : joystick à gauche, glisser le doigt pour la caméra, boutons d'action à droite (frapper, lourd, saut, Écho, Heure Dorée, pose, sprint…), bouton E pour interagir et bouton voiture quand un véhicule est proche. Joue en mode paysage ; la qualité graphique est réglée sur « Basse » par défaut.
+Le jeu détecte l'écran tactile : joystick à gauche, glisser le doigt pour la caméra, boutons d'action à droite (frapper, lourd, saut, Écho, Heure Dorée, pose, sprint…), bouton E pour interagir et bouton voiture quand un véhicule est proche. Joue en mode paysage ; la vitesse de la caméra se règle dans Options (« Sensibilité tactile »). La partie se sauvegarde automatiquement toutes les 45 s hors mission et au début de chaque chapitre ; la qualité graphique est réglée sur « Basse » par défaut.
 
 ## Commandes
 

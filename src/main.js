@@ -27,7 +27,7 @@ import { TouchControls, IS_TOUCH } from './ui/touch.js';
 
 const $ = (id) => document.getElementById(id);
 const SETTINGS_KEY = 'echo-dore-settings', SAVE_KEY = 'echo-dore-save';
-const defaults = { quality: IS_TOUCH ? 0 : 2, sens: 1, invert: false, volMaster: 0.8, volMusic: 0.6, volSfx: 0.8, textSpeed: 1 };
+const defaults = { quality: IS_TOUCH ? 0 : 2, sens: 1, invert: false, volMaster: 0.8, volMusic: 0.6, volSfx: 0.8, textSpeed: 1, touchSens: 2 };
 let settings = { ...defaults };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}
 const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} };
@@ -166,6 +166,9 @@ function writeSave() {
     $('save-ind').classList.remove('show'); void $('save-ind').offsetWidth; $('save-ind').classList.add('show');
   } catch (e) { console.warn('save failed', e); }
 }
+function canAutoSave() { return G.state === 'play' && !G.story.active && G.player.alive && G.police.heat === 0; }
+addEventListener('visibilitychange', () => { if (document.hidden && G.story && canAutoSave()) writeSave(); });
+addEventListener('pagehide', () => { if (G.story && canAutoSave()) writeSave(); });
 function readSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } }
 function loadSave(d) {
   G.story.chapter = d.chapter; Object.assign(G.flags, d.flags); G.rep.load(d.rep);
@@ -198,19 +201,20 @@ function setupMenus() {
   document.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => { G.audio.init(); $(b.dataset.open).classList.add('show'); }));
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => { $(b.dataset.close).classList.remove('show'); }));
   $('btn-resume').onclick = () => togglePause(false);
-  $('btn-save').onclick = () => { if (G.story.active) G.hud.toast('Sauvegarde auto au début de chaque chapitre.', 'info'); else { writeSave(); G.hud.toast('Partie sauvegardée.', 'good'); } };
+  $('btn-save').onclick = () => { if (G.story.active) G.hud.toast('Pendant une mission, la partie est sauvegardée au début du chapitre. Hors mission : sauvegarde auto toutes les 45 s.', 'info'); else { writeSave(); G.hud.toast('Partie sauvegardée.', 'good'); } };
   twice($('btn-quit'), 'Progression du chapitre perdue ? Reclique', () => location.reload());
   $('btn-map').onclick = () => { togglePause(false); openMap(true); };
   // options
-  const q = $('opt-quality'), s = $('opt-sens'), inv = $('opt-invert'), vm = $('opt-vol'), vmu = $('opt-music'), vs = $('opt-sfx'), ts = $('opt-text');
+  const q = $('opt-quality'), s = $('opt-sens'), inv = $('opt-invert'), vm = $('opt-vol'), vmu = $('opt-music'), vs = $('opt-sfx'), ts = $('opt-text'), tsn = $('opt-touch');
   q.value = settings.quality; s.value = settings.sens; inv.checked = settings.invert; vm.value = settings.volMaster; vmu.value = settings.volMusic; vs.value = settings.volSfx; ts.value = settings.textSpeed;
   const apply = () => {
     const nq = +q.value; const qc = nq !== settings.quality;
-    Object.assign(settings, { quality: nq, sens: +s.value, invert: inv.checked, volMaster: +vm.value, volMusic: +vmu.value, volSfx: +vs.value, textSpeed: +ts.value });
+    Object.assign(settings, { quality: nq, sens: +s.value, invert: inv.checked, volMaster: +vm.value, volMusic: +vmu.value, volSfx: +vs.value, textSpeed: +ts.value, touchSens: +tsn.value });
     saveSettings(); G.audio.applyVolumes();
     if (qc) { G.renderer.applyQuality(); G.hud.toast('Qualité graphique appliquée (ombres/forêts : au prochain lancement).', 'info'); }
   };
-  [q, s, inv, vm, vmu, vs, ts].forEach((e) => (e.onchange = apply));
+  tsn.value = settings.touchSens;
+  [q, s, inv, vm, vmu, vs, ts].forEach((e) => (e.onchange = apply)); tsn.oninput = tsn.onchange = apply;
   G.renderer.canvas.addEventListener('click', () => { if (G.state === 'play') G.input.lock(); G.audio.init(); });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && G.state === 'play' && !G._ignoreUnlock) togglePause(true); G._ignoreUnlock = false; });
 }
@@ -251,6 +255,9 @@ function loop() {
     if (G.timeStop > 0) { G.timeStop -= realDt; wdt = 0; pdt = S.goldT > 0 ? pdt * 0.7 : 0; U.uFreeze.value = damp(U.uFreeze.value, 1, 10, realDt); if (G.timeStop <= 0) G.audio.play('timestop', { vol: 0.4 }); }
     else U.uFreeze.value = damp(U.uFreeze.value, 0, 6, realDt);
     G.time += wdt; G.rep.stats.playTime += realDt;
+    // sauvegarde automatique toutes les 45 s en exploration libre
+    G.autoSaveT = (G.autoSaveT ?? 45) - realDt;
+    if (G.autoSaveT <= 0) { G.autoSaveT = 45; if (canAutoSave()) writeSave(); }
     G.env.update(st === 'menu' ? realDt : wdt, G.camera.position, P.vehicle ? P.vehicle.pos : P.pos);
     P.update(wdt, pdt); P.sync(pdt);
     S.update(wdt, pdt);

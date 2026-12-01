@@ -53,7 +53,7 @@ export class TouchControls {
     // caméra : glisser n'importe où sur la zone libre
     const look = root.querySelector('#t-look'); let lid = null, lx = 0, ly = 0;
     look.addEventListener('pointerdown', (e) => { lid = e.pointerId; look.setPointerCapture(e.pointerId); lx = e.clientX; ly = e.clientY; G.audio.init(); });
-    look.addEventListener('pointermove', (e) => { if (e.pointerId !== lid) return; I.mdx += (e.clientX - lx) * 2.2; I.mdy += (e.clientY - ly) * 2.2; lx = e.clientX; ly = e.clientY; });
+    look.addEventListener('pointermove', (e) => { if (e.pointerId !== lid) return; const k = 2.6 * (G.settings.touchSens ?? 2) * (844 / Math.max(480, innerWidth)); I.mdx += (e.clientX - lx) * k; I.mdy += (e.clientY - ly) * k * 0.8; lx = e.clientX; ly = e.clientY; });
     const lend = (e) => { if (e.pointerId === lid) lid = null; };
     look.addEventListener('pointerup', lend); look.addEventListener('pointercancel', lend);
     // dialogues : toucher la boîte pour avancer
