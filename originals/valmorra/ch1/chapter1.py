@@ -381,6 +381,7 @@ def s_sel(p, i):
     line = y0 + (y1 - y0) * t_salt
     rgb = lay[..., :3].astype(np.float32)
     gray = rgb.mean(2, keepdims=True)
+    rgb = np.ones_like(rgb) * np.array([10, 8, 16], np.float32)          # silhouette anonyme
     rng = np.random.default_rng(1)
     salt = np.clip(gray * 0.25 + 185 + rng.normal(0, 14, gray.shape), 0, 255)
     yy = np.arange(FH)[:, None, None]
