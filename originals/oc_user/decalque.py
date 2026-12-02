@@ -21,9 +21,11 @@ def ink_mask():
     a = np.asarray(im).astype(np.float32)
     lum = a @ np.array([0.3, 0.59, 0.11], np.float32)
     lum = cv2.GaussianBlur(lum, (0, 0), 0.7)
-    m = (lum < T).astype(np.uint8)
+    loc = cv2.GaussianBlur(lum, (0, 0), 7)
+    # un trait = encre noire OU nettement plus sombre que son voisinage (traits colores des cheveux, de la peau)
+    m = ((lum < T) | ((lum < loc - 26) & (lum < 170))).astype(np.uint8)
     n, lab, stats, _ = cv2.connectedComponentsWithStats(m, 8)
-    keep = np.zeros(n, bool); keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 10
+    keep = np.zeros(n, bool); keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 14
     return keep[lab].astype(np.uint8), np.asarray(im)
 
 
