@@ -8,18 +8,66 @@ import stick as S
 FW, FH = S.FW, S.FH
 
 
+SPRINGS = {"h": 0.10, "aN2": 0.16, "aF2": 0.14, "lN2": 0.22, "lF2": 0.20, "sw": 0.14, "sw2": 0.14, "aN1": 0.32, "aF1": 0.26, "t": 0.30}
+SUB = 4
+
+
 class Actor:
-    def __init__(self, keys, col=S.HERO, katana=True, ghost=True, smear=True, visible=None, glint=None, extra=None):
+    def __init__(self, keys, col=S.HERO, katana=True, ghost=True, smear=True, visible=None, glint=None, extra=None, alive=True, seed=0, lean=True):
         self.keys, self.col, self.katana, self.ghost, self.smear = keys, col, katana, ghost, smear
         self.visible = visible or (lambda f: True)
         self.glint = glint or (lambda f: 0.0)
-        self.extra = extra
+        self.extra, self.alive, self.seed, self.lean = extra, alive, seed, lean
+        self._cache = None
 
-    def pose(self, f):
-        P = S.track(self.keys, f)
+    def _target(self, f):
+        P = S.track(self.keys, f, natural=True)
         if self.extra:
             P = self.extra(P, f)
         return P
+
+    def _build(self):
+        f0 = self.keys[0][0] - 12
+        f1 = self.keys[-1][0] + 40
+        n = int((f1 - f0) * SUB) + 1
+        times = f0 + np.arange(n) / SUB
+        targets = [self._target(t) for t in times]
+        state = {k: [targets[0].get(k, S.DEF.get(k, 0.0)), 0.0] for k in SPRINGS}
+        out = []
+        prev_x = targets[0]["x"]; vx_s = 0.0; lean_v = 0.0
+        for i, P in enumerate(targets):
+            Q = dict(P)
+            for k, kk in SPRINGS.items():
+                tgt = P.get(k, S.DEF.get(k, 0.0))
+                if not isinstance(tgt, (int, float)):
+                    continue
+                x, v = state[k]
+                if abs(tgt - x) > 300:          # saut de cle (rotation complete...) : pas de ressort
+                    x, v = tgt, 0.0
+                acc = kk * (tgt - x) - 2 * 0.52 * math.sqrt(kk) * v
+                v += acc; x += v
+                state[k] = [x, v]
+                Q[k] = x
+            # penche dans le sens de la vitesse (et se redresse en freinant)
+            vx = (P["x"] - prev_x) * SUB; prev_x = P["x"]
+            if self.lean:
+                vx_s += 0.25 * (vx - vx_s)
+                Q["t"] = Q.get("t", 5) + float(np.clip(vx_s * P.get("face", 1) * 0.55, -22, 30))
+            if self.alive:
+                tt = times[i]
+                Q["t"] = Q.get("t", 5) + 1.6 * math.sin(tt * 0.11 + self.seed)
+                Q["h"] = Q.get("h", 0) + 2.0 * math.sin(tt * 0.17 + self.seed * 1.7)
+                Q["aN1"] = Q.get("aN1", 0) + 1.5 * math.sin(tt * 0.13 + self.seed * 0.7)
+            out.append(Q)
+        self._cache = (f0, out)
+
+    def pose(self, f):
+        if self._cache is None:
+            self._build()
+        f0, out = self._cache
+        x = (f - f0) * SUB
+        i = int(np.clip(math.floor(x), 0, len(out) - 2)); t = float(np.clip(x - i, 0, 1))
+        return S.lerp_pose(out[i], out[i + 1], t)
 
 
 class Shot:
@@ -49,8 +97,10 @@ class Shot:
                     tips.append(J["tip"]); bases.append(J["guard"] + (J["tip"] - J["guard"]) * 0.35)
                 sp = np.linalg.norm(tips[-1] - tips[-2]) * 3
                 if sp > 40:
-                    S.swept(cv, tips, bases, "#F2F2F2" if a.col == S.HERO else "#DADADA", min(0.85, sp / 160))
-                    S.brush_streaks(cv, tips[0], tips[-1], 18, d, "#FFFFFF", 6, 0.7)
+                    S.swept(cv, tips, bases, "#F4F4F4" if a.col == S.HERO else "#DADADA", min(0.9, sp / 140))
+                    S.brush_streaks(cv, tips[0], tips[-1], 22, d, "#FFFFFF", 8, 0.75)
+                    for k in (-0.7, -0.35):
+                        S.draw_stick(cv, a.pose(d + k), a.col, 0.18, a.katana)
             if a.ghost:
                 J0 = S.skel(a.pose(d - 1)); J1 = S.skel(P)
                 v = np.linalg.norm(J1["pel"] - J0["pel"])

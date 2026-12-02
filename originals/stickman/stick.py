@@ -29,7 +29,11 @@ def vec(a, f=1):
 def ease(t, k="io"):
     t = min(1.0, max(0.0, t))
     return {"io": t * t * (3 - 2 * t), "out": 1 - (1 - t) ** 3, "in": t ** 3, "lin": t, "snap": 1 - (1 - t) ** 6,
-            "in4": t ** 4, "back": 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2, "hold": 0.0}[k]
+            "in4": t ** 4, "back": 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2, "hold": 0.0,
+            "ex": 1 - (1 - t) ** 5, "obk": 1 + 2.3 * (t - 1) ** 3 + 1.3 * (t - 1) ** 2}[k]
+
+
+NATURAL = {"io": "obk", "out": "ex", "snap": "ex"}
 
 
 DEF = dict(x=0.0, y=None, face=1, rot=0.0, s=1.0, t=5.0, h=0.0, aN1=15.0, aN2=20.0, aF1=-10.0, aF2=20.0,
@@ -51,13 +55,19 @@ def lerp_pose(a, b, t):
     return out
 
 
-def track(keys, f):
-    """keys = [(frame, pose_dict, ease)] -> pose interpolee (frame fractionnaire possible)"""
+def track(keys, f, natural=False):
+    """keys = [(frame, pose_dict, ease)] -> pose interpolee. natural=True : espacement anime (claque puis glisse),
+    'arc' dans la cle d'arrivee = la racine passe par un arc (hauteur en pixels)."""
     if f <= keys[0][0]:
         return dict(keys[0][1])
     for (f0, a, e), (f1, b, _) in zip(keys, keys[1:]):
         if f0 <= f <= f1:
-            return lerp_pose(a, b, ease((f - f0) / max(1e-6, f1 - f0), e))
+            tr = (f - f0) / max(1e-6, f1 - f0)
+            ee = NATURAL.get(e, e) if natural else e
+            P = lerp_pose(a, b, ease(tr, ee))
+            if b.get("arc") and isinstance(P.get("y"), (int, float)):
+                P["y"] = P["y"] - b["arc"] * math.sin(math.pi * tr)
+            return P
     return dict(keys[-1][1])
 
 
@@ -132,25 +142,35 @@ def draw_katana(cv, J, s, alpha=1.0, glint=0.0):
             v = vec(a + 45); _line(cv, [q - v * 30 * glint * s, q + v * 30 * glint * s], 2.5 * s, "#FFFFFF", alpha)
 
 
+def _limb(cv, A, B, Cc, w, col, alpha=1.0, blob=0.62):
+    A, B, Cc = np.asarray(A, float), np.asarray(B, float), np.asarray(Cc, float)
+    ctrl = 2 * B - (A + Cc) / 2
+    p = skia.Path(); p.moveTo(*A); p.quadTo(*ctrl, *Cc)
+    cv.drawPath(p, skia.Paint(AntiAlias=True, Color=C(col, alpha), Style=skia.Paint.kStroke_Style, StrokeWidth=w,
+                              StrokeCap=skia.Paint.kRound_Cap, StrokeJoin=skia.Paint.kRound_Join))
+    if blob:
+        cv.drawCircle(*Cc, w * blob, skia.Paint(AntiAlias=True, Color=C(col, alpha)))
+
+
 def draw_stick(cv, P, col=HERO, alpha=1.0, katana=True, glint=0.0):
     J = skel(P); s = P["s"]
-    W = 15 * s
+    W = 16 * s
     order = ["F", "N"]
     far = col if col != HERO else "#1E1E1E"
     for side in order:
         c = far if side == "F" else col
-        _line(cv, [J["pel"], J["k" + side], J["f" + side]], W, c, alpha)
-    _line(cv, [J["pel"], J["chest"], J["neck"]], W * 1.12, col, alpha)
+        _limb(cv, J["pel"], J["k" + side], J["f" + side], W, c, alpha, 0.66)
+    _limb(cv, J["pel"], J["chest"], J["neck"], W * 1.18, col, alpha, 0)
     cv.drawCircle(*J["head"], HR * s, skia.Paint(AntiAlias=True, Color=C(col, alpha)))
     if katana and P.get("sword") == "F":
         draw_katana(cv, J, s, alpha, glint)
     if katana and P.get("dual"):
         J2 = dict(J, sdir=J["sdir2"], hilt0=J["hilt02"], guard=J["guard2"], tip=J["tip2"])
         draw_katana(cv, J2, s, alpha, glint)
-    _line(cv, [J["sh"], J["eF"], J["wF"]], W, far if col == HERO else col, alpha)
+    _limb(cv, J["sh"], J["eF"], J["wF"], W * 0.95, far if col == HERO else col, alpha, 0.68)
     if katana and P.get("sword") == "N":
         draw_katana(cv, J, s, alpha, glint)
-    _line(cv, [J["sh"], J["eN"], J["wN"]], W, col, alpha)
+    _limb(cv, J["sh"], J["eN"], J["wN"], W * 0.95, col, alpha, 0.68)
     return J
 
 
