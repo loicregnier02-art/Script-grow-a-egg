@@ -1,0 +1,6 @@
+out1/frames/
+out2/frames/
+*.wav
+out*/test.png
+ref/ref.mov
+__pycache__/
