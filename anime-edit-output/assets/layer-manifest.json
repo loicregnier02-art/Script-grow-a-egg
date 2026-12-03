@@ -10,7 +10,7 @@
     "file": "01_fond.png",
     "order": 1,
     "name": "fond",
-    "role": "arrière-plan (zones révélées reconstruites)",
+    "role": "arrière-plan reconstruit (personnage retiré ; LaMa près des bords, remplissage lisse au centre)",
     "parent": null,
     "pivot_px": null
    },
@@ -18,7 +18,7 @@
     "file": "02_cape.png",
     "order": 2,
     "name": "cape",
-    "role": "cape (arrière)",
+    "role": "cape (tissu, arrière)",
     "parent": "torse",
     "pivot_px": [
      255,
@@ -214,13 +214,577 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 8.97
+    "alpha_coverage_pct": 4.95
    },
    {
-    "file": "03_torse.png",
+    "file": "03_jambe_gauche.png",
     "order": 3,
+    "name": "jambe_gauche",
+    "role": "jambe gauche (repliée, arrière) + pantalon",
+    "parent": null,
+    "pivot_px": [
+     300,
+     1250
+    ],
+    "pivot_pct": [
+     25.0,
+     67.5
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 5.96
+   },
+   {
+    "file": "04_jambe_droite.png",
+    "order": 4,
+    "name": "jambe_droite",
+    "role": "jambe droite (tendue, à droite)",
+    "parent": null,
+    "pivot_px": [
+     900,
+     1050
+    ],
+    "pivot_pct": [
+     75.0,
+     56.7
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 5.32
+   },
+   {
+    "file": "05_jambe_avant.png",
+    "order": 5,
+    "name": "jambe_avant",
+    "role": "jambe avant (genou levé) + botte",
+    "parent": null,
+    "pivot_px": [
+     760,
+     1500
+    ],
+    "pivot_pct": [
+     63.3,
+     81.0
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 8.21
+   },
+   {
+    "file": "06_torse.png",
+    "order": 6,
     "name": "torse",
-    "role": "torse + jambes (respiration)",
+    "role": "torse (gilet violet, respiration)",
     "parent": null,
     "pivot_px": [
      620,
@@ -402,28 +966,28 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 45.33
+    "alpha_coverage_pct": 16.56
    },
    {
-    "file": "04_bras_gauche.png",
-    "order": 4,
-    "name": "bras_gauche",
-    "role": "avant-bras + main (bâton)",
+    "file": "07_ceinture.png",
+    "order": 7,
+    "name": "ceinture",
+    "role": "boucle de ceinture (verte)",
     "parent": "torse",
     "pivot_px": [
-     385,
-     1250
+     630,
+     1000
     ],
     "pivot_pct": [
-     32.1,
-     67.5
+     52.5,
+     54.0
     ],
     "clip": null,
     "wave": null,
     "keyframes": [
      {
       "t": 0.0,
-      "rotation_deg": -1.25,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -435,7 +999,7 @@
      },
      {
       "t": 0.1,
-      "rotation_deg": -2.51,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -447,7 +1011,7 @@
      },
      {
       "t": 0.2,
-      "rotation_deg": -3.16,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -459,7 +1023,7 @@
      },
      {
       "t": 0.3,
-      "rotation_deg": -3.02,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -471,7 +1035,7 @@
      },
      {
       "t": 0.4,
-      "rotation_deg": -2.14,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -483,7 +1047,7 @@
      },
      {
       "t": 0.5,
-      "rotation_deg": -0.72,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -495,7 +1059,7 @@
      },
      {
       "t": 0.6,
-      "rotation_deg": 0.87,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -507,7 +1071,7 @@
      },
      {
       "t": 0.7,
-      "rotation_deg": 2.24,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -519,7 +1083,7 @@
      },
      {
       "t": 0.8,
-      "rotation_deg": 3.07,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -531,7 +1095,7 @@
      },
      {
       "t": 0.9,
-      "rotation_deg": 3.13,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -543,7 +1107,7 @@
      },
      {
       "t": 1.0,
-      "rotation_deg": 2.42,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -555,7 +1119,7 @@
      },
      {
       "t": 1.1,
-      "rotation_deg": 1.11,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -567,7 +1131,7 @@
      },
      {
       "t": 1.2,
-      "rotation_deg": -0.47,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -579,7 +1143,7 @@
      },
      {
       "t": 1.3,
-      "rotation_deg": -1.94,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -590,13 +1154,201 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 2.15
+    "alpha_coverage_pct": 0.06
    },
    {
-    "file": "05_bras_droit.png",
-    "order": 5,
+    "file": "08_bras_gauche.png",
+    "order": 8,
+    "name": "bras_gauche",
+    "role": "bras gauche (épaule + bras rayé)",
+    "parent": "torse",
+    "pivot_px": [
+     270,
+     560
+    ],
+    "pivot_pct": [
+     22.5,
+     30.3
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": -0.47,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": -0.94,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": -1.18,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": -1.13,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": -0.8,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": -0.27,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.33,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.84,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 1.15,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 1.17,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.91,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.42,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": -0.18,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": -0.73,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 5.29
+   },
+   {
+    "file": "09_bras_droit.png",
+    "order": 9,
     "name": "bras_droit",
-    "role": "bras droit (main sur le genou)",
+    "role": "bras droit (épaule + bras rayé)",
     "parent": "torse",
     "pivot_px": [
      925,
@@ -611,7 +1363,7 @@
     "keyframes": [
      {
       "t": 0.0,
-      "rotation_deg": 2.24,
+      "rotation_deg": 1.86,
       "position_offset_px": [
        0.0,
        0.0
@@ -623,7 +1375,7 @@
      },
      {
       "t": 0.1,
-      "rotation_deg": 2.35,
+      "rotation_deg": 1.96,
       "position_offset_px": [
        0.0,
        0.0
@@ -635,7 +1387,7 @@
      },
      {
       "t": 0.2,
-      "rotation_deg": 1.74,
+      "rotation_deg": 1.45,
       "position_offset_px": [
        0.0,
        0.0
@@ -647,7 +1399,7 @@
      },
      {
       "t": 0.3,
-      "rotation_deg": 0.58,
+      "rotation_deg": 0.49,
       "position_offset_px": [
        0.0,
        0.0
@@ -659,7 +1411,7 @@
      },
      {
       "t": 0.4,
-      "rotation_deg": -0.76,
+      "rotation_deg": -0.63,
       "position_offset_px": [
        0.0,
        0.0
@@ -671,7 +1423,7 @@
      },
      {
       "t": 0.5,
-      "rotation_deg": -1.86,
+      "rotation_deg": -1.55,
       "position_offset_px": [
        0.0,
        0.0
@@ -683,7 +1435,7 @@
      },
      {
       "t": 0.6,
-      "rotation_deg": -2.38,
+      "rotation_deg": -1.99,
       "position_offset_px": [
        0.0,
        0.0
@@ -695,7 +1447,7 @@
      },
      {
       "t": 0.7,
-      "rotation_deg": -2.17,
+      "rotation_deg": -1.8,
       "position_offset_px": [
        0.0,
        0.0
@@ -707,7 +1459,7 @@
      },
      {
       "t": 0.8,
-      "rotation_deg": -1.27,
+      "rotation_deg": -1.06,
       "position_offset_px": [
        0.0,
        0.0
@@ -731,7 +1483,7 @@
      },
      {
       "t": 1.0,
-      "rotation_deg": 1.3,
+      "rotation_deg": 1.08,
       "position_offset_px": [
        0.0,
        0.0
@@ -743,7 +1495,7 @@
      },
      {
       "t": 1.1,
-      "rotation_deg": 2.18,
+      "rotation_deg": 1.81,
       "position_offset_px": [
        0.0,
        0.0
@@ -755,7 +1507,7 @@
      },
      {
       "t": 1.2,
-      "rotation_deg": 2.38,
+      "rotation_deg": 1.98,
       "position_offset_px": [
        0.0,
        0.0
@@ -767,7 +1519,7 @@
      },
      {
       "t": 1.3,
-      "rotation_deg": 1.84,
+      "rotation_deg": 1.53,
       "position_offset_px": [
        0.0,
        0.0
@@ -778,14 +1530,578 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 3.46
+    "alpha_coverage_pct": 3.9
    },
    {
-    "file": "06_cheveux.png",
-    "order": 6,
+    "file": "10_avant_bras_gauche.png",
+    "order": 10,
+    "name": "avant_bras_gauche",
+    "role": "avant-bras gauche",
+    "parent": "torse",
+    "pivot_px": [
+     520,
+     920
+    ],
+    "pivot_pct": [
+     43.3,
+     49.7
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": -0.7,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": -1.41,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": -1.78,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": -1.7,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": -1.2,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": -0.41,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.49,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 1.26,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 1.72,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 1.76,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 1.36,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.62,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": -0.27,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": -1.09,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 3.43
+   },
+   {
+    "file": "11_main_droite.png",
+    "order": 11,
+    "name": "main_droite",
+    "role": "main droite (sur le genou)",
+    "parent": "bras_droit",
+    "pivot_px": [
+     900,
+     770
+    ],
+    "pivot_pct": [
+     75.0,
+     41.6
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.74,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 2.09,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 2.48,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 1.74,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.19,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": -1.44,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": -2.41,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": -2.28,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": -1.1,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.59,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 2.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 2.5,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 1.85,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.35,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 1.45
+   },
+   {
+    "file": "12_main_gauche.png",
+    "order": 12,
+    "name": "main_gauche",
+    "role": "main gauche",
+    "parent": "avant_bras_gauche",
+    "pivot_px": [
+     430,
+     1345
+    ],
+    "pivot_pct": [
+     35.8,
+     72.7
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": -2.52,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": -3.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": -2.32,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": -0.76,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 1.09,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 2.52,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 3.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 2.32,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.76,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": -1.09,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": -2.52,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": -3.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": -2.32,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": -0.76,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 0.77
+   },
+   {
+    "file": "13_cheveux.png",
+    "order": 13,
     "name": "cheveux",
     "role": "cheveux au vent",
-    "parent": "tete",
+    "parent": "visage",
     "pivot_px": [
      458,
      400
@@ -825,7 +2141,7 @@
      },
      {
       "t": 0.1,
-      "rotation_deg": 1.78,
+      "rotation_deg": 1.51,
       "position_offset_px": [
        0.0,
        0.0
@@ -837,7 +2153,7 @@
      },
      {
       "t": 0.2,
-      "rotation_deg": 2.59,
+      "rotation_deg": 2.2,
       "position_offset_px": [
        0.0,
        0.0
@@ -849,7 +2165,7 @@
      },
      {
       "t": 0.3,
-      "rotation_deg": 2.0,
+      "rotation_deg": 1.7,
       "position_offset_px": [
        0.0,
        0.0
@@ -861,7 +2177,7 @@
      },
      {
       "t": 0.4,
-      "rotation_deg": 0.33,
+      "rotation_deg": 0.28,
       "position_offset_px": [
        0.0,
        0.0
@@ -873,7 +2189,7 @@
      },
      {
       "t": 0.5,
-      "rotation_deg": -1.53,
+      "rotation_deg": -1.29,
       "position_offset_px": [
        0.0,
        0.0
@@ -885,7 +2201,7 @@
      },
      {
       "t": 0.6,
-      "rotation_deg": -2.55,
+      "rotation_deg": -2.16,
       "position_offset_px": [
        0.0,
        0.0
@@ -897,7 +2213,7 @@
      },
      {
       "t": 0.7,
-      "rotation_deg": -2.2,
+      "rotation_deg": -1.86,
       "position_offset_px": [
        0.0,
        0.0
@@ -909,7 +2225,7 @@
      },
      {
       "t": 0.8,
-      "rotation_deg": -0.65,
+      "rotation_deg": -0.55,
       "position_offset_px": [
        0.0,
        0.0
@@ -921,7 +2237,7 @@
      },
      {
       "t": 0.9,
-      "rotation_deg": 1.25,
+      "rotation_deg": 1.06,
       "position_offset_px": [
        0.0,
        0.0
@@ -933,7 +2249,7 @@
      },
      {
       "t": 1.0,
-      "rotation_deg": 2.47,
+      "rotation_deg": 2.09,
       "position_offset_px": [
        0.0,
        0.0
@@ -945,7 +2261,7 @@
      },
      {
       "t": 1.1,
-      "rotation_deg": 2.35,
+      "rotation_deg": 1.99,
       "position_offset_px": [
        0.0,
        0.0
@@ -957,7 +2273,7 @@
      },
      {
       "t": 1.2,
-      "rotation_deg": 0.96,
+      "rotation_deg": 0.81,
       "position_offset_px": [
        0.0,
        0.0
@@ -969,7 +2285,7 @@
      },
      {
       "t": 1.3,
-      "rotation_deg": -0.96,
+      "rotation_deg": -0.81,
       "position_offset_px": [
        0.0,
        0.0
@@ -980,13 +2296,13 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 4.92
+    "alpha_coverage_pct": 5.26
    },
    {
-    "file": "07_tete.png",
-    "order": 7,
-    "name": "tete",
-    "role": "tête + chapeau",
+    "file": "14_visage.png",
+    "order": 14,
+    "name": "visage",
+    "role": "tête (visage sous le chapeau)",
     "parent": "torse",
     "pivot_px": [
      600,
@@ -1168,10 +2484,198 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 8.24
+    "alpha_coverage_pct": 1.07
+   },
+   {
+    "file": "15_chapeau.png",
+    "order": 15,
+    "name": "chapeau",
+    "role": "chapeau + lunettes",
+    "parent": "visage",
+    "pivot_px": [
+     600,
+     495
+    ],
+    "pivot_pct": [
+     50.0,
+     26.7
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 7.66
    }
   ],
-  "rebuild_mean_abs_diff": 0.086
+  "rebuild_mean_abs_diff": 1.511
  },
  "B": {
   "source": "img2_face.jpg",
@@ -1184,15 +2688,15 @@
     "file": "01_fond.png",
     "order": 1,
     "name": "fond",
-    "role": "arrière-plan (zones révélées reconstruites)",
+    "role": "arrière-plan reconstruit (personnage retiré ; LaMa près des bords, remplissage lisse au centre)",
     "parent": null,
     "pivot_px": null
    },
    {
-    "file": "02_corps.png",
+    "file": "02_vetements.png",
     "order": 2,
-    "name": "corps",
-    "role": "cou + manteau (respiration)",
+    "name": "vetements",
+    "role": "manteau + col en cuir (respiration)",
     "parent": null,
     "pivot_px": [
      700,
@@ -1226,7 +2730,7 @@
       ],
       "scale_pct": [
        100.0,
-       100.5
+       100.4
       ]
      },
      {
@@ -1238,7 +2742,7 @@
       ],
       "scale_pct": [
        100.0,
-       100.8
+       100.7
       ]
      },
      {
@@ -1250,7 +2754,7 @@
       ],
       "scale_pct": [
        100.0,
-       101.0
+       100.8
       ]
      },
      {
@@ -1262,7 +2766,7 @@
       ],
       "scale_pct": [
        100.0,
-       100.9
+       100.7
       ]
      },
      {
@@ -1274,7 +2778,7 @@
       ],
       "scale_pct": [
        100.0,
-       100.6
+       100.5
       ]
      },
      {
@@ -1298,7 +2802,7 @@
       ],
       "scale_pct": [
        100.0,
-       99.6
+       99.7
       ]
      },
      {
@@ -1310,7 +2814,7 @@
       ],
       "scale_pct": [
        100.0,
-       99.2
+       99.4
       ]
      },
      {
@@ -1322,7 +2826,7 @@
       ],
       "scale_pct": [
        100.0,
-       99.0
+       99.2
       ]
      },
      {
@@ -1334,7 +2838,7 @@
       ],
       "scale_pct": [
        100.0,
-       99.0
+       99.2
       ]
      },
      {
@@ -1346,7 +2850,7 @@
       ],
       "scale_pct": [
        100.0,
-       99.3
+       99.5
       ]
      },
      {
@@ -1374,28 +2878,28 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 31.61
+    "alpha_coverage_pct": 25.77
    },
    {
-    "file": "03_tete.png",
+    "file": "03_cou.png",
     "order": 3,
-    "name": "tete",
-    "role": "visage + chapeau",
-    "parent": "corps",
+    "name": "cou",
+    "role": "cou",
+    "parent": "vetements",
     "pivot_px": [
-     700,
-     1300
+     750,
+     1450
     ],
     "pivot_pct": [
-     64.8,
-     80.4
+     69.4,
+     89.7
     ],
     "clip": null,
     "wave": null,
     "keyframes": [
      {
       "t": 0.0,
-      "rotation_deg": 0.58,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1407,7 +2911,7 @@
      },
      {
       "t": 0.1,
-      "rotation_deg": 0.85,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1419,7 +2923,7 @@
      },
      {
       "t": 0.2,
-      "rotation_deg": 1.05,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1431,7 +2935,7 @@
      },
      {
       "t": 0.3,
-      "rotation_deg": 1.17,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1443,7 +2947,7 @@
      },
      {
       "t": 0.4,
-      "rotation_deg": 1.2,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1455,7 +2959,7 @@
      },
      {
       "t": 0.5,
-      "rotation_deg": 1.13,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1467,7 +2971,7 @@
      },
      {
       "t": 0.6,
-      "rotation_deg": 0.97,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1479,7 +2983,7 @@
      },
      {
       "t": 0.7,
-      "rotation_deg": 0.74,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1491,7 +2995,7 @@
      },
      {
       "t": 0.8,
-      "rotation_deg": 0.44,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1503,7 +3007,7 @@
      },
      {
       "t": 0.9,
-      "rotation_deg": 0.12,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1515,7 +3019,7 @@
      },
      {
       "t": 1.0,
-      "rotation_deg": -0.22,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1527,7 +3031,7 @@
      },
      {
       "t": 1.1,
-      "rotation_deg": -0.54,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1539,7 +3043,7 @@
      },
      {
       "t": 1.2,
-      "rotation_deg": -0.82,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1551,7 +3055,7 @@
      },
      {
       "t": 1.3,
-      "rotation_deg": -1.03,
+      "rotation_deg": 0.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -1562,14 +3066,202 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 60.0
+    "alpha_coverage_pct": 10.59
    },
    {
-    "file": "04_iris_gauche.png",
+    "file": "04_visage.png",
     "order": 4,
+    "name": "visage",
+    "role": "visage (peau, bouche)",
+    "parent": "cou",
+    "pivot_px": [
+     700,
+     1350
+    ],
+    "pivot_pct": [
+     64.8,
+     83.5
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.48,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.71,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.88,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.98,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 1.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.94,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.81,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.62,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.37,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.1,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": -0.18,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": -0.45,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": -0.68,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": -0.86,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 30.62
+   },
+   {
+    "file": "05_iris_gauche.png",
+    "order": 5,
     "name": "iris_gauche",
     "role": "iris gauche",
-    "parent": "tete",
+    "parent": "visage",
     "pivot_px": [
      503,
      633
@@ -1750,21 +3442,21 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 0.2
+    "alpha_coverage_pct": 0.22
    },
    {
-    "file": "05_iris_droit.png",
-    "order": 5,
+    "file": "06_iris_droit.png",
+    "order": 6,
     "name": "iris_droit",
     "role": "iris droit",
-    "parent": "tete",
+    "parent": "visage",
     "pivot_px": [
-     878,
-     617
+     872,
+     612
     ],
     "pivot_pct": [
-     81.3,
-     38.2
+     80.7,
+     37.8
     ],
     "clip": "oeil_droit",
     "wave": null,
@@ -1938,14 +3630,202 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 0.18
+    "alpha_coverage_pct": 0.19
    },
    {
-    "file": "06_pupille_monocle.png",
-    "order": 6,
+    "file": "07_monocle.png",
+    "order": 7,
+    "name": "monocle",
+    "role": "monocle (métal)",
+    "parent": "visage",
+    "pivot_px": [
+     480,
+     790
+    ],
+    "pivot_pct": [
+     44.4,
+     48.9
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 1.11
+   },
+   {
+    "file": "08_pupille_monocle.png",
+    "order": 8,
     "name": "pupille_monocle",
     "role": "pupille du monocle",
-    "parent": "tete",
+    "parent": "monocle",
     "pivot_px": [
      430,
      796
@@ -2129,11 +4009,199 @@
     "alpha_coverage_pct": 0.13
    },
    {
-    "file": "07_cheveux_gauche.png",
-    "order": 7,
+    "file": "09_chapeau.png",
+    "order": 9,
+    "name": "chapeau",
+    "role": "chapeau + lunettes",
+    "parent": "visage",
+    "pivot_px": [
+     700,
+     1350
+    ],
+    "pivot_pct": [
+     64.8,
+     83.5
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 27.43
+   },
+   {
+    "file": "10_cheveux_gauche.png",
+    "order": 10,
     "name": "cheveux_gauche",
     "role": "mèches gauches",
-    "parent": "tete",
+    "parent": "visage",
     "pivot_px": [
      300,
      650
@@ -2173,7 +4241,7 @@
      },
      {
       "t": 0.1,
-      "rotation_deg": 0.67,
+      "rotation_deg": 0.58,
       "position_offset_px": [
        0.0,
        0.0
@@ -2185,7 +4253,7 @@
      },
      {
       "t": 0.2,
-      "rotation_deg": 1.18,
+      "rotation_deg": 1.01,
       "position_offset_px": [
        0.0,
        0.0
@@ -2197,7 +4265,7 @@
      },
      {
       "t": 0.3,
-      "rotation_deg": 1.4,
+      "rotation_deg": 1.2,
       "position_offset_px": [
        0.0,
        0.0
@@ -2209,7 +4277,7 @@
      },
      {
       "t": 0.4,
-      "rotation_deg": 1.27,
+      "rotation_deg": 1.09,
       "position_offset_px": [
        0.0,
        0.0
@@ -2221,7 +4289,7 @@
      },
      {
       "t": 0.5,
-      "rotation_deg": 0.82,
+      "rotation_deg": 0.71,
       "position_offset_px": [
        0.0,
        0.0
@@ -2233,7 +4301,7 @@
      },
      {
       "t": 0.6,
-      "rotation_deg": 0.18,
+      "rotation_deg": 0.15,
       "position_offset_px": [
        0.0,
        0.0
@@ -2245,7 +4313,7 @@
      },
      {
       "t": 0.7,
-      "rotation_deg": -0.52,
+      "rotation_deg": -0.44,
       "position_offset_px": [
        0.0,
        0.0
@@ -2257,7 +4325,7 @@
      },
      {
       "t": 0.8,
-      "rotation_deg": -1.08,
+      "rotation_deg": -0.92,
       "position_offset_px": [
        0.0,
        0.0
@@ -2269,7 +4337,7 @@
      },
      {
       "t": 0.9,
-      "rotation_deg": -1.38,
+      "rotation_deg": -1.18,
       "position_offset_px": [
        0.0,
        0.0
@@ -2281,7 +4349,7 @@
      },
      {
       "t": 1.0,
-      "rotation_deg": -1.33,
+      "rotation_deg": -1.14,
       "position_offset_px": [
        0.0,
        0.0
@@ -2293,7 +4361,7 @@
      },
      {
       "t": 1.1,
-      "rotation_deg": -0.96,
+      "rotation_deg": -0.82,
       "position_offset_px": [
        0.0,
        0.0
@@ -2305,7 +4373,7 @@
      },
      {
       "t": 1.2,
-      "rotation_deg": -0.35,
+      "rotation_deg": -0.3,
       "position_offset_px": [
        0.0,
        0.0
@@ -2317,7 +4385,7 @@
      },
      {
       "t": 1.3,
-      "rotation_deg": 0.35,
+      "rotation_deg": 0.3,
       "position_offset_px": [
        0.0,
        0.0
@@ -2328,14 +4396,14 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 19.21
+    "alpha_coverage_pct": 8.02
    },
    {
-    "file": "08_cheveux_droite.png",
-    "order": 8,
+    "file": "11_cheveux_droite.png",
+    "order": 11,
     "name": "cheveux_droite",
     "role": "mèches droites",
-    "parent": "tete",
+    "parent": "visage",
     "pivot_px": [
      950,
      450
@@ -2363,7 +4431,7 @@
     "keyframes": [
      {
       "t": 0.0,
-      "rotation_deg": -1.01,
+      "rotation_deg": -0.84,
       "position_offset_px": [
        0.0,
        0.0
@@ -2375,7 +4443,7 @@
      },
      {
       "t": 0.1,
-      "rotation_deg": -1.2,
+      "rotation_deg": -1.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -2387,7 +4455,7 @@
      },
      {
       "t": 0.2,
-      "rotation_deg": -1.02,
+      "rotation_deg": -0.85,
       "position_offset_px": [
        0.0,
        0.0
@@ -2399,7 +4467,7 @@
      },
      {
       "t": 0.3,
-      "rotation_deg": -0.52,
+      "rotation_deg": -0.43,
       "position_offset_px": [
        0.0,
        0.0
@@ -2411,7 +4479,7 @@
      },
      {
       "t": 0.4,
-      "rotation_deg": 0.14,
+      "rotation_deg": 0.12,
       "position_offset_px": [
        0.0,
        0.0
@@ -2423,7 +4491,7 @@
      },
      {
       "t": 0.5,
-      "rotation_deg": 0.76,
+      "rotation_deg": 0.63,
       "position_offset_px": [
        0.0,
        0.0
@@ -2435,7 +4503,7 @@
      },
      {
       "t": 0.6,
-      "rotation_deg": 1.14,
+      "rotation_deg": 0.95,
       "position_offset_px": [
        0.0,
        0.0
@@ -2447,7 +4515,7 @@
      },
      {
       "t": 0.7,
-      "rotation_deg": 1.16,
+      "rotation_deg": 0.97,
       "position_offset_px": [
        0.0,
        0.0
@@ -2459,7 +4527,7 @@
      },
      {
       "t": 0.8,
-      "rotation_deg": 0.83,
+      "rotation_deg": 0.69,
       "position_offset_px": [
        0.0,
        0.0
@@ -2471,7 +4539,7 @@
      },
      {
       "t": 0.9,
-      "rotation_deg": 0.23,
+      "rotation_deg": 0.19,
       "position_offset_px": [
        0.0,
        0.0
@@ -2483,7 +4551,7 @@
      },
      {
       "t": 1.0,
-      "rotation_deg": -0.44,
+      "rotation_deg": -0.36,
       "position_offset_px": [
        0.0,
        0.0
@@ -2495,7 +4563,7 @@
      },
      {
       "t": 1.1,
-      "rotation_deg": -0.97,
+      "rotation_deg": -0.81,
       "position_offset_px": [
        0.0,
        0.0
@@ -2507,7 +4575,7 @@
      },
      {
       "t": 1.2,
-      "rotation_deg": -1.2,
+      "rotation_deg": -1.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -2519,7 +4587,7 @@
      },
      {
       "t": 1.3,
-      "rotation_deg": -1.05,
+      "rotation_deg": -0.88,
       "position_offset_px": [
        0.0,
        0.0
@@ -2530,10 +4598,10 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 6.74
+    "alpha_coverage_pct": 3.82
    }
   ],
-  "rebuild_mean_abs_diff": 0.012
+  "rebuild_mean_abs_diff": 0.451
  },
  "C": {
   "source": "img3_kneel.jpg",
@@ -2546,13 +4614,765 @@
     "file": "01_fond.png",
     "order": 1,
     "name": "fond",
-    "role": "arrière-plan (zones révélées reconstruites)",
+    "role": "arrière-plan reconstruit (personnage retiré ; LaMa près des bords, remplissage lisse au centre)",
     "parent": null,
     "pivot_px": null
    },
    {
-    "file": "02_stand.png",
+    "file": "02_jambe_arriere.png",
     "order": 2,
+    "name": "jambe_arriere",
+    "role": "jambe arrière + botte + éperon",
+    "parent": null,
+    "pivot_px": [
+     250,
+     850
+    ],
+    "pivot_pct": [
+     36.3,
+     92.4
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 8.85
+   },
+   {
+    "file": "03_jambe_avant.png",
+    "order": 3,
+    "name": "jambe_avant",
+    "role": "jambe avant (pantalon + botte)",
+    "parent": null,
+    "pivot_px": [
+     450,
+     800
+    ],
+    "pivot_pct": [
+     65.4,
+     87.0
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 8.17
+   },
+   {
+    "file": "04_ceinture.png",
+    "order": 4,
+    "name": "ceinture",
+    "role": "taille / ceinture",
+    "parent": null,
+    "pivot_px": [
+     320,
+     610
+    ],
+    "pivot_pct": [
+     46.5,
+     66.3
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 1.63
+   },
+   {
+    "file": "05_torse.png",
+    "order": 5,
+    "name": "torse",
+    "role": "torse + bras (chemise, respiration)",
+    "parent": null,
+    "pivot_px": [
+     340,
+     610
+    ],
+    "pivot_pct": [
+     49.4,
+     66.3
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.2,
+       100.6
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.4,
+       101.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.4,
+       101.1
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.3,
+       100.8
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.1,
+       100.3
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       99.9,
+       99.7
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       99.7,
+       99.2
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       99.6,
+       98.9
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       99.6,
+       99.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       99.8,
+       99.4
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       99.9
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.2,
+       100.5
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.4,
+       101.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 8.36
+   },
+   {
+    "file": "06_stand.png",
+    "order": 6,
     "name": "stand",
     "role": "stand (dinosaure)",
     "parent": null,
@@ -2750,202 +5570,14 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 5.99
+    "alpha_coverage_pct": 2.84
    },
    {
-    "file": "03_corps.png",
-    "order": 3,
-    "name": "corps",
-    "role": "torse + jambes (respiration)",
-    "parent": null,
-    "pivot_px": [
-     340,
-     610
-    ],
-    "pivot_pct": [
-     49.4,
-     66.3
-    ],
-    "clip": null,
-    "wave": null,
-    "keyframes": [
-     {
-      "t": 0.0,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       100.0,
-       100.0
-      ]
-     },
-     {
-      "t": 0.1,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       100.2,
-       100.6
-      ]
-     },
-     {
-      "t": 0.2,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       100.4,
-       101.0
-      ]
-     },
-     {
-      "t": 0.3,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       100.4,
-       101.1
-      ]
-     },
-     {
-      "t": 0.4,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       100.3,
-       100.8
-      ]
-     },
-     {
-      "t": 0.5,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       100.1,
-       100.3
-      ]
-     },
-     {
-      "t": 0.6,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       99.9,
-       99.7
-      ]
-     },
-     {
-      "t": 0.7,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       99.7,
-       99.2
-      ]
-     },
-     {
-      "t": 0.8,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       99.6,
-       98.9
-      ]
-     },
-     {
-      "t": 0.9,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       99.6,
-       99.0
-      ]
-     },
-     {
-      "t": 1.0,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       99.8,
-       99.4
-      ]
-     },
-     {
-      "t": 1.1,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       100.0,
-       99.9
-      ]
-     },
-     {
-      "t": 1.2,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       100.2,
-       100.5
-      ]
-     },
-     {
-      "t": 1.3,
-      "rotation_deg": 0.0,
-      "position_offset_px": [
-       0.0,
-       0.0
-      ],
-      "scale_pct": [
-       100.4,
-       101.0
-      ]
-     }
-    ],
-    "alpha_coverage_pct": 29.12
-   },
-   {
-    "file": "04_avant_bras.png",
-    "order": 4,
+    "file": "07_avant_bras.png",
+    "order": 7,
     "name": "avant_bras",
-    "role": "avant-bras + gant",
-    "parent": "corps",
+    "role": "avant-bras (manchette cuir)",
+    "parent": "torse",
     "pivot_px": [
      455,
      545
@@ -2959,7 +5591,7 @@
     "keyframes": [
      {
       "t": 0.0,
-      "rotation_deg": 2.03,
+      "rotation_deg": 1.69,
       "position_offset_px": [
        0.0,
        0.0
@@ -2971,7 +5603,7 @@
      },
      {
       "t": 0.1,
-      "rotation_deg": 3.21,
+      "rotation_deg": 2.68,
       "position_offset_px": [
        0.0,
        0.0
@@ -2983,7 +5615,7 @@
      },
      {
       "t": 0.2,
-      "rotation_deg": 3.6,
+      "rotation_deg": 3.0,
       "position_offset_px": [
        0.0,
        0.0
@@ -2995,7 +5627,7 @@
      },
      {
       "t": 0.3,
-      "rotation_deg": 3.09,
+      "rotation_deg": 2.58,
       "position_offset_px": [
        0.0,
        0.0
@@ -3007,7 +5639,7 @@
      },
      {
       "t": 0.4,
-      "rotation_deg": 1.82,
+      "rotation_deg": 1.52,
       "position_offset_px": [
        0.0,
        0.0
@@ -3019,7 +5651,7 @@
      },
      {
       "t": 0.5,
-      "rotation_deg": 0.1,
+      "rotation_deg": 0.08,
       "position_offset_px": [
        0.0,
        0.0
@@ -3031,7 +5663,7 @@
      },
      {
       "t": 0.6,
-      "rotation_deg": -1.64,
+      "rotation_deg": -1.37,
       "position_offset_px": [
        0.0,
        0.0
@@ -3043,7 +5675,7 @@
      },
      {
       "t": 0.7,
-      "rotation_deg": -2.98,
+      "rotation_deg": -2.49,
       "position_offset_px": [
        0.0,
        0.0
@@ -3055,7 +5687,7 @@
      },
      {
       "t": 0.8,
-      "rotation_deg": -3.59,
+      "rotation_deg": -2.99,
       "position_offset_px": [
        0.0,
        0.0
@@ -3067,7 +5699,7 @@
      },
      {
       "t": 0.9,
-      "rotation_deg": -3.3,
+      "rotation_deg": -2.75,
       "position_offset_px": [
        0.0,
        0.0
@@ -3079,7 +5711,7 @@
      },
      {
       "t": 1.0,
-      "rotation_deg": -2.2,
+      "rotation_deg": -1.83,
       "position_offset_px": [
        0.0,
        0.0
@@ -3091,7 +5723,7 @@
      },
      {
       "t": 1.1,
-      "rotation_deg": -0.55,
+      "rotation_deg": -0.46,
       "position_offset_px": [
        0.0,
        0.0
@@ -3103,7 +5735,7 @@
      },
      {
       "t": 1.2,
-      "rotation_deg": 1.23,
+      "rotation_deg": 1.02,
       "position_offset_px": [
        0.0,
        0.0
@@ -3115,7 +5747,7 @@
      },
      {
       "t": 1.3,
-      "rotation_deg": 2.71,
+      "rotation_deg": 2.26,
       "position_offset_px": [
        0.0,
        0.0
@@ -3126,14 +5758,202 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 3.41
+    "alpha_coverage_pct": 0.83
    },
    {
-    "file": "05_cheveux.png",
-    "order": 5,
+    "file": "08_main.png",
+    "order": 8,
+    "name": "main",
+    "role": "main gantée",
+    "parent": "avant_bras",
+    "pivot_px": [
+     495,
+     612
+    ],
+    "pivot_pct": [
+     71.9,
+     66.5
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 3.45,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 3.14,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 1.63,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": -0.5,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": -2.44,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": -3.45,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": -3.14,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": -1.63,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.5,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 2.44,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 3.45,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 3.14,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 1.63,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": -0.5,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 1.14
+   },
+   {
+    "file": "09_cheveux.png",
+    "order": 9,
     "name": "cheveux",
     "role": "cheveux arrière",
-    "parent": "tete",
+    "parent": "visage",
     "pivot_px": [
      394,
      262
@@ -3328,14 +6148,14 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 2.61
+    "alpha_coverage_pct": 1.85
    },
    {
-    "file": "06_tete.png",
-    "order": 6,
-    "name": "tete",
-    "role": "tête + casquette",
-    "parent": "corps",
+    "file": "10_visage.png",
+    "order": 10,
+    "name": "visage",
+    "role": "visage (peau ; cou caché par le menton)",
+    "parent": "torse",
     "pivot_px": [
      392,
      338
@@ -3516,10 +6336,198 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 4.21
+    "alpha_coverage_pct": 0.9
+   },
+   {
+    "file": "11_casquette.png",
+    "order": 11,
+    "name": "casquette",
+    "role": "casquette",
+    "parent": "visage",
+    "pivot_px": [
+     392,
+     338
+    ],
+    "pivot_pct": [
+     57.0,
+     36.7
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 1.62
    }
   ],
-  "rebuild_mean_abs_diff": 0.048
+  "rebuild_mean_abs_diff": 0.902
  },
  "D": {
   "source": "img4_closeup.jpg",
@@ -3532,16 +6540,392 @@
     "file": "01_fond.png",
     "order": 1,
     "name": "fond",
-    "role": "arrière-plan (zones révélées reconstruites)",
+    "role": "arrière-plan reconstruit (personnage retiré ; LaMa près des bords, remplissage lisse au centre)",
     "parent": null,
     "pivot_px": null
    },
    {
-    "file": "02_iris_droit.png",
+    "file": "02_vetements.png",
     "order": 2,
+    "name": "vetements",
+    "role": "col (vêtement)",
+    "parent": null,
+    "pivot_px": [
+     600,
+     414
+    ],
+    "pivot_pct": [
+     81.5,
+     100.0
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 24.38
+   },
+   {
+    "file": "03_visage.png",
+    "order": 3,
+    "name": "visage",
+    "role": "visage (peau + tatouage)",
+    "parent": null,
+    "pivot_px": [
+     350,
+     414
+    ],
+    "pivot_pct": [
+     47.6,
+     100.0
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.14,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.34,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.52,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.64,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.7,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.69,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.61,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.47,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.29,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.08,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": -0.14,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": -0.34,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": -0.52,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": -0.64,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 43.85
+   },
+   {
+    "file": "04_iris_droit.png",
+    "order": 4,
     "name": "iris_droit",
     "role": "iris (œil avec étincelle)",
-    "parent": null,
+    "parent": "visage",
     "pivot_px": [
      383,
      121
@@ -3725,11 +7109,11 @@
     "alpha_coverage_pct": 0.43
    },
    {
-    "file": "03_iris_gauche.png",
-    "order": 3,
+    "file": "05_iris_gauche.png",
+    "order": 5,
     "name": "iris_gauche",
     "role": "iris (œil gauche)",
-    "parent": null,
+    "parent": "visage",
     "pivot_px": [
      192,
      132
@@ -3913,11 +7297,11 @@
     "alpha_coverage_pct": 0.15
    },
    {
-    "file": "04_meches.png",
-    "order": 4,
-    "name": "meches",
+    "file": "06_cheveux.png",
+    "order": 6,
+    "name": "cheveux",
     "role": "mèches devant le visage",
-    "parent": null,
+    "parent": "visage",
     "pivot_px": [
      95,
      118
@@ -3937,7 +7321,7 @@
       1,
       0.6
      ],
-     "amp": 3.2,
+     "amp": 2.4,
      "lam": 120,
      "freq": 2.0,
      "ph": 0.0
@@ -3957,7 +7341,7 @@
      },
      {
       "t": 0.1,
-      "rotation_deg": 0.94,
+      "rotation_deg": 0.65,
       "position_offset_px": [
        0.0,
        0.0
@@ -3969,7 +7353,7 @@
      },
      {
       "t": 0.2,
-      "rotation_deg": 1.52,
+      "rotation_deg": 1.05,
       "position_offset_px": [
        0.0,
        0.0
@@ -3981,7 +7365,7 @@
      },
      {
       "t": 0.3,
-      "rotation_deg": 1.52,
+      "rotation_deg": 1.05,
       "position_offset_px": [
        0.0,
        0.0
@@ -3993,7 +7377,7 @@
      },
      {
       "t": 0.4,
-      "rotation_deg": 0.94,
+      "rotation_deg": 0.65,
       "position_offset_px": [
        0.0,
        0.0
@@ -4017,7 +7401,7 @@
      },
      {
       "t": 0.6,
-      "rotation_deg": -0.94,
+      "rotation_deg": -0.65,
       "position_offset_px": [
        0.0,
        0.0
@@ -4029,7 +7413,7 @@
      },
      {
       "t": 0.7,
-      "rotation_deg": -1.52,
+      "rotation_deg": -1.05,
       "position_offset_px": [
        0.0,
        0.0
@@ -4041,7 +7425,7 @@
      },
      {
       "t": 0.8,
-      "rotation_deg": -1.52,
+      "rotation_deg": -1.05,
       "position_offset_px": [
        0.0,
        0.0
@@ -4053,7 +7437,7 @@
      },
      {
       "t": 0.9,
-      "rotation_deg": -0.94,
+      "rotation_deg": -0.65,
       "position_offset_px": [
        0.0,
        0.0
@@ -4077,7 +7461,7 @@
      },
      {
       "t": 1.1,
-      "rotation_deg": 0.94,
+      "rotation_deg": 0.65,
       "position_offset_px": [
        0.0,
        0.0
@@ -4089,7 +7473,7 @@
      },
      {
       "t": 1.2,
-      "rotation_deg": 1.52,
+      "rotation_deg": 1.05,
       "position_offset_px": [
        0.0,
        0.0
@@ -4101,7 +7485,7 @@
      },
      {
       "t": 1.3,
-      "rotation_deg": 1.52,
+      "rotation_deg": 1.05,
       "position_offset_px": [
        0.0,
        0.0
@@ -4112,11 +7496,199 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 12.7
+    "alpha_coverage_pct": 14.3
    },
    {
-    "file": "05_onomatopee_droite.png",
-    "order": 5,
+    "file": "07_chapeau.png",
+    "order": 7,
+    "name": "chapeau",
+    "role": "chapeau + sangle",
+    "parent": "visage",
+    "pivot_px": [
+     350,
+     414
+    ],
+    "pivot_pct": [
+     47.6,
+     100.0
+    ],
+    "clip": null,
+    "wave": null,
+    "keyframes": [
+     {
+      "t": 0.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.4,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.5,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.6,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.7,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.8,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 0.9,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.0,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.1,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.2,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     },
+     {
+      "t": 1.3,
+      "rotation_deg": 0.0,
+      "position_offset_px": [
+       0.0,
+       0.0
+      ],
+      "scale_pct": [
+       100.0,
+       100.0
+      ]
+     }
+    ],
+    "alpha_coverage_pct": 16.9
+   },
+   {
+    "file": "08_onomatopee_droite.png",
+    "order": 8,
     "name": "onomatopee_droite",
     "role": "onomatopée ドド (droite)",
     "parent": null,
@@ -4300,11 +7872,11 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 1.86
+    "alpha_coverage_pct": 8.88
    },
    {
-    "file": "06_onomatopee_gauche.png",
-    "order": 6,
+    "file": "09_onomatopee_gauche.png",
+    "order": 9,
     "name": "onomatopee_gauche",
     "role": "onomatopée ドド (gauche)",
     "parent": null,
@@ -4488,9 +8060,9 @@
       ]
      }
     ],
-    "alpha_coverage_pct": 1.09
+    "alpha_coverage_pct": 1.37
    }
   ],
-  "rebuild_mean_abs_diff": 0.25
+  "rebuild_mean_abs_diff": 1.517
  }
 }

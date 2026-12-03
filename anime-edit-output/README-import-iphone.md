@@ -2,28 +2,65 @@
 
 ## Ce qui est fait automatiquement
 
-- `render/final_v3.mp4` : la vidéo finale, déjà montée et animée.
-  - Format : 1080×1080, 60 fps, 14 s, H.264 + AAC.
+- `render/final_v4.mp4` : la vidéo finale, déjà montée et animée.
   - Elle se poste telle quelle, sans passer par Alight Motion.
-- `assets/layers/plan_A … plan_D/` : un PNG transparent par partie du corps.
-  - Ce sont exactement les calques utilisés pour la vidéo.
+  - L'intro (0–7,87 s), la musique, les shakes, les zooms, les glitchs et l'extinction TV sont ceux de la version précédente, sans changement de réglage.
+- `assets/layers/plan_A … plan_D/` : un PNG transparent par partie du corps, plus un fond reconstruit (`01_fond.png`).
 - `assets/layer-manifest.json` : pour chaque calque, l'ordre, le rôle, le parent, le pivot et les keyframes (toutes les 0,1 s).
-- `00_apercu_recompose.png` (dans chaque dossier) : tous les calques remis en place. L'écart moyen avec l'image d'origine est inférieur à 0,25 niveau sur 255.
+- Deux images de contrôle dans chaque dossier :
+  - `00_masque_parties.png` : la carte des parties, une couleur par calque.
+  - `00_apercu_recompose.png` : tous les calques remis en place.
 
 Claude ne pilote pas l'app Alight Motion : aucune intégration iOS n'existe dans cet environnement. Les calques et les valeurs ci-dessous servent si tu veux refaire ou modifier l'animation toi-même dans l'app.
+
+## Qualité de la vidéo (mesurée avec ffprobe)
+
+| Propriété | Référence | `final_v4.mp4` |
+|---|---|---|
+| Résolution, ratio | 1080 × 1080, 1:1 | 1080 × 1080, 1:1 |
+| Images par seconde | 60 | 60 |
+| Durée | 14,0 s | 14,0 s |
+| Codec vidéo | HEVC Main, 4:2:0 | HEVC Main, 4:2:0 |
+| Couleur | BT.709, plage TV | BT.709, plage TV |
+| Débit vidéo | ≈ 1,4 Mb/s | plus élevé (voir plus bas) |
+| Audio | AAC HE-v2, 44,1 kHz, stéréo | même piste, copiée sans réencodage |
+
+Le débit est volontairement plus haut que celui de la référence : un réencodage au même débit ajouterait une seconde perte de compression, surtout sur l'intro. Il n'y a ni redimensionnement de la vidéo de référence, ni changement de fréquence d'images.
+
+## Comment les calques sont faits
+
+1. **Personnage / fond.**
+   - Un réseau de segmentation entraîné sur des illustrations anime (ISNet-anime) donne un masque doux du personnage.
+   - Là où il se trompe, des graines « fond » placées à la main corrigent : le sol rocheux de l'image 1 et le stand transparent de l'image 3.
+2. **Parties du corps.**
+   - Une segmentation par ligne de partage des eaux part de graines placées dans chaque partie.
+   - Les frontières se calent sur les traits d'encre du dessin, pas sur des rectangles. Cheveux, peau et vêtements sont donc dans des calques séparés.
+3. **Bords.**
+   - Le bord extérieur garde la transparence douce du masque.
+   - La couleur du fond d'origine est retirée des pixels de bord, pour éviter un liseré.
+4. **Pas de trous quand une partie bouge.**
+   - Chaque calque est prolongé de 12 à 30 px sous les calques placés devant lui.
+   - Sous les iris, le blanc de l'œil est repeint.
+5. **Fond (`01_fond.png`).**
+   - Le personnage entier est retiré.
+   - Près de ses bords, la zone est repeinte par LaMa, un réseau de reconstruction d'image.
+   - Au centre, elle est remplie en dégradé lisse, ce qui évite que LaMa invente des formes.
+   - À plus de 5 px du personnage, le fond d'origine est gardé tel quel.
 
 ## Calques par plan
 
 Tous les PNG d'un même plan ont la taille de l'image d'origine. Importés en plein cadre, ils se superposent donc exactement.
 
-| Plan (temps dans l'edit) | Calques (de l'arrière vers l'avant) | Parent |
+| Plan (temps dans l'edit) | Calques, de l'arrière vers l'avant | Parents |
 |---|---|---|
-| A — accroupi (7,87–9,15 s) | 01 fond · 02 cape · 03 torse · 04 bras gauche · 05 bras droit · 06 cheveux · 07 tête | cape, bras, tête → torse · cheveux → tête |
-| B — visage monocle (9,15–10,48 s) | 01 fond · 02 corps · 03 tête · 04 iris gauche · 05 iris droit · 06 pupille monocle · 07 cheveux gauche · 08 cheveux droite | tête → corps · iris, pupille, cheveux → tête |
-| C — agenouillé (10,48–11,78 s) | 01 fond · 02 stand · 03 corps · 04 avant-bras · 05 cheveux · 06 tête | avant-bras, tête → corps · cheveux → tête |
-| D — gros plan ドド (11,78–12,95 s) | 01 fond · 02 iris droit · 03 iris gauche · 04 mèches · 05 onomatopée droite · 06 onomatopée gauche | — |
+| A — accroupi (7,87–9,15 s) | 01 fond · 02 cape · 03 jambe gauche · 04 jambe droite · 05 jambe avant · 06 torse · 07 ceinture · 08 bras gauche · 09 bras droit · 10 avant-bras gauche · 11 main droite · 12 main gauche · 13 cheveux · 14 visage · 15 chapeau | cape, ceinture, bras, avant-bras, visage → torse · main droite → bras droit · main gauche → avant-bras gauche · cheveux, chapeau → visage |
+| B — visage monocle (9,15–10,48 s) | 01 fond · 02 vêtements · 03 cou · 04 visage · 05 iris gauche · 06 iris droit · 07 monocle · 08 pupille du monocle · 09 chapeau · 10 cheveux gauche · 11 cheveux droite | cou → vêtements · visage → cou · iris, monocle, chapeau, cheveux → visage · pupille → monocle |
+| C — agenouillé (10,48–11,78 s) | 01 fond · 02 jambe arrière · 03 jambe avant · 04 ceinture · 05 torse · 06 stand · 07 avant-bras · 08 main · 09 cheveux · 10 visage · 11 casquette | avant-bras, visage → torse · main → avant-bras · cheveux, casquette → visage |
+| D — gros plan ドド (11,78–12,95 s) | 01 fond · 02 vêtements · 03 visage · 04 iris droit · 05 iris gauche · 06 cheveux · 07 chapeau · 08 onomatopée droite · 09 onomatopée gauche | iris, cheveux, chapeau → visage |
 
-Les iris doivent être masqués par la forme de l'œil, pour ne pas dépasser des paupières. Dans Alight Motion, cela se fait avec un masque sur le calque iris (forme ellipse) placé sur l'ouverture de l'œil.
+- **Cou :** on ne le voit que sur l'image 2. Sur les images 1, 3 et 4, il est caché par le chapeau, le menton ou le col, donc il n'y a pas de calque cou.
+- **Bras :** pour le personnage de l'image 3, le bras est dans la même chemise que le torse. Seuls l'avant-bras (manchette en cuir) et la main gantée sont séparés.
+- **Iris :** limite chaque calque d'iris à la forme de l'œil, pour qu'il ne dépasse pas des paupières. Dans Alight Motion, ajoute un masque ellipse sur le calque iris, placé sur l'ouverture de l'œil.
 
 ## Refaire l'animation dans Alight Motion
 
@@ -33,19 +70,28 @@ Les iris doivent être masqués par la forme de l'œil, pour ne pas dépasser de
 
    | Calque | Pivot (largeur %, hauteur %) |
    |---|---|
-   | Tête du plan A | 50,0 / 26,7 (le cou) |
-   | Bras gauche du plan A | 32,1 / 67,5 |
-   | Tête du plan C | 57,0 / 36,7 |
-   | Avant-bras du plan C | 66,1 / 59,2 (le coude) |
+   | Visage du plan A (le cou, sous le chapeau) | 50,0 / 26,7 |
+   | Bras gauche du plan A (l'épaule) | 22,5 / 30,3 |
+   | Visage du plan C | 57,0 / 36,7 |
+   | Avant-bras du plan C (le coude) | 66,1 / 59,2 |
+   | Main du plan C (le poignet) | 71,9 / 66,5 |
 
-4. Pour respecter la colonne « Parent », regroupe les calques (groupe ou calque parent) : quand le torse bouge, le bras et la tête suivent.
+4. Pour respecter la colonne « Parents », regroupe les calques (groupe ou calque parent) : quand le torse bouge, le bras et la tête suivent.
 5. Pose les keyframes de rotation, de position et d'échelle indiqués dans `keyframes` du manifeste.
-   - Exemple pour la tête du plan C (elle se relève) : 0° à 0 s, +0,53° à 0,3 s, −2,19° à 0,8 s, −2,46° à 1,2 s.
-   - Pour les cheveux et la cape, une rotation légère suffit (±1,5 à 2,6°) ; ajoute l'effet « Wave » de faible amplitude si tu veux l'ondulation.
+   - Visage du plan C (il se relève) : +0,59° à 0,2 s, −1,20° à 0,6 s, −2,19° à 0,8 s, −2,46° à 1,2 s.
+   - Iris droit du plan B (le regard glisse) : 0 px jusqu'à 0,3 s, puis −8 px en X et +1,5 px en Y à 0,5 s, puis retour à −3,6 px à 1,2 s.
+   - Pour les cheveux et la cape, une rotation légère suffit (±1 à 2,2°). Ajoute l'effet « Wave » de faible amplitude si tu veux l'ondulation.
 6. Ajoute ensuite la caméra, les shakes et les glitchs aux temps de la bible de style (`style/style-reference.md`).
 
 ## Refaire le rendu automatique
 
-    python3 scripts/render_edit.py --ref REFERENCE.mp4 --src assets/source --out render/final_v3.mp4
+    python3 scripts/layers.py --ref REFERENCE.mp4 --src assets/source --models DOSSIER_MODELES --out assets/layers
+    python3 scripts/render_edit.py --ref REFERENCE.mp4 --out render/final_v4.mp4
 
-Les calques sont redécoupés et réexportés automatiquement à partir de `scripts/layers.py`, qui contient les contours, les pivots et les animations.
+- `DOSSIER_MODELES` contient `isnet-anime.onnx` (segmentation) et `lama_fp32.onnx` (reconstruction du fond).
+- `scripts/layers.py` contient les graines de chaque partie, les pivots, les parents et les animations.
+
+## Limites
+
+- **Fond :** le centre des fonds reconstruits n'est jamais visible dans la vidéo, car le personnage reste devant. Il est rempli en dégradé lisse, sans détail inventé. Sur les plans B et D, le personnage couvre presque toute l'image : le fond est donc surtout un dégradé de la couleur du ciel ou des rayures visibles.
+- **Prolongement sous les calques :** quand une mèche bouge, la peau qu'elle découvre vient de ce prolongement. Elle est lisse et non dessinée, et ne se voit que sur quelques pixels.
