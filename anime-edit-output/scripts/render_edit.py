@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Anime edit renderer.
 
-Garde l'intro de la vidéo de référence (images 0-471, jusqu'au fondu au noir),
-puis anime 4 images fournies en reproduisant la grammaire de l'acte 2 de la
-référence (shakes, zoom punch, glitch, zoom-through, extinction TV), et réutilise
-la piste audio de la référence.
+Garde l'intro de la vidéo de référence (images 0-471, jusqu'au fondu au noir) et sa
+piste audio, puis reproduit l'acte 2 de la référence avec les 4 images fournies,
+découpées en calques animés :
+- caméra mesurée image par image sur la référence (assets/ref-camera.json) ;
+- couleurs et décors tirés de la référence (assets/ref-colour.json, assets/refmatch/) ;
+- shakes, flous, glitchs et extinction TV aux images où la référence les montre.
 
 Usage:
   python3 layers.py --ref REF.mp4 --src ../assets/source --models MODELS --out ../assets/layers   (calques)
+  python3 refmatch.py register|build ...                                                       (mesures)
   python3 render_edit.py --ref REF.mp4 --out OUT.mp4
   python3 render_edit.py --ref REF.mp4 --frames 472,500,549 --png-dir DIR   (tests)
 """
 import argparse
+import json
 import math
 import os
 import subprocess
@@ -22,7 +26,6 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rig  # noqa: E402
 import layers  # noqa: E402
 
 FPS = 60
@@ -99,9 +102,9 @@ def ramp(t, t0, dur, power=2.0):
     return (1 - (t - t0) / dur) ** power
 
 
-def glitch_env(t, t0):
-    """Enveloppe du glitch flash : montée 4 images, plateau 2, descente 6."""
-    x = t - t0
+def glitch_env(t, t0, dur=12):
+    """Enveloppe du glitch : montée (1/3), plateau (1/6), descente (1/2)."""
+    x = (t - t0) * 12 / dur
     if x < 0 or x > 12:
         return 0.0
     if x < 4:
@@ -112,8 +115,21 @@ def glitch_env(t, t0):
 
 
 # ----------------------------------------------------------------- caméra par plan
+# Trajectoire de base : mesurée image par image sur la référence (refmatch.py,
+# assets/ref-camera.json). Les shakes, flous de mouvement, flous radiaux et glitchs
+# sont ajoutés par-dessus, aux images où la référence les montre.
 
 SEGMENTS = [('A', 472, 549), ('B', 549, 629), ('C', 629, 707), ('D', 707, 779)]
+PLATE_SWITCH = {'A': 515, 'C': 670}          # décor large -> décor rapproché (pendant le glitch)
+TRACK = {}
+OFFSET = {'A': (0.0, 0.0), 'B': (0.0, 0.0), 'C': (0.0, 0.0), 'D': (0.0, 0.0)}
+
+
+def load_track(path):
+    t = json.load(open(path))
+    for name, s0, s1 in SEGMENTS:
+        fr = t[name]['frames']
+        TRACK[name] = np.array([fr[str(f)] for f in range(s0, s1)], np.float64)
 
 
 def seg_of(f):
@@ -123,133 +139,72 @@ def seg_of(f):
     return None, None
 
 
+def base_cam(name, t):
+    s0 = dict((n, a) for n, a, _ in SEGMENTS)[name]
+    arr = TRACK[name]
+    x = min(max(t - s0, 0.0), len(arr) - 1.0)
+    i = min(int(x), len(arr) - 2)
+    u = x - i
+    cx, cy, win, rot = arr[i] * (1 - u) + arr[i + 1] * u
+    ox, oy = OFFSET[name]
+    return float(cx + ox), float(cy + oy), float(win), float(rot)
+
+
 def camera(name, t):
-    """Retourne cx, cy, win (pixels source), rot (deg), sx, sy (shake px sortie),
+    """Retourne cx, cy, win, rot (toile), shake (px sortie, px sortie, deg),
     blur (vecteur px sortie), radial (fraction), glitch (0..1)."""
+    cx, cy, win, rot = base_cam(name, t)
     blur = (0.0, 0.0)
     radial = 0.0
     g = 0.0
-    sh = (0.0, 0.0, 0.0)
-    if name == 'A':      # plan large, personnage accroupi (drop 7.88 s)
-        win = keyed(t, [(472, 950), (486, 1075, 'out'), (508, 1190, 'sine'),
-                        (512, 830, 'out'), (520, 858, 'out'), (540, 800, 'lin'),
-                        (549, 360, 'in')])
-        cx, cy = 600.0, win / 2 + 8
-        s1 = shake(t, 472, 16, 80, 1.4, 1)
-        s2 = shake(t, 508, 12, 30, 0.6, 2)
-        s3 = shake(t, 542, 7, 14, 0.4, 3)
+    if name == 'A':      # drop 7,87 s : révélation floue, glitch 508, zoom rapproché, zoom-through 541
+        s1 = shake(t, 472, 15, 70, 1.4, 1)
+        s2 = shake(t, 508, 14, 30, 0.6, 2)
+        s3 = shake(t, 541, 8, 16, 0.5, 3)
         sh = tuple(a + b + c for a, b, c in zip(s1, s2, s3))
-        r = ramp(t, 472, 9)
+        r = ramp(t, 472, 10)
         blur = (55 * r, 120 * r)
-        radial = 0.22 * (max(0, t - 540) / 9) ** 2 + 0.35 * ramp(t, 472, 6)
-        g = glitch_env(t, 508)
-    elif name == 'B':    # très gros plan visage (entrée par zoom-through)
-        win = keyed(t, [(549, 600), (566, 900, 'out'), (629, 835, 'sine')])
-        cx, cy = keyed(t, [(549, (560, 760)), (566, (540, 785), 'out'), (629, (546, 792), 'sine')])
-        sh = shake(t, 549, 18, 55, 1.2, 4)
-        r = ramp(t, 549, 11)
+        radial = 0.35 * ramp(t, 472, 6) + 0.30 * (max(0.0, t - 542) / 7) ** 2
+        g = glitch_env(t, 508, 14)
+    elif name == 'B':    # entrée par zoom-through, très secouée, puis lent zoom avant
+        sh = shake(t, 549, 15, 55, 1.2, 4)
+        r = ramp(t, 549, 13)
         blur = (15 * r, 120 * r)
         radial = 0.14 * ramp(t, 549, 8)
-    elif name == 'C':    # plan moyen-large, personnage agenouillé
-        win = keyed(t, [(629, 560), (650, 800, 'out'), (664, 780, 'lin'),
-                        (668, 600, 'out'), (676, 590, 'out'), (707, 560, 'lin')])
-        cx, cy = keyed(t, [(629, (372, 440)), (650, (344, 510), 'out'), (664, (344, 505), 'lin'),
-                           (668, (380, 425), 'out'), (707, (386, 414), 'lin')])
-        s1 = shake(t, 629, 16, 75, 1.6, 5)
-        s2 = shake(t, 664, 12, 26, 0.5, 6)
+    elif name == 'C':    # entrée secouée, plan large, glitch 663, plan rapproché
+        s1 = shake(t, 629, 15, 75, 1.6, 5)
+        s2 = shake(t, 663, 14, 26, 0.5, 6)
         sh = tuple(a + b for a, b in zip(s1, s2))
-        r = ramp(t, 629, 11)
+        r = ramp(t, 629, 13)
         blur = (120 * r, 75 * r)
         radial = 0.2 * ramp(t, 629, 7)
-        g = glitch_env(t, 664)
-    elif name == 'D':    # très gros plans visage + onomatopée, puis pan vers l'autre œil
-        win = keyed(t, [(707, 300), (718, 340, 'out'), (738, 325, 'lin'),
-                        (752, 372, 'inout'), (779, 350, 'lin')])
-        cx, cy = keyed(t, [(707, (545, 238)), (718, (560, 215), 'out'), (738, (548, 212), 'lin'),
-                           (752, (300, 215), 'inout'), (779, (294, 211), 'lin')])
-        sh = shake(t, 707, 13, 90, 2.0, 7)
-        r = ramp(t, 707, 9)
+        g = glitch_env(t, 663, 16)
+    elif name == 'D':    # entrée penchée et secouée, pan lent, pan rapide 741-754, pan lent
+        sh = shake(t, 707, 10, 90, 2.5, 7)
+        r = ramp(t, 707, 10)
         blur = (-95 * r, 70 * r)
         radial = 0.10 * ramp(t, 707, 6)
     else:
         raise ValueError(name)
-    return cx, cy, win, sh, blur, radial, g
+    return cx, cy, win, rot, sh, blur, radial, g
 
 
 # ----------------------------------------------------------------- sources
 
 
-COLOR_ALPHA = {'A': 0.50, 'B': 0.40, 'C': 0.35, 'D': 0.35}
-REF_FRAME = {'A': 490, 'B': 600, 'C': 700, 'D': 725}
-
-
-def ref_color_stats(ref):
-    """Statistiques Lab de chaque plan de la référence (filigrane exclu)."""
-    out = {}
-    for k, fr in REF_FRAME.items():
-        buf = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{fr / FPS:.4f}', '-i', ref, '-frames:v', '1',
-                              '-vf', 'scale=in_color_matrix=bt709:in_range=tv,format=rgb24',
-                              '-f', 'rawvideo', '-'], capture_output=True).stdout
-        im = np.frombuffer(buf, np.uint8).reshape(OUT, OUT, 3)[:int(OUT * 0.92)]
-        out[k] = rig.lab_stats(np.ascontiguousarray(im))
-    return out
-
-
-class Source:
-    """Image source : trame atténuée, palette rapprochée de la référence, pyramide
-    d'agrandissements, rig de déformation par parties du corps."""
-
-    def __init__(self, path, umax, name, stats):
-        rgb = cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB)
-        rgb = rig.smooth_tones(rgb)
-        if stats is not None:
-            rgb = rig.color_transfer(rgb, stats, COLOR_ALPHA[name])
-        self.h, self.w = rgb.shape[:2]
-        self.rig = rig.Rig(name, self.w, self.h)
-        self.levels = []
-        f = umax
-        while True:
-            W, H = max(1, round(self.w * f)), max(1, round(self.h * f))
-            lv = cv2.resize(rgb, (W, H), interpolation=cv2.INTER_LANCZOS4 if f > 1 else cv2.INTER_AREA)
-            if f > 1.3:
-                bl = cv2.GaussianBlur(lv, (0, 0), 0.55 * f)
-                lv = cv2.addWeighted(lv, 1.6, bl, -0.6, 0)
-            self.levels.append((f, lv))
-            if f < 0.45:
-                break
-            f *= 0.72
-        gy, gx = np.mgrid[0:OUT, 0:OUT].astype(np.float32)
-        self.gx, self.gy = gx - HALF + 0.5, gy - HALF + 0.5
-
-    def sample(self, cx, cy, win, rot_deg, field=None):
-        f, img = min(self.levels, key=lambda L: abs(math.log(win * L[0] / OUT) - math.log(1.08)))
-        k = win / OUT
-        th = math.radians(rot_deg)
-        ca, sa = math.cos(th) * k, math.sin(th) * k
-        ox = cx + ca * self.gx - sa * self.gy
-        oy = cy + sa * self.gx + ca * self.gy
-        if field is not None:
-            dx, dy = field
-            ddx = cv2.remap(dx, ox * rig.G, oy * rig.G, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-            ddy = cv2.remap(dy, ox * rig.G, oy * rig.G, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-            ox = ox - ddx
-            oy = oy - ddy
-        return cv2.remap(img, ox * f, oy * f, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
-
-
 class LayeredSource:
     """Source animée par calques : l'image est recomposée à chaque frame
-    (calques découpés + pivots + parents), puis filmée par la caméra."""
+    (calques découpés + pivots + parents, sur le décor), puis filmée par la caméra."""
 
-    def __init__(self, ls):
+    def __init__(self, ls, f):
         self.ls = ls
-        ls.prepare(layers.PARTS[ls.name]['scale'])
+        ls.prepare(f)
         gy, gx = np.mgrid[0:OUT, 0:OUT].astype(np.float32)
         self.gx, self.gy = gx - HALF + 0.5, gy - HALF + 0.5
         self.levels = None
 
-    def set_time(self, tau):
-        self.levels = self.ls.frame(tau)
+    def set_time(self, tau, plate=None, overlay=None):
+        self.levels = self.ls.frame(tau, plate, overlay)
 
     def sample(self, cx, cy, win, rot_deg):
         f, img = min(self.levels, key=lambda L: abs(math.log(win * L[0] / OUT) - math.log(1.08)))
@@ -258,30 +213,81 @@ class LayeredSource:
         ca, sa = math.cos(th) * k, math.sin(th) * k
         ox = cx + ca * self.gx - sa * self.gy
         oy = cy + sa * self.gx + ca * self.gy
-        return cv2.remap(img, ox * f, oy * f, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
+        return cv2.remap(img, ox * f, oy * f, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 
 
 SOURCES = {}
-LEAKS = {}
-
-# couleur, centre (x, y normalisés), rayon, intensité
-LEAK_CFG = {'A': ((1.0, 0.80, 0.92), (0.55, -0.15), 0.55, 0.55),
-            'B': ((1.0, 0.95, 0.95), (0.05, 0.05), 0.45, 0.30),
-            'C': ((1.0, 0.93, 0.85), (0.78, 0.30), 0.50, 0.30)}
+GLOW = {}
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
 
 
-def init_worker(layers_dir):
-    global SOURCES, VIG
+def _lab_transfer(rgb, src, ref, k):
+    mu_s, sd_s = (np.array(v, np.float32) for v in src)
+    mu_r, sd_r = (np.array(v, np.float32) for v in ref)
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    t = (lab - mu_s) * np.clip(sd_r / sd_s, 0.5, 1.5) + mu_r
+    return cv2.cvtColor(np.clip(lab + (t - lab) * k, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+
+def _feather_borders(alpha, px):
+    """Parties du personnage coupées par le bord de l'image : fondu, pas de coupe nette."""
+    h, w = alpha.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+    return alpha * np.clip(d / px, 0, 1) ** 1.5
+
+
+def init_worker(layers_dir, assets=ASSETS):
+    global SOURCES
+    import refmatch
     cv2.setNumThreads(1)
+    load_track(os.path.join(assets, 'ref-camera.json'))
+    rc = json.load(open(os.path.join(assets, 'ref-colour.json')))
+    plates_dir = os.path.join(assets, 'refmatch')
+
+    def plate(n):
+        return cv2.cvtColor(cv2.imread(os.path.join(plates_dir, n)), cv2.COLOR_BGR2RGB)
+
     sets = layers.load_all(layers_dir)       # calques PNG exportés par layers.py
+    ud = rc['plates'].get('D', {}).get('under_sfx')
+    if ud:                                   # dessous de l'onomatopée déplacée (plan D)
+        im = cv2.imread(os.path.join(assets, ud), cv2.IMREAD_UNCHANGED)
+        sfx = next(L for L in sets['D'].layers if L['p']['name'] == 'onomatopee_droite')
+        sets['D'].layers.append(dict(p=dict(name='sous_onomatopee', order=sfx['p']['order'] - 0.5, parent=None,
+                                            pivot=(0, 0), anim=lambda t: {}),
+                                     rgb=cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2RGB),
+                                     alpha=im[..., 3].astype(np.float32) / 255))
+        sets['D'].layers.sort(key=lambda L: L['p']['order'])
     for k, ls in sets.items():
-        SOURCES[k] = LayeredSource(ls)
-    yy, xx = np.mgrid[0:OUT, 0:OUT].astype(np.float32)
-    r = np.sqrt(((xx - HALF) / HALF) ** 2 + ((yy - HALF) / HALF) ** 2)
-    for k, (col, (lx, ly), rad, it) in LEAK_CFG.items():
-        d2 = ((xx / OUT - lx) ** 2 + (yy / OUT - ly) ** 2) / rad ** 2
-        LEAKS[k] = (np.exp(-d2)[..., None] * np.array(col, np.float32) * it).astype(np.float32)
-    VIG = (1 - 0.20 * np.clip(r - 0.45, 0, None) ** 1.6)[..., None].astype(np.float32)
+        if k in ('B', 'C', 'D'):             # même dessin que la référence : étalonnage mesuré
+            coef = rc['colour'][k]['coef']
+            for L in ls.layers:
+                L['rgb'] = refmatch.apply_poly(L['rgb'], coef)
+            ls.base = refmatch.apply_poly(ls.base, coef)
+        f = layers.PARTS[k]['scale']
+        if k == 'C':                         # ciel couchant + bulle de la référence, toile élargie
+            pc = rc['plates']['C']
+            pl, pt, pr, pb = pc['pad']
+            ls.set_canvas((ls.w + pl + pr, ls.h + pt + pb), (1.0, pl, pt),
+                          {'wide': plate('C_plate_wide.png'), 'punch': plate('C_plate_punch.png')})
+            OFFSET['C'] = (pl, pt)
+            f = pc['scale']
+        if k == 'A':                         # décor de la référence, notre personnage à la place du sien
+            pa = rc['plates']['A']
+            for L in ls.layers:
+                L['rgb'] = _lab_transfer(L['rgb'], pa['lab_src'], pa['lab_ref'], 0.85)
+                L['alpha'] = _feather_borders(L['alpha'], 70)
+            m = pa['margin']
+            ls.set_canvas((OUT + 2 * m, OUT + 2 * m), tuple(pa['place']),
+                          {'wide': plate('A_plate_wide.png'), 'punch': plate('A_plate_punch.png')})
+            OFFSET['A'] = (m, m)
+            f = pa['scale']
+        SOURCES[k] = LayeredSource(ls, f)
+    g = rc.get('glow_D')
+    if g:
+        im = cv2.cvtColor(cv2.imread(os.path.join(assets, g['file'])), cv2.COLOR_BGR2RGB).astype(np.float32)
+        ls = SOURCES['D'].ls
+        GLOW['D'] = cv2.resize(im, (ls.W, ls.H), interpolation=cv2.INTER_CUBIC)
 
 
 # ----------------------------------------------------------------- rendu d'un plan
@@ -291,22 +297,29 @@ def render_shot(name, t0seg, f):
     src = SOURCES[name]
     shutter = 1.0
     c_now = camera(name, f)
-    c_prev = camera(name, max(t0seg, f - shutter))
 
     def pose(c):
-        cx, cy, win, sh, _, _, _ = c
+        cx, cy, win, rot, sh = c[:5]
         s = win / OUT
-        return cx + sh[0] * s, cy + sh[1] * s, win, sh[2]
+        return cx + sh[0] * s, cy + sh[1] * s, win, rot + sh[2]
 
-    p1, p0 = pose(c_now), pose(c_prev)
-    _, _, win, _, blur, radial, g = c_now
-    ext = (math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * OUT / win
-           + abs(p1[2] - p0[2]) / win * HALF + abs(p1[3] - p0[3]) * 9
+    p1, p0 = pose(c_now), pose(camera(name, max(t0seg, f - shutter)))
+    blur, radial, g = c_now[5:]
+    ext = (math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * OUT / p1[2]
+           + abs(p1[2] - p0[2]) / p1[2] * HALF + abs(p1[3] - p0[3]) * 9
            + math.hypot(*blur) + radial * HALF)
     n = int(min(56, max(1, math.ceil(ext / 1.4))))
-    acc = np.zeros((OUT, OUT, 3), np.float32)
     tau = (f - t0seg) / FPS
-    src.set_time(tau)
+    plate = None
+    if name in PLATE_SWITCH:
+        plate = 'wide' if f < PLATE_SWITCH[name] else 'punch'
+    overlay = None
+    if name in GLOW:                          # halo rouge (référence 707-746), additif
+        k = 1.0 if f < 741 else max(0.0, 1 - (f - 741) / 6)
+        if k > 0:
+            overlay = lambda comp: comp + GLOW[name] * k
+    src.set_time(tau, plate, overlay)
+    acc = np.zeros((OUT, OUT, 3), np.float32)
     for i in range(n):
         s = (i + 0.5) / n if n > 1 else 1.0
         ts = max(t0seg, f - shutter * (1 - s))
@@ -317,56 +330,10 @@ def render_shot(name, t0seg, f):
         cy += blur[1] * q * sc
         w *= (1 + radial * q)
         acc += src.sample(cx, cy, w, rot).astype(np.float32)
-    x = acc / (255.0 * n)
-    if name in rig.SPARKLE:
-        x = sparkle(x, name, p1, tau)
-    x = grade(x, LEAKS.get(name))
+    x = np.clip(acc / (255.0 * n), 0, 1)
     if g > 0:
         x = glitch(x, g, f)
     return x
-
-
-def sparkle(x, name, pose, tau):
-    """Étincelle scintillante (image 4), suit la caméra."""
-    sxp, syp = rig.SPARKLE[name]
-    cx, cy, win, rot = pose
-    k = win / OUT
-    th = math.radians(rot)
-    vx, vy = (sxp - cx) / k, (syp - cy) / k
-    ox = vx * math.cos(th) + vy * math.sin(th) + HALF
-    oy = -vx * math.sin(th) + vy * math.cos(th) + HALF
-    if not (-80 < ox < OUT + 80 and -80 < oy < OUT + 80):
-        return x
-    it = 0.55 + 0.45 * math.sin(2 * math.pi * 1.7 * tau)
-    yy, xx = np.ogrid[0:OUT, 0:OUT]
-    X, Y = (xx - ox).astype(np.float32), (yy - oy).astype(np.float32)
-    L = 70 * it + 20
-    star = (np.exp(-(X / L) ** 2 - (Y / 2.2) ** 2) + np.exp(-(Y / L) ** 2 - (X / 2.2) ** 2)
-            + 0.9 * np.exp(-(X ** 2 + Y ** 2) / (2 * (6 + 4 * it) ** 2)))
-    star = np.clip(star * it, 0, 1)[..., None] * np.array([1.0, 0.93, 0.62], np.float32)
-    return 1 - (1 - x) * (1 - star)
-
-
-LUMA = np.array([0.299, 0.587, 0.114], np.float32)
-
-
-def grade(x, leak=None):
-    lum = x @ LUMA
-    x = x + 0.20 * (x * x * (3 - 2 * x) - x)                  # contraste (courbe en S)
-    l = (x @ LUMA)[..., None]
-    x = l + (x - l) * 1.08                                       # saturation
-    hl = (np.clip((lum - 0.70) / 0.30, 0, 1)[..., None] * x)
-    small = Image.fromarray((np.clip(hl, 0, 1) * 255).astype(np.uint8)).resize((270, 270), Image.BILINEAR)
-    small = small.filter(ImageFilter.GaussianBlur(9))
-    b = np.asarray(small.resize((OUT, OUT), Image.BICUBIC), np.float32) / 255
-    x = 1 - (1 - np.clip(x, 0, 1)) * (1 - 0.50 * b)             # bloom (screen)
-    soft = Image.fromarray((np.clip(x, 0, 1) * 255).astype(np.uint8)).resize((180, 180), Image.BILINEAR)
-    soft = np.asarray(soft.filter(ImageFilter.GaussianBlur(6)).resize((OUT, OUT), Image.BICUBIC), np.float32) / 255
-    x = 1 - (1 - x) * (1 - 0.16 * soft)                          # glow doux global
-    if leak is not None:
-        x = 1 - (1 - x) * (1 - leak)                             # light leak
-    x = x * VIG
-    return np.clip(x, 0, 1)
 
 
 def glitch(x, g, seed):
@@ -386,13 +353,13 @@ def glitch(x, g, seed):
         i += wcol
     idx = np.clip(np.arange(H)[:, None] + off[None, :], 0, H - 1)[..., None]
     sm = np.take_along_axis(sm, np.broadcast_to(idx, (H, W, 3)), axis=0)
-    m = min(1.0, 1.05 * g)
+    m = 0.8 * min(1.0, g)
     y = x * (1 - m) + sm * m
-    sh = int(round(7 * g))
+    sh = int(round(3 * g))
     if sh:
         y[..., 0] = np.roll(y[..., 0], sh, axis=1)
         y[..., 2] = np.roll(y[..., 2], -sh, axis=1)
-    y = y + (1 - y) * 0.26 * g
+    y = y + (1 - y) * 0.30 * g
     return np.clip(y, 0, 1)
 
 

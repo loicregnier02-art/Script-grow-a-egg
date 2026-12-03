@@ -2,9 +2,14 @@
 
 ## Ce qui est fait automatiquement
 
-- `render/final_v4.mp4` : la vidéo finale, déjà montée et animée.
+- `render/final_v5.mp4` : la vidéo finale, déjà montée et animée.
   - Elle se poste telle quelle, sans passer par Alight Motion.
-  - L'intro (0–7,87 s), la musique, les shakes, les zooms, les glitchs et l'extinction TV sont ceux de la version précédente, sans changement de réglage.
+  - L'intro (0–7,87 s) et la musique sont celles de la référence.
+  - La caméra de l'acte 2 est mesurée image par image sur la référence : cadrages, zooms, pans et rotations.
+  - Couleurs, ciel couchant, bulle et décor de neige reprennent aussi ceux de la référence.
+  - Détail des mesures, timeline et écarts connus : `style/reconstruction-v5.md`.
+- `assets/ref-camera.json` : la caméra de la référence pour chaque image de l'acte 2 (centre, largeur de fenêtre, rotation).
+- `assets/ref-colour.json` : l'étalonnage mesuré par plan et le placement des décors.
 - `assets/layers/plan_A … plan_D/` : un PNG transparent par partie du corps, plus un fond reconstruit (`01_fond.png`).
 - `assets/layer-manifest.json` : pour chaque calque, l'ordre, le rôle, le parent, le pivot et les keyframes (toutes les 0,1 s).
 - Deux images de contrôle dans chaque dossier :
@@ -15,7 +20,7 @@ Claude ne pilote pas l'app Alight Motion : aucune intégration iOS n'existe dans
 
 ## Qualité de la vidéo (mesurée avec ffprobe)
 
-| Propriété | Référence | `final_v4.mp4` |
+| Propriété | Référence | `final_v5.mp4` |
 |---|---|---|
 | Résolution, ratio | 1080 × 1080, 1:1 | 1080 × 1080, 1:1 |
 | Images par seconde | 60 | 60 |
@@ -81,17 +86,27 @@ Tous les PNG d'un même plan ont la taille de l'image d'origine. Importés en pl
    - Visage du plan C (il se relève) : +0,59° à 0,2 s, −1,20° à 0,6 s, −2,19° à 0,8 s, −2,46° à 1,2 s.
    - Iris droit du plan B (le regard glisse) : 0 px jusqu'à 0,3 s, puis −8 px en X et +1,5 px en Y à 0,5 s, puis retour à −3,6 px à 1,2 s.
    - Pour les cheveux et la cape, une rotation légère suffit (±1 à 2,2°). Ajoute l'effet « Wave » de faible amplitude si tu veux l'ondulation.
-6. Ajoute ensuite la caméra, les shakes et les glitchs aux temps de la bible de style (`style/style-reference.md`).
+6. Ajoute ensuite la caméra, les shakes et les glitchs.
+   - Les temps sont dans `style/reconstruction-v5.md`.
+   - Les valeurs exactes, image par image, sont dans `assets/ref-camera.json`.
+   - Dans Alight Motion, un zoom de 1080 / `win` correspond à l'échelle du groupe de calques. Le point (`cx`, `cy`) de l'image doit être au centre du cadre.
+7. Décors des plans A et C : `assets/refmatch/A_plate_*.png` et `C_plate_*.png`. Ils sont tirés de la référence, avec son filigrane gardé là où il était.
 
 ## Refaire le rendu automatique
 
     python3 scripts/layers.py --ref REFERENCE.mp4 --src assets/source --models DOSSIER_MODELES --out assets/layers
-    python3 scripts/render_edit.py --ref REFERENCE.mp4 --out render/final_v4.mp4
+    python3 scripts/refmatch.py register --ref REFERENCE.mp4 --work DOSSIER_TRAVAIL
+    python3 scripts/refmatch.py build --ref REFERENCE.mp4 --work DOSSIER_TRAVAIL --models DOSSIER_MODELES
+    python3 scripts/render_edit.py --ref REFERENCE.mp4 --out render/final_v5.mp4
+    python3 scripts/qc_compare.py REFERENCE.mp4 render/final_v5.mp4 DOSSIER_QC
 
 - `DOSSIER_MODELES` contient `isnet-anime.onnx` (segmentation) et `lama_fp32.onnx` (reconstruction du fond).
 - `scripts/layers.py` contient les graines de chaque partie, les pivots, les parents et les animations.
 
 ## Limites
+
+- **Plan A :** l'image 1 est un autre dessin que celui de la référence. Le personnage y est posé dans le décor de la référence, à la même place et à la même taille. Ses bords coupés par le cadre de l'image d'origine sont fondus.
+- **Plan C :** le stand dinosaure de l'image 3 est gardé, alors qu'il n'est pas dans la référence.
 
 - **Fond :** le centre des fonds reconstruits n'est jamais visible dans la vidéo, car le personnage reste devant. Il est rempli en dégradé lisse, sans détail inventé. Sur les plans B et D, le personnage couvre presque toute l'image : le fond est donc surtout un dégradé de la couleur du ciel ou des rayures visibles.
 - **Prolongement sous les calques :** quand une mèche bouge, la peau qu'elle découvre vient de ce prolongement. Elle est lisse et non dessinée, et ne se voit que sur quelques pixels.

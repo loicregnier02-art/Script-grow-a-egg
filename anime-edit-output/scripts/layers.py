@@ -226,7 +226,8 @@ PARTS = {
              pivot=(350, 414), anim=still),
         dict(name='onomatopee_droite', order=8, parent=None, role='onomatopée ドド (droite)', sfx=True,
              box=(590, 195, 736, 395),
-             pivot=(668, 300), anim=lambda t: dict(sx=1 + _pulse(t, [0.0, 0.667], 0.12),
+             # placée comme dans la référence : 87 px plus à gauche que sur le dessin
+             pivot=(668, 300), anim=lambda t: dict(dx=-87, dy=-2, sx=1 + _pulse(t, [0.0, 0.667], 0.12),
                                                   sy=1 + _pulse(t, [0.0, 0.667], 0.12))),
         dict(name='onomatopee_gauche', order=9, parent=None, role='onomatopée ドド (gauche)', sfx=True,
              box=(0, 215, 120, 400),
@@ -472,24 +473,37 @@ class LayerSet:
 
     # ------------------------------------------------------------- animation
 
+    def set_canvas(self, size, place=(1.0, 0.0, 0.0), plates=None):
+        """Toile plus grande que l'image (décor élargi) : size en unités toile,
+        place = (s, tx, ty) : toile = s * image + t, plates = {nom: image RVB du décor}."""
+        self.canvas = (size, place, plates)
+
     def prepare(self, f):
         """Pré-calcule les calques (prémultipliés, recadrés) à l'échelle de travail f."""
+        size, (s, tx, ty), plates = getattr(self, 'canvas', ((self.w, self.h), (1.0, 0.0, 0.0), None))
         self.f = f
-        W, H = round(self.w * f), round(self.h * f)
+        self.fl = fl = f * s                     # échelle des calques
+        W, H = round(size[0] * f), round(size[1] * f)
         self.W, self.H = W, H
 
-        def up(img, sharpen=True):
-            if f == 1.0:
+        def up(img, sharpen=True, k=fl):
+            if k == 1.0:
                 return img.astype(np.float32)
             hh, ww = img.shape[:2]
-            u = cv2.resize(img, (round(ww * f), round(hh * f)),
-                           interpolation=cv2.INTER_LANCZOS4 if f > 1 else cv2.INTER_AREA)
-            if sharpen and f > 1.3:
-                bl = cv2.GaussianBlur(u, (0, 0), 0.55 * f)
+            u = cv2.resize(img, (round(ww * k), round(hh * k)),
+                           interpolation=cv2.INTER_LANCZOS4 if k > 1 else cv2.INTER_AREA)
+            if sharpen and k > 1.3:
+                bl = cv2.GaussianBlur(u, (0, 0), 0.55 * k)
                 u = cv2.addWeighted(u, 1.6, bl, -0.6, 0)
             return u.astype(np.float32)
 
-        self.base_w = cv2.resize(up(self.base), (W, H))
+        if plates:
+            self.plates_w = {k: cv2.resize(v, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32)
+                             for k, v in plates.items()}
+            self.base_w = next(iter(self.plates_w.values()))
+        else:
+            self.plates_w = None
+            self.base_w = cv2.resize(up(self.base, k=f), (W, H))
         self.layers_w = []
         for L in self.layers:
             a = L['alpha']
@@ -501,16 +515,20 @@ class LayerSet:
             x1, y1 = min(self.w, x + w + m), min(self.h, y + h + m)
             col = np.clip(up(L['rgb'][y0:y1, x0:x1]), 0, 255)
             al = np.clip(up(a[y0:y1, x0:x1], sharpen=False), 0, 1)
+            if col.shape[:2] != al.shape[:2]:
+                al = cv2.resize(al, (col.shape[1], col.shape[0]))
             pad = int(0.12 * max(col.shape[:2])) + 6          # marge pour la rotation / l'ondulation
             pre = np.dstack([col * al[..., None], al])
             pre = cv2.copyMakeBorder(pre, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
-            self.layers_w.append(dict(p=L['p'], pre=pre, off=(round(x0 * f) - pad, round(y0 * f) - pad)))
+            self.layers_w.append(dict(p=L['p'], pre=pre,
+                                      off=(round(x0 * fl + tx * f) - pad, round(y0 * fl + ty * f) - pad)))
 
     def _local(self, p, t, amp):
         a = dict(rot=0.0, dx=0.0, dy=0.0, sx=1.0, sy=1.0)
         a.update(p['anim'](t))
-        f = self.f
-        px, py = p['pivot'][0] * f, p['pivot'][1] * f
+        f = self.fl
+        s0, tx, ty = getattr(self, 'canvas', (None, (1.0, 0.0, 0.0), None))[1]
+        px, py = p['pivot'][0] * f + tx * self.f, p['pivot'][1] * f + ty * self.f
         th = math.radians(a['rot'] * amp)
         sx, sy = 1 + (a['sx'] - 1) * amp, 1 + (a['sy'] - 1) * amp
         c, s = math.cos(th), math.sin(th)
@@ -520,7 +538,7 @@ class LayerSet:
         M[:2, :2], M[:2, 2] = A, tvec
         return M
 
-    def compose(self, t, amp=1.0):
+    def compose(self, t, amp=1.0, plate=None):
         """Recompose l'image au temps t (secondes du plan). amp=0 -> pose de repos."""
         local = {L['p']['name']: self._local(L['p'], t, amp) for L in self.layers_w}
         parent = {L['p']['name']: L['p']['parent'] for L in self.layers_w}
@@ -531,7 +549,7 @@ class LayerSet:
                 world[n] = local[n] if not parent[n] else wm(parent[n]) @ local[n]
             return world[n]
 
-        out = self.base_w.copy()
+        out = (self.plates_w[plate] if plate else self.base_w).copy()
         for L in self.layers_w:
             p = L['p']
             x0, y0 = L['off']
@@ -561,17 +579,22 @@ class LayerSet:
             out[by0:by1, bx0:bx1] = warped[..., :3] + out[by0:by1, bx0:bx1] * (1 - alpha)
         return np.clip(out, 0, 255)
 
-    def frame(self, t):
-        """Image recomposée (uint8) + version réduite pour les plans larges."""
-        comp = self.compose(t, 1.0).astype(np.uint8)
+    def frame(self, t, plate=None, overlay=None):
+        """Image recomposée (uint8) + version réduite pour les plans larges.
+        overlay(comp) : effet ajouté sur la toile avant la caméra (ex. halo)."""
+        comp = self.compose(t, 1.0, plate)
+        if overlay is not None:
+            comp = overlay(comp)
+        comp = np.clip(comp, 0, 255).astype(np.uint8)
         small = cv2.resize(comp, (max(1, round(self.W * 0.6)), max(1, round(self.H * 0.6))), interpolation=cv2.INTER_AREA)
         return [(self.f, comp), (self.f * 0.6, small)]
 
     def _wave(self, src, wv, t, off, amp):
         h, w = src.shape[:2]
-        f = self.f
+        f = self.fl
+        _, tx, ty = getattr(self, 'canvas', (None, (1.0, 0.0, 0.0), None))[1]
         yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-        X, Y = (xx + off[0]) / f, (yy + off[1]) / f
+        X, Y = (xx + off[0] - tx * self.f) / f, (yy + off[1] - ty * self.f) / f
         sx, sy = wv['dir']
         n = math.hypot(sx, sy)
         sx, sy = sx / n, sy / n
