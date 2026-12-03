@@ -32,6 +32,8 @@ Claude ne pilote pas l'app Alight Motion : aucune intégration iOS n'existe dans
 
 Le débit est volontairement plus haut que celui de la référence : un réencodage au même débit ajouterait une seconde perte de compression, surtout sur l'intro. Il n'y a ni redimensionnement de la vidéo de référence, ni changement de fréquence d'images.
 
+Comparaison chiffrée avec la référence, plan par plan (cadrage et couleur) : `style/reconstruction-v5.md`, section « Contrôle qualité ».
+
 ## Comment les calques sont faits
 
 1. **Personnage / fond.**

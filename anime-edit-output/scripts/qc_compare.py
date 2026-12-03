@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 
 OUT = 1080
-SEGMENTS = [('A', 472, 549), ('B', 549, 629), ('C', 629, 707), ('D', 707, 779), ('outro', 779, 840)]
+SEGMENTS = [('A', 472, 549), ('B', 549, 629), ('C', 629, 707), ('D', 707, 779), ('outro', 779, 839)]
 
 
 def frames(path, f0, f1):

@@ -16,7 +16,7 @@ référence. L'image A est un autre dessin du même personnage.
      - plan A : décor de la référence, sans son personnage ;
      - plan C : ciel couchant et bulle de la référence, toile élargie autour de l'image 3
      (assets/refmatch/) ;
-   - halo rouge du plan D, extrait de la référence.
+   - lumières ajoutées par la référence (halo rouge du plan D, reflet blanc du plan B).
 
 Usage :
   python3 refmatch.py register --ref REF.mp4 --src ../assets/source --work DIR
@@ -535,7 +535,7 @@ def build_plates(tracks, work, layers_dir, models, outdir):
     hx = float(np.nonzero(top_rows.any(0))[0].mean())             # centre du chapeau
     ys3, xs3 = np.nonzero(mat[ref_box[1]:ref_box[1] + 40])
     rx = float(xs3.mean())
-    s = (ref_box[3] - ref_box[1]) / (alA.shape[0] - hat_top) * 1.05
+    s = (ref_box[3] - ref_box[1]) / (alA.shape[0] - hat_top) * 1.3   # 1.3 : vérifié à l'œil sur 496 et 535
     place = [s, m + rx - s * hx, m + ref_box[1] - s * hat_top]
     # palette : celle du personnage de la référence (Lab), sur nos pixels de personnage
     comp = read_rgb(os.path.join(layers_dir, 'plan_A', '00_apercu_recompose.png'))
@@ -560,39 +560,50 @@ def build_plates(tracks, work, layers_dir, models, outdir):
 # ----------------------------------------------------------------- 2d. halo rouge (plan D)
 
 
-def d_glow(tracks, work, layers_dir, colour, outdir):
-    """Le halo rouge près de l'œil de la référence : écart positif (référence − nos couleurs)
-    sur les images 717-741, ramené en coordonnées de l'image 4."""
-    d = os.path.join(layers_dir, 'plan_D')
-    comp = apply_poly(read_rgb(os.path.join(d, '00_apercu_recompose.png')), colour['D']['coef'])
+GLOWS = {
+    # plan : images où l'effet est net, type, seuil (écart en niveaux 8 bits), apparition
+    'D': dict(frames=range(718, 741, 2), kind='red', thresh=25, env=[[707, 1], [741, 1], [747, 0]]),
+    'B': dict(frames=range(604, 627, 2), kind='white', thresh=22, env=[[588, 0], [604, 1], [629, 1]]),
+}
+
+
+def extract_glow(name, tracks, work, layers_dir, colour, outdir):
+    """Lumière ajoutée par la référence sur le dessin (halo rouge du plan D, reflet blanc
+    du plan B) : écart positif référence − nos couleurs, médiane sur les images nettes,
+    ramené en coordonnées de l'image fournie. Seules les taches lumineuses principales sont gardées."""
+    cfg = GLOWS[name]
+    d = os.path.join(layers_dir, f'plan_{name}')
+    comp = apply_poly(read_rgb(os.path.join(d, '00_apercu_recompose.png')), colour[name]['coef'])
     h, w = comp.shape[:2]
     acc = []
-    for f in range(718, 741, 2):
-        cam = tracks['D']['frames'][f]
+    for f in cfg['frames']:
+        cam = tracks[name]['frames'][f]
         ref = read_rgb(frame_path(work, f)).astype(np.float32)
         ours = warp_to_frame(comp, cam).astype(np.float32)
         diff = cv2.GaussianBlur(ref - ours, (0, 0), 3)
-        K = K_of(cam)                       # sortie -> source ; ramener l'écart en coordonnées source
-        back = cv2.warpAffine(diff, np.linalg.inv(K)[:2], (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+        x0, y0, x1, y1 = WM
+        diff[y0:y1, x0:x1] = np.nan
+        back = cv2.warpAffine(diff, np.linalg.inv(K_of(cam))[:2], (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
                               borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
         acc.append(back)
-    med = np.nanmedian(np.stack(acc), 0)
-    med = np.nan_to_num(med)
-    red = np.clip(med[..., 0] - 0.5 * (med[..., 1] + med[..., 2]), 0, None)
-    # garder le halo principal (composante la plus intense)
-    m = (red > 25).astype(np.uint8)
-    n, lab, st, cen = cv2.connectedComponentsWithStats(m)
+    med = np.nan_to_num(np.nanmedian(np.stack(acc), 0))
+    if cfg['kind'] == 'red':
+        score = np.clip(med[..., 0] - 0.5 * (med[..., 1] + med[..., 2]), 0, None)
+    else:
+        score = np.clip(med.min(2), 0, None)
+    n, lab, st, cen = cv2.connectedComponentsWithStats((score > cfg['thresh']).astype(np.uint8))
     if n <= 1:
-        print('D : pas de halo rouge détecté', flush=True)
+        print(name, ': pas de lumière ajoutée détectée', flush=True)
         return None
-    k = 1 + int(np.argmax([red[lab == i].sum() for i in range(1, n)]))
-    reg = cv2.dilate((lab == k).astype(np.uint8), np.ones((25, 25), np.uint8)).astype(np.float32)
+    sums = np.array([score[lab == i].sum() for i in range(1, n)])
+    keep = [1 + i for i in np.argsort(-sums)[:3] if sums[i] > 0.15 * sums.max()]
+    reg = cv2.dilate(np.isin(lab, keep).astype(np.uint8), np.ones((25, 25), np.uint8)).astype(np.float32)
     reg = cv2.GaussianBlur(reg, (0, 0), 6)
     glow = np.clip(med, 0, 255) * reg[..., None]
-    cv2.imwrite(os.path.join(outdir, 'D_glow.png'), cv2.cvtColor(glow.astype(np.uint8), cv2.COLOR_RGB2BGR))
-    c = cen[k]
-    print('D : halo rouge en', c.round(1), 'surface', st[k, cv2.CC_STAT_AREA], flush=True)
-    return dict(center=[float(c[0]), float(c[1])], file='refmatch/D_glow.png', frames=[707, 743])
+    fn = f'{name}_glow.png'
+    cv2.imwrite(os.path.join(outdir, fn), cv2.cvtColor(glow.astype(np.uint8), cv2.COLOR_RGB2BGR))
+    print(name, ': lumière ajoutée en', [cen[k].round(1).tolist() for k in keep], flush=True)
+    return dict(file=f'refmatch/{fn}', centers=[cen[k].tolist() for k in keep], envelope=cfg['env'])
 
 
 # ----------------------------------------------------------------- main
@@ -619,8 +630,8 @@ def main():
     od = os.path.join(a.out, 'refmatch')
     os.makedirs(od, exist_ok=True)
     plates = build_plates(tracks, a.work, a.layers, a.models, od)
-    glow = d_glow(tracks, a.work, a.layers, colour, od)
-    json.dump(dict(colour=colour, plates=plates, glow_D=glow), open(os.path.join(a.out, 'ref-colour.json'), 'w'), indent=1)
+    glows = {k: extract_glow(k, tracks, a.work, a.layers, colour, od) for k in GLOWS}
+    json.dump(dict(colour=colour, plates=plates, glows=glows), open(os.path.join(a.out, 'ref-colour.json'), 'w'), indent=1)
 
 
 if __name__ == '__main__':

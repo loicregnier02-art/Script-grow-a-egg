@@ -283,11 +283,12 @@ def init_worker(layers_dir, assets=ASSETS):
             OFFSET['A'] = (m, m)
             f = pa['scale']
         SOURCES[k] = LayeredSource(ls, f)
-    g = rc.get('glow_D')
-    if g:
+    for k, g in (rc.get('glows') or {}).items():
+        if not g:
+            continue
         im = cv2.cvtColor(cv2.imread(os.path.join(assets, g['file'])), cv2.COLOR_BGR2RGB).astype(np.float32)
-        ls = SOURCES['D'].ls
-        GLOW['D'] = cv2.resize(im, (ls.W, ls.H), interpolation=cv2.INTER_CUBIC)
+        ls = SOURCES[k].ls
+        GLOW[k] = (cv2.resize(im, (ls.W, ls.H), interpolation=cv2.INTER_CUBIC), g['envelope'])
 
 
 # ----------------------------------------------------------------- rendu d'un plan
@@ -314,10 +315,11 @@ def render_shot(name, t0seg, f):
     if name in PLATE_SWITCH:
         plate = 'wide' if f < PLATE_SWITCH[name] else 'punch'
     overlay = None
-    if name in GLOW:                          # halo rouge (référence 707-746), additif
-        k = 1.0 if f < 741 else max(0.0, 1 - (f - 741) / 6)
+    if name in GLOW:                          # lumière ajoutée par la référence, additive
+        img, env = GLOW[name]
+        k = float(np.interp(f, [e[0] for e in env], [e[1] for e in env]))
         if k > 0:
-            overlay = lambda comp: comp + GLOW[name] * k
+            overlay = lambda comp: comp + img * k
     src.set_time(tau, plate, overlay)
     acc = np.zeros((OUT, OUT, 3), np.float32)
     for i in range(n):

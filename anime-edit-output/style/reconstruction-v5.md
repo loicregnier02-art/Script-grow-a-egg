@@ -54,3 +54,23 @@ Toutes les valeurs ci-dessous sont mesurées sur la vidéo de référence : 1080
 - **Plan C, le stand :** le stand (dinosaure translucide) de l'image 3 est gardé, alors qu'il est absent de la référence. Il fait partie du dessin fourni. L'enlever demanderait de redessiner le pantalon qu'il recouvre.
 - **Glitchs, shakes et flous des entrées de plan :** ils sont reproduits par des fonctions (positions pseudo-aléatoires amorties, étirement par colonnes), pas copiés image par image. Le flou empêche d'en mesurer la trajectoire exacte.
 - **ドド du plan D :** dans la référence, il a un contour lumineux blanc et turquoise, qui n'est pas reproduit.
+
+## Contrôle qualité (mesuré, `scripts/qc_compare.py`)
+
+Chaque image de l'acte 2 du rendu est comparée à la même image de la référence :
+- **décalage de cadrage** : corrélation de phase sur les contours, en px de sortie 1080, médiane sur les images nettes ;
+- **écart de couleur** : moyenne Lab de l'image entière ; ΔL est exprimé en % de luminance.
+
+| Plan | v4 : décalage | v5 : décalage | v4 : ΔL / Δa / Δb | v5 : ΔL / Δa / Δb |
+|---|---|---|---|---|
+| A | non mesurable (cadrage différent) | 0,8 px | −2,1 % / 0,6 / 6,3 | −0,8 % / −0,1 / 0,7 |
+| B | 45,5 px | 8,9 px | 14,3 % / 0,6 / 14,5 | 0,0 % / 0,6 / 0,2 |
+| C | 100,9 px | 1,7 px | 9,5 % / −16,9 / −11,9 | −0,1 % / −0,3 / 0,1 |
+| D | 78,0 px | 4,9 px | 5,3 % / 0,8 / 12,3 | 0,3 % / −1,1 / −1,5 |
+| Outro | 7,4 px | 7,4 px | identique | identique |
+
+- **Plans B et D :** le décalage résiduel (5 à 10 px) vient de l'animation des parties du visage (tête, cheveux, iris), absente de la référence. Le décalage tourne lentement autour de zéro, sans dérive de la caméra.
+- **Plan A :** le décor est celui de la référence, donc ses contours s'alignent à moins d'un pixel. Le personnage est un autre dessin et n'entre pas dans cette mesure.
+- **Fichier vérifié avec ffprobe :**
+  - vidéo HEVC Main (hvc1), 1080 × 1080, 60 i/s, 840 images, 14,0 s, BT.709 plage TV ;
+  - audio AAC HE-v2 copié de la référence.
