@@ -51,3 +51,39 @@ def lama_inpaint(rgb, mask, model):
     out = (out * 255).astype(np.uint8)
     k = cv2.GaussianBlur((mask > 0).astype(np.float32), (0, 0), 1.5)[..., None]
     return (out * k + rgb * (1 - k)).astype(np.uint8)
+
+
+def smooth_fill(rgb, hole):
+    """Remplissage lisse (pyramide push-pull) : prolonge les couleurs du fond connu
+    sans inventer de formes ; sert loin des bords, là où LaMa hallucine."""
+    w = (hole == 0).astype(np.float32)
+    img = rgb.astype(np.float32) * w[..., None]
+    nums, dens = [img], [w]
+    while min(nums[-1].shape[:2]) > 8:
+        nums.append(cv2.pyrDown(nums[-1]))
+        dens.append(cv2.pyrDown(dens[-1]))
+    col = nums[-1] / np.maximum(dens[-1][..., None], 1e-4)
+    if (dens[-1] < 1e-4).any():
+        col[dens[-1] < 1e-4] = (img.sum((0, 1)) / max(w.sum(), 1))
+    for n, d in zip(reversed(nums[:-1]), reversed(dens[:-1])):
+        up = cv2.pyrUp(col, dstsize=(n.shape[1], n.shape[0]))
+        dd = np.clip(d, 0, 1)[..., None]
+        col = n + up * (1 - dd)
+        col = np.where(dd > 1e-3, col / np.maximum(dd + (1 - dd), 1e-4), up)
+    return np.clip(col, 0, 255)
+
+
+def reconstruct_background(rgb, hole, model, near):
+    """Fond derrière le personnage : LaMa près du fond visible (texture, lignes),
+    remplissage lisse au-delà de `near` px (pas de formes inventées)."""
+    lama = lama_inpaint(rgb, hole, model).astype(np.float32)
+    smooth = smooth_fill(rgb, hole)
+    rng = np.random.default_rng(1)
+    grain = cv2.GaussianBlur(rng.normal(0, 3.0, rgb.shape[:2]).astype(np.float32), (0, 0), 0.8)[..., None]
+    smooth = smooth + grain
+    d = cv2.distanceTransform((hole > 0).astype(np.uint8), cv2.DIST_L2, 5)
+    k = np.clip((d - near) / near, 0, 1)[..., None]
+    k = k * k * (3 - 2 * k)
+    out = lama * (1 - k) + smooth * k
+    out = np.where((hole > 0)[..., None], out, rgb.astype(np.float32))
+    return np.clip(out, 0, 255).astype(np.uint8)

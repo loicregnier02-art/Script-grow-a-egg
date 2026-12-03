@@ -7,8 +7,9 @@ référence (shakes, zoom punch, glitch, zoom-through, extinction TV), et réuti
 la piste audio de la référence.
 
 Usage:
-  python3 render_edit.py --ref REF.mp4 --src DIR --out OUT.mp4
-  python3 render_edit.py --ref REF.mp4 --src DIR --frames 472,500,549 --png-dir DIR   (tests)
+  python3 layers.py --ref REF.mp4 --src ../assets/source --models MODELS --out ../assets/layers   (calques)
+  python3 render_edit.py --ref REF.mp4 --out OUT.mp4
+  python3 render_edit.py --ref REF.mp4 --frames 472,500,549 --png-dir DIR   (tests)
 """
 import argparse
 import math
@@ -269,10 +270,10 @@ LEAK_CFG = {'A': ((1.0, 0.80, 0.92), (0.55, -0.15), 0.55, 0.55),
             'C': ((1.0, 0.93, 0.85), (0.78, 0.30), 0.50, 0.30)}
 
 
-def init_worker(src_dir, stats=None):
+def init_worker(layers_dir):
     global SOURCES, VIG
     cv2.setNumThreads(1)
-    sets, _ = layers.build_all(src_dir, stats)
+    sets = layers.load_all(layers_dir)       # calques PNG exportés par layers.py
     for k, ls in sets.items():
         SOURCES[k] = LayeredSource(ls)
     yy, xx = np.mgrid[0:OUT, 0:OUT].astype(np.float32)
@@ -443,7 +444,8 @@ def render_frame(f):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ref', required=True)
-    ap.add_argument('--src', required=True)
+    ap.add_argument('--layers', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'layers'),
+                    help='dossier des calques (produit par layers.py)')
     ap.add_argument('--out')
     ap.add_argument('--frames', help='liste d\'images à exporter en PNG (test)')
     ap.add_argument('--png-dir')
@@ -451,7 +453,7 @@ def main():
     a = ap.parse_args()
 
     if a.frames:
-        init_worker(a.src, ref_color_stats(a.ref))
+        init_worker(a.layers)
         os.makedirs(a.png_dir, exist_ok=True)
         for f in [int(v) for v in a.frames.split(',')]:
             _, buf = render_frame(f)
@@ -464,7 +466,10 @@ def main():
         'ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OUT}x{OUT}',
         '-r', str(FPS), '-i', '-', '-i', a.ref, '-map', '0:v', '-map', '1:a',
         '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
-        '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-profile:v', 'high',
+        # HEVC comme la source (Main, 4:2:0, BT.709), en qualité nettement supérieure à son débit
+        # (1,44 Mb/s) pour ne pas ajouter de perte de compression au réencodage.
+        '-c:v', 'libx265', '-preset', 'slow', '-crf', '16', '-profile:v', 'main', '-tag:v', 'hvc1',
+        '-x265-params', 'log-level=error:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited',
         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
         '-c:a', 'copy', '-movflags', '+faststart', '-t', f'{NFR / FPS:.3f}', a.out], stdin=subprocess.PIPE)
 
@@ -485,8 +490,7 @@ def main():
         sys.exit(f'intro incomplète: {n} images')
 
     # 2) acte 2 + outro, rendus en parallèle
-    stats = ref_color_stats(a.ref)
-    with mp.get_context('spawn').Pool(a.jobs, initializer=init_worker, initargs=(a.src, stats)) as pool:
+    with mp.get_context('spawn').Pool(a.jobs, initializer=init_worker, initargs=(a.layers,)) as pool:
         for f, buf in pool.imap(render_frame, range(INTRO_END, NFR), chunksize=2):
             enc.stdin.write(buf)
             if f % 30 == 0:

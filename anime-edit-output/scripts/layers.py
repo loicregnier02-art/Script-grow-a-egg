@@ -1,33 +1,32 @@
-"""Découpage des personnages en calques PNG transparents et animation par calques.
+"""Reconstruction en calques : segmentation réelle, fond reconstruit, rig.
 
 Pour chaque image :
-  1. un masque par partie du corps (polygone tracé à la main sur l'image),
-     affiné par GrabCut (OpenCV) dans une bande étroite autour du contour ;
-  2. un calque RGBA par partie (fond transparent, bord anti-crénelé) ;
-  3. un fond où seules les bandes que le mouvement peut révéler sont
-     reconstruites par inpainting (cv2.inpaint) ;
-  4. une hiérarchie (parent), un pivot (articulation) et des keyframes.
+  1. matte personnage / fond : ISNet-anime (réseau de segmentation d'illustrations) ;
+  2. parties du corps : ligne de partage des eaux (watershed) guidée par des graines
+     placées à la main dans chaque partie ; les frontières se calent sur les traits
+     d'encre, donc cheveux / peau / vêtements ne se mélangent pas ;
+  3. fond : tout le personnage est retiré puis reconstruit par LaMa (inpainting) ;
+  4. bords : alpha doux du matte + décontamination des couleurs (le fond d'origine
+     est retiré des pixels de bord) ;
+  5. recouvrement : chaque calque est prolongé de quelques pixels sous les calques
+     placés devant lui, pour qu'aucun trou n'apparaisse quand une partie bouge ;
+  6. hiérarchie (parent), pivot (articulation) et animation par calque.
 
-Le rendu recompose les calques à chaque image (rotation / translation /
-échelle autour du pivot, héritées du parent, + ondulation pour cheveux / tissu).
 Coordonnées : pixels de l'image source d'origine.
 """
+import argparse
 import json
 import math
 import os
+import sys
 
 import cv2
 import numpy as np
 
-import rig
-from rig import dart, ease_io, sin
-
-# ----------------------------------------------------------------- définitions des calques
-# order : ordre d'empilement (1 = fond). parent : calque dont il hérite le mouvement.
-# anim(τ) -> dict(rot=deg, dx=px, dy=px, sx=1, sy=1)   (τ = secondes depuis le début du plan)
-# wave  : ondulation secondaire (cheveux, cape, queue)
-# clip  : nom d'un masque qui limite le calque (iris dans l'œil)
-# refine: affiner le contour avec GrabCut
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import partseg  # noqa: E402
+import rig  # noqa: E402
+from rig import dart, ease_io, sin  # noqa: E402
 
 
 def _pulse(t, hits, amp, dec=0.18):
@@ -38,102 +37,199 @@ def _pulse(t, hits, amp, dec=0.18):
     return v
 
 
+def still(t):
+    return {}
+
+
+# ----------------------------------------------------------------- définition des calques
+# seeds : graines du watershed (points (x, y) ou traits [(x, y), ...]) -> partie segmentée
+# circle + clip : détail du visage (iris) limité à la forme de l'œil
+# sfx : onomatopée isolée par sa couleur
+# order : ordre d'empilement (1 = fond). parent : calque dont il hérite le mouvement.
+# anim(τ) -> dict(rot=deg, dx=px, dy=px, sx=1, sy=1)   (τ = secondes depuis le début du plan)
+# wave : ondulation secondaire (cheveux, cape, queue)
+# ext  : largeur (px source) du prolongement de chaque calque sous ceux de devant
+
 PARTS = {
-    'A': dict(file='img1_hat_crouch.jpg', scale=1.4, parts=[
-        dict(name='cape', order=2, parent='torse', role='cape (arrière)', refine=True,
-             poly=[(0, 545), (120, 520), (235, 560), (270, 690), (292, 1000), (262, 1270), (0, 1262)],
+    'A': dict(file='img1_hat_crouch.jpg', scale=1.4, ext=30, clean=9, near=600,
+              bg_seeds=[(900, 100), (1100, 300), (1150, 480), (60, 120), (30, 350), (150, 1600), (400, 1650),
+                        (950, 1520), (1100, 1380), (300, 1800), (1050, 1800), (600, 1620), (950, 1700),
+                        (1150, 1300), (30, 1350), (250, 1530), (560, 1500), (900, 1300), (1000, 1290),
+                        (480, 1800), (40, 1800), (200, 1700), (500, 1550), (40, 230), (100, 160), (20, 180),
+                        # bandes de sol entre les traits de rochers (le matte ISNet y déborde)
+                        [(880, 1330), (1190, 1290)], [(880, 1450), (1190, 1420)], [(880, 1550), (1100, 1520)],
+                        [(870, 1650), (1050, 1640)], [(880, 1780), (1050, 1760)], [(100, 1480), (330, 1470)],
+                        [(480, 1480), (640, 1470)], [(30, 1560), (630, 1560)], [(30, 1650), (635, 1650)],
+                        [(30, 1760), (630, 1760)], [(30, 1840), (610, 1840)], [(20, 1330), (90, 1400)]],
+              parts=[
+        dict(thin=True, name='cape', order=2, parent='torse', role='cape (tissu, arrière)',
+             seeds=[(150, 800), (60, 1000), (200, 1000), (120, 1150), (30, 1250), [(80, 650), (220, 640)]],
              pivot=(255, 580), anim=lambda t: dict(rot=1.6 * sin(t, 0.9, 0.5)),
              wave=dict(root=(255, 600), length=650, dir=(-0.25, 1), amp=6, lam=360, freq=1.6, ph=1.0)),
-        dict(name='torse', order=3, parent=None, role='torse + jambes (respiration)', refine=True,
-             poly=[(230, 470), (420, 420), (800, 420), (960, 430), (1030, 600), (1060, 900), (1200, 1000),
-                   (1200, 1480), (980, 1300), (880, 1560), (860, 1851), (640, 1851), (650, 1500),
-                   (560, 1390), (520, 1520), (300, 1520), (150, 1420), (170, 1230), (260, 1000), (240, 700)],
-             pivot=(620, 1150),
-             anim=lambda t: dict(sx=1 + 0.004 * sin(t, 0.9), sy=1 + 0.010 * sin(t, 0.9))),
-        dict(name='bras_gauche', order=4, parent='torse', role='avant-bras + main (bâton)', refine=False,
-             poly=[(318, 1240), (512, 1250), (532, 1510), (370, 1512)],
-             pivot=(385, 1250), anim=lambda t: dict(rot=-3.2 * sin(t, 0.8, 0.4))),
-        dict(name='bras_droit', order=5, parent='torse', role='bras droit (main sur le genou)', refine=False,
-             poly=[(868, 440), (965, 425), (1012, 560), (1034, 720), (1026, 905), (845, 912), (838, 735), (878, 600)],
-             pivot=(925, 465), anim=lambda t: dict(rot=2.4 * sin(t, 0.9, 1.2))),
-        dict(name='cheveux', order=6, parent='tete', role='cheveux au vent', refine=True,
-             poly=[(15, 288), (200, 270), (330, 290), (475, 322), (478, 470), (362, 568), (240, 528),
-                   (120, 478), (30, 568), (0, 470)],
-             pivot=(458, 400), anim=lambda t: dict(rot=2.6 * sin(t, 1.2)),
+        dict(name='jambe_gauche', order=3, parent=None, role='jambe gauche (repliée, arrière) + pantalon',
+             seeds=[(200, 1300), (250, 1400), (180, 1420), (330, 1200), (340, 1300),
+                    [(320, 1060), (330, 1150), (340, 1250), (360, 1320)]],
+             pivot=(300, 1250), anim=still),
+        dict(name='jambe_droite', order=3, parent=None, role='jambe droite (tendue, à droite)',
+             seeds=[(950, 1000), (1050, 1080), (1150, 1100), (900, 1150), (1000, 1200), (1150, 1200)],
+             pivot=(900, 1050), anim=still),
+        dict(name='jambe_avant', order=4, parent=None, role='jambe avant (genou levé) + botte',
+             seeds=[[(760, 950), (760, 1400), (760, 1600)], (720, 1700), (780, 1780), (820, 1250), (720, 1100)],
+             pivot=(760, 1500), anim=still),
+        dict(name='torse', order=5, parent=None, role='torse (gilet violet, respiration)',
+             seeds=[(550, 600), (650, 700), (480, 760), (600, 800), (430, 650), (700, 620), (520, 540),
+                    (640, 560), (560, 880), (760, 820), (800, 560), (430, 850)],
+             pivot=(620, 1150), anim=lambda t: dict(sx=1 + 0.004 * sin(t, 0.9), sy=1 + 0.010 * sin(t, 0.9))),
+        dict(name='ceinture', order=6, parent='torse', role='boucle de ceinture (verte)',
+             seeds=[(630, 1040), (640, 1090)],
+             pivot=(630, 1000), anim=still),
+        dict(name='bras_gauche', order=7, parent='torse', role='bras gauche (épaule + bras rayé)',
+             seeds=[[(240, 540), (270, 600), (290, 680), (300, 760), (290, 820)], [(270, 850), (290, 940), (320, 1020)],
+                    (330, 800)],
+             pivot=(270, 560), anim=lambda t: dict(rot=-1.2 * sin(t, 0.8, 0.4))),
+        dict(name='avant_bras_gauche', order=8, parent='torse', role='avant-bras gauche',
+             seeds=[[(530, 920), (540, 1100), (470, 1250), (420, 1320)], (440, 980)],
+             pivot=(520, 920), anim=lambda t: dict(rot=-1.8 * sin(t, 0.8, 0.4))),
+        dict(name='main_gauche', order=9, parent='avant_bras_gauche', role='main gauche',
+             seeds=[(400, 1400), (380, 1440), (440, 1420)],
+             pivot=(430, 1345), anim=lambda t: dict(rot=-3.0 * sin(t, 1.0, 1.0))),
+        dict(name='bras_droit', order=7, parent='torse', role='bras droit (épaule + bras rayé)',
+             seeds=[[(880, 420), (900, 500), (930, 600), (900, 700)]],
+             pivot=(925, 465), anim=lambda t: dict(rot=2.0 * sin(t, 0.9, 1.2))),
+        dict(name='main_droite', order=8, parent='bras_droit', role='main droite (sur le genou)',
+             seeds=[(880, 820), (950, 860), (980, 800), (850, 880)],
+             pivot=(900, 770), anim=lambda t: dict(rot=2.5 * sin(t, 1.1, 0.3))),
+        dict(thin=True, name='cheveux', order=10, parent='visage', role='cheveux au vent',
+             seeds=[(130, 330), (220, 360), (300, 320), (150, 450), (260, 470), (360, 470), (90, 520), (330, 540),
+                    (720, 500), (700, 560), [(60, 300), (300, 340)]],
+             pivot=(458, 400), anim=lambda t: dict(rot=2.2 * sin(t, 1.2)),
              wave=dict(root=(458, 400), length=420, dir=(-1, 0.12), amp=8, lam=230, freq=2.4, ph=0.0)),
-        dict(name='tete', order=7, parent='torse', role='tête + chapeau', refine=True,
-             circle=(592, 252, 246), poly=[(470, 380), (720, 380), (705, 478), (600, 500), (500, 478)],
+        dict(name='visage', order=11, parent='torse', role='tête (visage sous le chapeau)',
+             seeds=[(580, 430), (640, 430), (530, 420)],
              pivot=(600, 495), anim=lambda t: dict(rot=1.8 * sin(t, 0.75, 0.3) - 1.4 * ease_io(t / 0.4))),
+        dict(name='chapeau', order=12, parent='visage', role='chapeau + lunettes',
+             seeds=[(600, 110), (600, 200), (420, 260), (780, 240), (470, 390), (720, 380), (450, 310),
+                    (720, 300), (600, 40), (380, 200), (800, 170)],
+             pivot=(600, 495), anim=still),
     ]),
-    'B': dict(file='img2_face.jpg', scale=1.3, parts=[
-        dict(name='corps', order=2, parent=None, role='cou + manteau (respiration)', refine=False,
-             poly=[(0, 1080), (330, 1000), (520, 1140), (700, 1200), (900, 1150), (1080, 1100),
-                   (1080, 1617), (0, 1617)],
-             pivot=(700, 1617), anim=lambda t: dict(sy=1 + 0.010 * sin(t, 0.8))),
-        dict(name='tete', order=3, parent='corps', role='visage + chapeau', refine=False,
-             poly=[(0, 0), (1080, 0), (1080, 440), (1000, 640), (1010, 900), (930, 1110), (760, 1200),
-                   (560, 1150), (420, 1060), (330, 900), (0, 650)],
-             pivot=(700, 1300), anim=lambda t: dict(rot=1.2 * sin(t, 0.45, 0.5))),
-        dict(name='iris_gauche', order=4, parent='tete', role='iris gauche', refine=False,
-             circle=(503, 633, 36), clip='oeil_gauche',
+    'B': dict(file='img2_face.jpg', scale=1.3, ext=30, near=30, absorb=True,
+              bg_seeds=[(40, 50), (50, 250), (40, 450), (150, 120), (100, 330)],
+              parts=[
+        dict(name='vetements', order=2, parent=None, role='manteau + col en cuir (respiration)',
+             seeds=[(450, 1250), (400, 1450), (600, 1550), (950, 1550), (1000, 1467), (250, 1350), (257, 1164), (214, 1450),
+                    (57, 1279), (86, 1540), (240, 1190),
+                    (330, 1150), (500, 1580)],
+             pivot=(700, 1617), anim=lambda t: dict(sy=1 + 0.008 * sin(t, 0.8))),
+        dict(name='cou', order=3, parent='vetements', role='cou',
+             seeds=[(720, 1300), (820, 1380), (900, 1440), (640, 1260)],
+             pivot=(750, 1450), anim=still),
+        dict(name='visage', order=4, parent='cou', role='visage (peau, bouche)',
+             seeds=[(650, 760), (700, 900), (560, 1000), (650, 1000), (800, 1000), (650, 1120), (800, 1130),
+                    (900, 950), (400, 950), (600, 640), (850, 760), (505, 640), (880, 625), (700, 650),
+                    [(400, 600), (550, 585), (700, 590), (850, 585), (950, 600)],
+                    [(310, 690), (320, 800), (340, 950), (380, 1050)], [(950, 700), (950, 850)]],
+             pivot=(700, 1350), anim=lambda t: dict(rot=1.0 * sin(t, 0.45, 0.5))),
+        dict(name='iris_gauche', order=5, parent='visage', role='iris gauche',
+             circle=(503, 633, 38), clip='oeil_gauche',
              pivot=(503, 633), anim=lambda t: dict(dx=-8 * dart(t, .32, .45, (.95, 1.15, .45)), dy=1.5 * dart(t, .32, .45))),
-        dict(name='iris_droit', order=5, parent='tete', role='iris droit', refine=False,
-             circle=(878, 617, 34), clip='oeil_droit',
-             pivot=(878, 617), anim=lambda t: dict(dx=-8 * dart(t, .32, .45, (.95, 1.15, .45)), dy=1.5 * dart(t, .32, .45))),
-        dict(name='pupille_monocle', order=6, parent='tete', role='pupille du monocle', refine=False,
+        dict(name='iris_droit', order=6, parent='visage', role='iris droit',
+             circle=(872, 612, 37), clip='oeil_droit',
+             pivot=(872, 612), anim=lambda t: dict(dx=-8 * dart(t, .32, .45, (.95, 1.15, .45)), dy=1.5 * dart(t, .32, .45))),
+        dict(name='monocle', order=7, parent='visage', role='monocle (métal)',
+             seeds=[(480, 730), (420, 760), (540, 800), (470, 850)],
+             pivot=(480, 790), anim=still),
+        dict(name='pupille_monocle', order=8, parent='monocle', role='pupille du monocle',
              circle=(430, 796, 26), clip='monocle',
              pivot=(430, 796), anim=lambda t: dict(dx=-6 * dart(t, .34, .48, (.95, 1.15, .45)), dy=1.2 * dart(t, .34, .48))),
-        dict(name='cheveux_gauche', order=7, parent='tete', role='mèches gauches', refine=True,
-             poly=[(0, 640), (300, 615), (360, 760), (365, 1000), (335, 1560), (0, 1610)],
-             pivot=(300, 650), anim=lambda t: dict(rot=1.4 * sin(t, 0.8)),
+        dict(name='chapeau', order=9, parent='visage', role='chapeau + lunettes',
+             seeds=[(250, 250), (400, 220), (800, 250), (950, 300), (100, 520), (300, 480), (700, 520), (950, 480),
+                    (600, 80), (550, 300), (200, 560), (400, 50), (800, 40)],
+             pivot=(700, 1350), anim=still),
+        dict(thin=True, name='cheveux_gauche', order=10, parent='visage', role='mèches gauches',
+             seeds=[(80, 750), (150, 900), (100, 1100), (300, 1550), (190, 1380), (143, 993),
+                    [(30, 720), (60, 900), (50, 1100)], [(130, 700), (150, 850), (140, 1050), (120, 1200)],
+                    [(29, 979), (86, 1164), (171, 1321), (286, 1493)], (200, 1040), (170, 1000)],
+             pivot=(300, 650), anim=lambda t: dict(rot=1.2 * sin(t, 0.8)),
              wave=dict(root=(300, 650), length=750, dir=(-0.2, 1), amp=7, lam=300, freq=1.8, ph=0.0)),
-        dict(name='cheveux_droite', order=8, parent='tete', role='mèches droites', refine=True,
-             poly=[(905, 440), (1080, 440), (1080, 1400), (950, 1350), (985, 900)],
-             pivot=(950, 450), anim=lambda t: dict(rot=-1.2 * sin(t, 0.9, 1)),
+        dict(thin=True, name='cheveux_droite', order=11, parent='visage', role='mèches droites',
+             seeds=[(1030, 500), (1050, 700), (1000, 900), (1060, 1100)],
+             pivot=(950, 450), anim=lambda t: dict(rot=-1.0 * sin(t, 0.9, 1)),
              wave=dict(root=(950, 450), length=720, dir=(0.15, 1), amp=6, lam=280, freq=2.0, ph=2.0)),
     ], clips={'oeil_gauche': dict(ellipse=(503, 635, 66, 27, -6)),
               'oeil_droit': dict(ellipse=(880, 620, 62, 25, -6)),
               'monocle': dict(ellipse=(445, 790, 70, 70, 0))}),
-    'C': dict(file='img3_kneel.jpg', scale=2.0, parts=[
-        dict(name='stand', order=2, parent=None, role='stand (dinosaure)', refine=True,
-             poly=[(88, 560), (230, 555), (300, 600), (475, 632), (478, 676), (300, 672), (235, 700),
-                   (150, 705), (85, 670)],
+    'C': dict(file='img3_kneel.jpg', scale=2.0, ext=20, near=18, absorb=True,
+              bg_seeds=[(100, 100), (600, 300), (600, 600), (60, 450), (650, 880), (40, 900), (30, 750),
+                        (600, 915), (200, 570), (60, 600), (150, 705), (110, 700), (70, 680), (230, 565)],
+              free=[[(55, 550), (235, 550), (245, 630), (260, 640), (260, 672), (245, 725), (55, 715)]],
+              parts=[
+        dict(thin=True, name='stand', order=7, parent=None, role='stand (dinosaure)',
+             seeds=[(120, 580), [(110, 600), (160, 620), (220, 650)], (90, 640), (200, 690),
+                    [(255, 648), (350, 652), (455, 662)]],
              pivot=(170, 630), anim=lambda t: dict(dx=0.6 * sin(t, 1.5, 1), dy=3.5 * sin(t, 1.5)),
              wave=dict(root=(170, 630), length=300, dir=(1, 0), amp=3, lam=120, freq=2.0, ph=0.4)),
-        dict(name='corps', order=3, parent=None, role='torse + jambes (respiration)', refine=True,
-             poly=[(235, 330), (330, 300), (420, 330), (470, 420), (470, 520), (560, 600), (590, 760),
-                   (600, 900), (95, 905), (110, 820), (200, 760), (280, 620), (230, 470)],
+        dict(thin=True, name='jambe_arriere', order=3, parent=None, role='jambe arrière + botte + éperon',
+             seeds=[(180, 850), (250, 800), (320, 830), (140, 880), (230, 780), (250, 820), (310, 745)],
+             pivot=(250, 850), anim=still),
+        dict(name='jambe_avant', order=4, parent=None, role='jambe avant (pantalon + botte)',
+             seeds=[(380, 700), (450, 760), (540, 830), (470, 870), (520, 880), (450, 800), (350, 620), (420, 630),
+                    (320, 680), (400, 700)],
+             pivot=(450, 800), anim=still),
+        dict(name='ceinture', order=5, parent=None, role='taille / ceinture',
+             seeds=[[(295, 520), (293, 600), (296, 640)]],
+             pivot=(320, 610), anim=still),
+        dict(name='torse', order=6, parent=None, role='torse + bras (chemise, respiration)',
+             seeds=[[(260, 320), (300, 305), (350, 310)], [(250, 380), (320, 370), (370, 360)],
+                    [(245, 440), (330, 440), (400, 450)], [(270, 500), (340, 500), (420, 500)],
+                    [(320, 560), (380, 560), (430, 550)], [(400, 400), (430, 470), (450, 520)], (430, 525)],
              pivot=(340, 610), anim=lambda t: dict(sx=1 + 0.004 * sin(t, 0.9), sy=1 + 0.011 * sin(t, 0.9))),
-        dict(name='avant_bras', order=4, parent='corps', role='avant-bras + gant', refine=True,
-             poly=[(440, 515), (534, 535), (574, 616), (566, 734), (496, 734), (466, 644), (426, 560)],
-             pivot=(455, 545), anim=lambda t: dict(rot=3.6 * sin(t, 0.8, 0.6))),
-        dict(name='cheveux', order=5, parent='tete', role='cheveux arrière', refine=True,
-             poly=[(245, 196), (330, 186), (404, 226), (394, 304), (302, 324), (252, 294)],
+        dict(name='avant_bras', order=8, parent='torse', role='avant-bras (manchette cuir)',
+             seeds=[(455, 555), (470, 575)],
+             pivot=(455, 545), anim=lambda t: dict(rot=3.0 * sin(t, 0.8, 0.6))),
+        dict(name='main', order=9, parent='avant_bras', role='main gantée',
+             seeds=[(505, 625), (530, 680), (545, 650), (490, 600)],
+             pivot=(495, 612), anim=lambda t: dict(rot=3.5 * sin(t, 1.0, 1.4))),
+        dict(thin=True, name='cheveux', order=10, parent='visage', role='cheveux arrière',
+             seeds=[[(295, 268), (340, 252), (380, 240), (420, 228)], (350, 275), (400, 262)],
              pivot=(394, 262), anim=lambda t: dict(rot=2.0 * sin(t, 1.3)),
              wave=dict(root=(394, 262), length=150, dir=(-1, 0.35), amp=3.5, lam=90, freq=2.4, ph=0.0)),
-        dict(name='tete', order=6, parent='corps', role='tête + casquette', refine=True,
-             poly=[(330, 205), (385, 152), (480, 148), (532, 196), (528, 262), (470, 300), (440, 345),
-                   (398, 348), (372, 300), (350, 260)],
+        dict(name='visage', order=11, parent='torse', role='visage (peau ; cou caché par le menton)',
+             seeds=[(422, 282), (445, 300), (458, 288), (420, 305)],
              pivot=(392, 338), anim=lambda t: dict(rot=-3.0 * ease_io((t - 0.35) / 0.8) + 0.6 * sin(t, 1.1))),
+        dict(name='casquette', order=12, parent='visage', role='casquette',
+             seeds=[(400, 185), (450, 180), (490, 200), (430, 212)],
+             pivot=(392, 338), anim=still),
     ]),
-    'D': dict(file='img4_closeup.jpg', scale=3.6, parts=[
-        dict(name='iris_droit', order=2, parent=None, role='iris (œil avec étincelle)', refine=False,
+    'D': dict(file='img4_closeup.jpg', scale=3.6, ext=20, near=14, absorb=True,
+              bg_seeds=[(30, 150), (40, 250), (72, 184), (20, 120), (60, 330)],
+              parts=[
+        dict(name='vetements', order=2, parent=None, role='col (vêtement)',
+             seeds=[(620, 200), (700, 170), (560, 380), (190, 390), (184, 240), (650, 300), (520, 400)],
+             pivot=(600, 414), anim=still),
+        dict(name='visage', order=3, parent=None, role='visage (peau + tatouage)',
+             seeds=[(420, 230), (500, 280), (330, 320), (450, 370), (300, 200), (430, 190), (380, 150),
+                    (192, 135), (250, 160), (550, 200), (400, 100), (200, 105), (250, 255), (230, 280)],
+             pivot=(350, 414), anim=lambda t: dict(rot=0.7 * sin(t, 0.5, 0.2))),
+        dict(name='iris_droit', order=4, parent='visage', role='iris (œil avec étincelle)',
              circle=(383, 121, 22), clip='oeil_droit',
              pivot=(383, 121), anim=lambda t: dict(dx=-3.0 * dart(t, .45, .55), dy=0.6 * dart(t, .45, .55))),
-        dict(name='iris_gauche', order=3, parent=None, role='iris (œil gauche)', refine=False,
+        dict(name='iris_gauche', order=5, parent='visage', role='iris (œil gauche)',
              circle=(192, 132, 12), clip='oeil_gauche',
              pivot=(192, 132), anim=lambda t: dict(dx=-2.4 * dart(t, .45, .55), dy=0.5 * dart(t, .45, .55))),
-        dict(name='meches', order=4, parent=None, role='mèches devant le visage', refine=True,
-             poly=[(92, 90), (245, 96), (336, 196), (350, 252), (302, 306), (198, 284), (126, 244), (86, 160)],
-             exclude=[(194, 133, 34, 20, -8)],
-             pivot=(95, 118), anim=lambda t: dict(rot=1.6 * sin(t, 1.0)),
-             wave=dict(root=(95, 118), length=260, dir=(1, 0.6), amp=3.2, lam=120, freq=2.0, ph=0.0)),
-        dict(name='onomatopee_droite', order=5, parent=None, role='onomatopée ドド (droite)', sfx=True,
+        dict(thin=True, name='cheveux', order=6, parent='visage', role='mèches devant le visage',
+             seeds=[(110, 200), (150, 180), [(100, 120), (110, 200), (130, 280)], [(150, 190), (220, 205), (300, 225)],
+                    (160, 110), (150, 150), (340, 45), (420, 40)],
+             pivot=(95, 118), anim=lambda t: dict(rot=1.1 * sin(t, 1.0)),
+             wave=dict(root=(95, 118), length=260, dir=(1, 0.6), amp=2.4, lam=120, freq=2.0, ph=0.0)),
+        dict(name='chapeau', order=7, parent='visage', role='chapeau + sangle',
+             seeds=[(80, 40), (200, 20), (600, 30), (700, 40), (680, 85), (140, 60), [(10, 60), (120, 40), (250, 15)]],
+             pivot=(350, 414), anim=still),
+        dict(name='onomatopee_droite', order=8, parent=None, role='onomatopée ドド (droite)', sfx=True,
              box=(590, 195, 736, 395),
              pivot=(668, 300), anim=lambda t: dict(sx=1 + _pulse(t, [0.0, 0.667], 0.12),
                                                   sy=1 + _pulse(t, [0.0, 0.667], 0.12))),
-        dict(name='onomatopee_gauche', order=6, parent=None, role='onomatopée ドド (gauche)', sfx=True,
-             box=(0, 225, 95, 395),
+        dict(name='onomatopee_gauche', order=9, parent=None, role='onomatopée ドド (gauche)', sfx=True,
+             box=(0, 215, 120, 400),
              pivot=(45, 310), anim=lambda t: dict(sx=1 + _pulse(t, [0.05, 0.7], 0.10),
                                                  sy=1 + _pulse(t, [0.05, 0.7], 0.10))),
     ], clips={'oeil_droit': dict(ellipse=(386, 123, 46, 16, -12)),
@@ -141,40 +237,18 @@ PARTS = {
 }
 
 
-# ----------------------------------------------------------------- masques
+# ----------------------------------------------------------------- outils de masque
 
 
-def _shape_mask(shape, part):
+def _shape_mask(shape, spec):
     m = np.zeros(shape, np.uint8)
-    if 'poly' in part:
-        cv2.fillPoly(m, [np.array(part['poly'], np.int32)], 255, cv2.LINE_AA)
-    if 'circle' in part:
-        x, y, r = part['circle']
+    if 'circle' in spec:
+        x, y, r = spec['circle']
         cv2.circle(m, (x, y), r, 255, -1, cv2.LINE_AA)
-    if 'ellipse' in part:
-        x, y, a, b, ang = part['ellipse']
+    if 'ellipse' in spec:
+        x, y, a, b, ang = spec['ellipse']
         cv2.ellipse(m, (x, y), (a, b), ang, 0, 360, 255, -1, cv2.LINE_AA)
-    return (m > 127).astype(np.uint8) * 255
-
-
-def _grabcut(bgr, m, band):
-    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * band + 1, 2 * band + 1))
-    inner, outer = cv2.erode(m, k), cv2.dilate(m, k)
-    x, y, w, h = cv2.boundingRect(outer)
-    sub = bgr[y:y + h, x:x + w]
-    g = np.full((h, w), cv2.GC_BGD, np.uint8)
-    g[outer[y:y + h, x:x + w] > 0] = cv2.GC_PR_BGD
-    g[m[y:y + h, x:x + w] > 0] = cv2.GC_PR_FGD
-    g[inner[y:y + h, x:x + w] > 0] = cv2.GC_FGD
-    bg, fg = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
-    try:
-        cv2.grabCut(sub, g, None, bg, fg, 5, cv2.GC_INIT_WITH_MASK)
-    except cv2.error:
-        return m
-    out = np.zeros_like(m)
-    out[y:y + h, x:x + w] = np.where((g == cv2.GC_FGD) | (g == cv2.GC_PR_FGD), 255, 0)
-    out = cv2.morphologyEx(out, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    return np.maximum(out, inner)
+    return m
 
 
 def _sfx_mask(rgb, box):
@@ -182,7 +256,7 @@ def _sfx_mask(rgb, box):
     x0, y0, x1, y1 = box
     sub = rgb[y0:y1, x0:x1].astype(np.int16)
     r, g, b = sub[..., 0], sub[..., 1], sub[..., 2]
-    light = ((g > 170) & (b > 160) & (r < 235) & (g - r > 25)) | ((r > 215) & (g > 215) & (b > 215))
+    light = ((g > 140) & (b > 130) & (r < 235) & (g - r > 20)) | ((r > 215) & (g > 215) & (b > 215))
     light = light.astype(np.uint8) * 255
     light = cv2.morphologyEx(light, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(light)
@@ -191,69 +265,159 @@ def _sfx_mask(rgb, box):
         if st[i, cv2.CC_STAT_AREA] >= 25:
             keep[lab == i] = 255
     keep = cv2.dilate(keep, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))   # + contour noir
-    m = np.zeros(rgb.shape[:2], np.uint8)
-    m[y0:y1, x0:x1] = keep
+    m = np.zeros(rgb.shape[:2], bool)
+    m[y0:y1, x0:x1] = keep > 0
     return m
+
+
+def _extend(col, known, region, ext):
+    """Prolonge les couleurs de `known` dans `region` (Telea, rayon ext)."""
+    ys, xs = np.nonzero(region)
+    if len(xs) == 0:
+        return col
+    h, w = known.shape
+    x0, y0 = max(0, xs.min() - ext - 4), max(0, ys.min() - ext - 4)
+    x1, y1 = min(w, xs.max() + ext + 5), min(h, ys.max() + ext + 5)
+    sub = col[y0:y1, x0:x1].copy()
+    kn = known[y0:y1, x0:x1]
+    ring = cv2.dilate(kn.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (4 * ext + 1, 4 * ext + 1)))
+    unknown = ((ring > 0) & ~kn).astype(np.uint8)
+    filled = cv2.inpaint(sub, unknown, 3, cv2.INPAINT_TELEA)
+    out = col.copy()
+    r = region[y0:y1, x0:x1]
+    out[y0:y1, x0:x1][r] = filled[r]
+    return out
 
 
 # ----------------------------------------------------------------- construction
 
 
 class LayerSet:
-    def __init__(self, name, rgb):
-        cfg = PARTS[name]
+    """Calques d'un plan. Chaque calque : rgb (H, W, 3) uint8, alpha (H, W) float32."""
+
+    def __init__(self, name):
         self.name = name
+        self.cfg = PARTS[name]
+        self.parts = sorted(self.cfg['parts'], key=lambda q: q['order'])
+
+    # ------------------------------------------------------------- découpe
+
+    def build(self, rgb, matte, lama_model):
+        cfg = self.cfg
         self.rgb = rgb
-        self.h, self.w = rgb.shape[:2]
-        bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-        self.clips = {k: _shape_mask((self.h, self.w), v) for k, v in cfg.get('clips', {}).items()}
-        self.parts = []
-        for p in sorted(cfg['parts'], key=lambda q: q['order']):
+        self.h, self.w = h, w = rgb.shape[:2]
+        ext = cfg['ext']
+        clips = {k: _shape_mask((h, w), v) for k, v in cfg.get('clips', {}).items()}
+
+        seg = [p for p in self.parts if 'seeds' in p or p.get('sfx')]
+        markers = [(p['name'], _sfx_mask(rgb, p['box']) if p.get('sfx') else p['seeds']) for p in seg]
+        lab = partseg.label_parts(rgb, matte, markers, cfg.get('bg_seeds', []), free=cfg.get('free', []))
+        lab = partseg.clean(lab, cfg.get('clean', 5),
+                            keep_thin={i for i, p in enumerate(seg, start=1) if p.get('thin') or p.get('sfx')})
+        if cfg.get('absorb'):
+            # mèches fines / traits à faible matte autour du personnage : rattachés à la partie la plus proche
+            near = cv2.dilate((lab > 0).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41))) > 0
+            cand = (lab == 0) & near & (matte > 0.05)
+            if cand.any():
+                _, idx = cv2.distanceTransformWithLabels((lab == 0).astype(np.uint8), cv2.DIST_L2, 5,
+                                                         labelType=cv2.DIST_LABEL_PIXEL)
+                ys, xs = np.nonzero(lab > 0)
+                lut = np.zeros(idx.max() + 1, np.int32)
+                lut[idx[ys, xs]] = lab[ys, xs]
+                lab = np.where(cand, lut[idx], lab)
+        self.labels = lab
+        self.label_names = [p['name'] for p in seg]
+
+        # alpha global du personnage : bord doux du matte, limité aux zones étiquetées
+        char = (lab > 0).astype(np.float32)
+        soft = cv2.GaussianBlur(char, (0, 0), 0.8)
+        m2 = np.clip((matte - 0.06) / 0.80, 0, 1)
+        sfx_zone = np.zeros((h, w), np.uint8)
+        for i, p in enumerate(seg, start=1):
             if p.get('sfx'):
-                m = _sfx_mask(rgb, p['box'])
-            else:
-                m = _shape_mask((self.h, self.w), p)
-                if p.get('refine'):
-                    m = _grabcut(bgr, m, band=max(4, int(min(self.w, self.h) * 0.008)))
-            for (ex, ey, ea, eb, ang) in p.get('exclude', []):
-                cv2.ellipse(m, (ex, ey), (ea, eb), ang, 0, 360, 0, -1, cv2.LINE_AA)
-            if p.get('clip'):
-                m = np.minimum(m, self.clips[p['clip']])
-            self.parts.append(dict(p, mask=m))
-        self.base = self._make_base()
+                sfx_zone[lab == i] = 1
+        sfx_zone = cv2.dilate(sfx_zone, np.ones((5, 5), np.uint8)) > 0
+        inner = cv2.erode(char, np.ones((5, 5), np.uint8))          # loin du bord : opaque
+        a_char = np.where(sfx_zone, soft, np.minimum(soft, np.maximum(m2, inner)))
 
-    def _make_base(self):
-        """Fond : bandes révélables reconstruites (inpainting), le reste intact."""
-        band = np.zeros((self.h, self.w), np.uint8)
-        r = max(3, int(min(self.w, self.h) * 0.012))
-        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+        # fond reconstruit : le personnage entier est retiré puis repeint par LaMa
+        r = max(5, ext // 2)
+        hole = cv2.dilate((a_char > 0.01).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
+        self.base = _background(rgb, hole, lama_model, cfg.get('near', 30))
+        # au-delà de 5 px du personnage, on garde le fond d'origine (net, sans perte)
+        keep = cv2.dilate((a_char > 0.01).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))) == 0
+        kf = cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 1.2)[..., None]
+        self.base = (rgb * kf + self.base * (1 - kf)).astype(np.uint8)
+
+        # décontamination des bords : F = B + (I - B) / alpha
+        A = a_char[..., None]
+        I, B = rgb.astype(np.float32), self.base.astype(np.float32)
+        F = np.where((A > 0.03) & (A < 0.97), B + (I - B) / np.maximum(A, 0.03), I)
+        F = np.clip(F, 0, 255).astype(np.uint8)
+
+        # poids doux de chaque partie (frontières internes anti-crénelées)
+        ind = [cv2.GaussianBlur((lab == i).astype(np.float32), (0, 0), 0.7) for i in range(1, len(seg) + 1)]
+        tot = np.maximum(sum(ind), 1e-6)
+
+        self.layers = []
+        for i, p in enumerate(seg, start=1):
+            own = lab == i
+            alpha = a_char * ind[i - 1] / tot
+            col = F
+            # prolongement sous les calques placés devant (aucun trou quand la partie bouge)
+            front = np.zeros((h, w), bool)
+            for j, q in enumerate(seg, start=1):
+                if q['order'] > p['order']:
+                    front |= lab == j
+            d = cv2.distanceTransform((~own).astype(np.uint8), cv2.DIST_L2, 5)
+            region = front & (d < ext) & (d > 0)
+            if region.any():
+                col = _extend(F, own & (alpha > 0.4), region, ext)
+                ramp = np.clip((ext - d) / (0.2 * ext), 0, 1) * a_char
+                alpha = np.where(region, np.maximum(alpha, ramp), alpha)
+            self.layers.append(dict(p=p, rgb=col, alpha=alpha.astype(np.float32)))
+
+        # détails clippés (iris) : calque propre + zone repeinte dans le calque parent
         for p in self.parts:
-            m = p['mask']
-            if p.get('clip'):            # iris : on reconstruit tout l'iris (blanc de l'œil)
-                band = np.maximum(band, cv2.dilate(m, np.ones((3, 3), np.uint8)))
-            elif p.get('sfx'):           # onomatopée : tout l'emplacement
-                band = np.maximum(band, cv2.dilate(m, np.ones((3, 3), np.uint8)))
-            else:
-                band = np.maximum(band, cv2.subtract(cv2.dilate(m, np.ones((3, 3), np.uint8)), cv2.erode(m, k)))
-        bgr = cv2.cvtColor(self.rgb, cv2.COLOR_RGB2BGR)
-        out = cv2.inpaint(bgr, band, max(3, r // 2), cv2.INPAINT_TELEA)
-        return cv2.cvtColor(out, cv2.COLOR_BGR2RGB)
+            if 'clip' not in p:
+                continue
+            m = np.minimum(_shape_mask((h, w), p), clips[p['clip']]).astype(np.float32) / 255
+            m = cv2.GaussianBlur(m, (0, 0), 0.6)
+            par = next(L for L in self.layers if L['p']['name'] == p['parent'])
+            hole_i = cv2.dilate((m > 0.02).astype(np.uint8), np.ones((5, 5), np.uint8))
+            filled = cv2.inpaint(par['rgb'], hole_i, 4, cv2.INPAINT_TELEA)
+            # dans l'ouverture de l'œil : blanc de l'œil (couleur médiane de la sclère visible)
+            ck = clips[p['clip']] > 127
+            hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+            scl = ck & (hole_i == 0) & (hsv[..., 2] > 170) & (hsv[..., 1] < 70)
+            if scl.sum() > 20:
+                white = np.median(rgb[scl], axis=0)
+                k = cv2.GaussianBlur((ck & (hole_i > 0)).astype(np.float32), (0, 0), 1.2)[..., None]
+                filled = (filled * (1 - k) + white * k).astype(np.uint8)
+            par['rgb'] = filled
+            self.layers.append(dict(p=p, rgb=F, alpha=(m * a_char).astype(np.float32)))
+        self.layers.sort(key=lambda L: L['p']['order'])
+        return self
 
-    def rgba(self, p):
-        a = cv2.GaussianBlur(p['mask'], (0, 0), 0.7)
-        return np.dstack([self.rgb, a])
+    # ------------------------------------------------------------- export / chargement
 
-    # ------------------------------------------------------------- export
-
-    def export(self, out_dir, fps=60, dur=1.3):
+    def export(self, out_dir, dur=1.3):
         os.makedirs(out_dir, exist_ok=True)
+        for f in os.listdir(out_dir):
+            if f.endswith('.png'):
+                os.remove(os.path.join(out_dir, f))
         files = []
         cv2.imwrite(os.path.join(out_dir, '01_fond.png'), cv2.cvtColor(self.base, cv2.COLOR_RGB2BGR))
-        files.append(dict(file='01_fond.png', order=1, name='fond', role='arrière-plan (zones révélées reconstruites)',
+        files.append(dict(file='01_fond.png', order=1, name='fond',
+                          role='arrière-plan reconstruit (personnage retiré ; LaMa près des bords, remplissage lisse au centre)',
                           parent=None, pivot_px=None))
-        for i, p in enumerate(self.parts, start=2):
+        for i, L in enumerate(self.layers, start=2):
+            p = L['p']
             fn = f'{i:02d}_{p["name"]}.png'
-            cv2.imwrite(os.path.join(out_dir, fn), cv2.cvtColor(self.rgba(p), cv2.COLOR_RGBA2BGRA))
+            a8 = np.clip(L['alpha'] * 255 + 0.5, 0, 255).astype(np.uint8)
+            rgb = L['rgb'].copy()
+            rgb[a8 == 0] = 0
+            cv2.imwrite(os.path.join(out_dir, fn), cv2.cvtColor(np.dstack([rgb, a8]), cv2.COLOR_RGBA2BGRA))
             keys = []
             for k in range(int(dur * 10) + 1):
                 t = k / 10
@@ -266,46 +430,81 @@ class LayerSet:
             files.append(dict(file=fn, order=i, name=p['name'], role=p['role'], parent=p['parent'],
                               pivot_px=[px, py], pivot_pct=[round(100 * px / self.w, 1), round(100 * py / self.h, 1)],
                               clip=p.get('clip'), wave=p.get('wave'), keyframes=keys,
-                              alpha_coverage_pct=round(100 * float((p['mask'] > 127).mean()), 2)))
-        # aperçu recomposé
+                              alpha_coverage_pct=round(100 * float((L['alpha'] > 0.5).mean()), 2)))
+        cv2.imwrite(os.path.join(out_dir, '00_masque_parties.png'), self.label_preview())
+        self.prepare(1.0)
         comp = self.compose(0.0, 0.0).astype(np.uint8)
         cv2.imwrite(os.path.join(out_dir, '00_apercu_recompose.png'), cv2.cvtColor(comp, cv2.COLOR_RGB2BGR))
         diff = float(np.abs(comp.astype(np.int16) - self.rgb.astype(np.int16)).mean())
         return dict(canvas=[self.w, self.h], layers=files, rebuild_mean_abs_diff=round(diff, 3))
 
+    def label_preview(self):
+        n = len(self.label_names)
+        hsv = np.array([[[int(180 * ((i * 0.618) % 1)), 230, 255] for i in range(n + 1)]], np.uint8)
+        pal = cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)[0].astype(np.int32)
+        pal[0] = (0, 0, 0)
+        vis = (self.rgb * 0.3 + pal[self.labels] * 0.7).astype(np.uint8)
+        edges = cv2.morphologyEx(self.labels.astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0
+        vis[edges] = 255
+        s = max(0.4, min(self.w, self.h) / 900)
+        for i, n in enumerate(self.label_names, start=1):
+            ys, xs = np.nonzero(self.labels == i)
+            if len(xs):
+                o = np.argsort(ys * self.w + xs)[len(xs) // 2]
+                cv2.putText(vis, n, (int(xs[o]) - 20, int(ys[o])), 0, s, (0, 0, 0), 3)
+                cv2.putText(vis, n, (int(xs[o]) - 20, int(ys[o])), 0, s, (255, 255, 255), 1)
+        return cv2.cvtColor(vis, cv2.COLOR_RGB2BGR)
+
+    @classmethod
+    def load(cls, name, d):
+        self = cls(name)
+        files = sorted(f for f in os.listdir(d) if f.endswith('.png') and not f.startswith('00_'))
+        self.base = cv2.cvtColor(cv2.imread(os.path.join(d, files[0])), cv2.COLOR_BGR2RGB)
+        self.h, self.w = self.base.shape[:2]
+        byname = {p['name']: p for p in self.parts}
+        self.layers = []
+        for f in files[1:]:
+            im = cv2.imread(os.path.join(d, f), cv2.IMREAD_UNCHANGED)
+            self.layers.append(dict(p=byname[f[3:-4]], rgb=cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2RGB),
+                                    alpha=im[..., 3].astype(np.float32) / 255))
+        self.layers.sort(key=lambda L: L['p']['order'])
+        return self
+
     # ------------------------------------------------------------- animation
 
     def prepare(self, f):
-        """Pré-calcule les calques à l'échelle de travail f."""
+        """Pré-calcule les calques (prémultipliés, recadrés) à l'échelle de travail f."""
         self.f = f
         W, H = round(self.w * f), round(self.h * f)
         self.W, self.H = W, H
 
-        def up(img):
-            u = cv2.resize(img, (W, H), interpolation=cv2.INTER_LANCZOS4 if f > 1 else cv2.INTER_AREA)
-            if f > 1.3:
+        def up(img, sharpen=True):
+            if f == 1.0:
+                return img.astype(np.float32)
+            hh, ww = img.shape[:2]
+            u = cv2.resize(img, (round(ww * f), round(hh * f)),
+                           interpolation=cv2.INTER_LANCZOS4 if f > 1 else cv2.INTER_AREA)
+            if sharpen and f > 1.3:
                 bl = cv2.GaussianBlur(u, (0, 0), 0.55 * f)
                 u = cv2.addWeighted(u, 1.6, bl, -0.6, 0)
-            return u
+            return u.astype(np.float32)
 
-        self.base_w = up(self.base).astype(np.float32)
+        self.base_w = cv2.resize(up(self.base), (W, H))
         self.layers_w = []
-        for p in self.parts:
-            rgb = up(self.rgb).astype(np.float32) if not self.layers_w else self._rgb_w
-            self._rgb_w = rgb
-            a = cv2.resize(cv2.GaussianBlur(p['mask'], (0, 0), 0.7), (W, H), interpolation=cv2.INTER_LINEAR)
-            a = a.astype(np.float32) / 255
+        for L in self.layers:
+            a = L['alpha']
             x, y, w, h = cv2.boundingRect((a > 0.003).astype(np.uint8))
-            m = int(0.15 * max(w, h)) + 8
+            if w == 0:
+                continue
+            m = 4
             x0, y0 = max(0, x - m), max(0, y - m)
-            x1, y1 = min(W, x + w + m), min(H, y + h + m)
-            pre = np.dstack([rgb[y0:y1, x0:x1] * a[y0:y1, x0:x1, None], a[y0:y1, x0:x1]])
-            clip = None
-            if p.get('clip'):
-                c = cv2.resize(self.clips[p['clip']], (W, H), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255
-                clip = cv2.GaussianBlur(c, (0, 0), 0.8 * f)
-            self.layers_w.append(dict(p=p, pre=pre, off=(x0, y0), clip=clip))
-        del self._rgb_w
+            x1, y1 = min(self.w, x + w + m), min(self.h, y + h + m)
+            col = np.clip(up(L['rgb'][y0:y1, x0:x1]), 0, 255)
+            al = np.clip(up(a[y0:y1, x0:x1], sharpen=False), 0, 1)
+            pad = int(0.12 * max(col.shape[:2])) + 6          # marge pour la rotation / l'ondulation
+            pre = np.dstack([col * al[..., None], al])
+            pre = cv2.copyMakeBorder(pre, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
+            self.layers_w.append(dict(p=L['p'], pre=pre, off=(round(x0 * f) - pad, round(y0 * f) - pad)))
 
     def _local(self, p, t, amp):
         a = dict(rot=0.0, dx=0.0, dy=0.0, sx=1.0, sy=1.0)
@@ -321,11 +520,8 @@ class LayerSet:
         M[:2, :2], M[:2, 2] = A, tvec
         return M
 
-    def compose(self, t, amp=1.0, f=None):
-        """Recompose l'image au temps t (secondes du plan). amp=0 -> pose de repos.
-        Sans prepare() : à l'échelle d'origine (pour l'aperçu)."""
-        if f is None and not hasattr(self, 'layers_w'):
-            self.prepare(1.0)
+    def compose(self, t, amp=1.0):
+        """Recompose l'image au temps t (secondes du plan). amp=0 -> pose de repos."""
         local = {L['p']['name']: self._local(L['p'], t, amp) for L in self.layers_w}
         parent = {L['p']['name']: L['p']['parent'] for L in self.layers_w}
         world = {}
@@ -338,9 +534,8 @@ class LayerSet:
         out = self.base_w.copy()
         for L in self.layers_w:
             p = L['p']
-            M = wm(p['name'])
             x0, y0 = L['off']
-            T = M @ np.array([[1, 0, x0], [0, 1, y0], [0, 0, 1]], np.float64)
+            T = wm(p['name']) @ np.array([[1, 0, x0], [0, 1, y0], [0, 0, 1]], np.float64)
             src = L['pre']
             if p.get('wave') and amp > 0:
                 src = self._wave(src, p['wave'], t, (x0, y0), amp)
@@ -351,21 +546,24 @@ class LayerSet:
             if bx1 <= bx0 or by1 <= by0:
                 continue
             Tr = np.array([[1, 0, -bx0], [0, 1, -by0], [0, 0, 1]], np.float64) @ T
-            warped = cv2.warpAffine(src, Tr[:2], (bx1 - bx0, by1 - by0), flags=cv2.INTER_CUBIC,
-                                    borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+            if np.allclose(Tr[:2, :2], np.eye(2)) and np.allclose(Tr[:2, 2], np.round(Tr[:2, 2])):
+                # translation entière : copie exacte, sans rééchantillonnage
+                tx, ty = int(round(Tr[0, 2])), int(round(Tr[1, 2]))
+                warped = np.zeros((by1 - by0, bx1 - bx0, 4), np.float32)
+                sx0, sy0, dx0, dy0 = max(0, -tx), max(0, -ty), max(0, tx), max(0, ty)
+                ww, hh = min(w - sx0, warped.shape[1] - dx0), min(h - sy0, warped.shape[0] - dy0)
+                if ww > 0 and hh > 0:
+                    warped[dy0:dy0 + hh, dx0:dx0 + ww] = src[sy0:sy0 + hh, sx0:sx0 + ww]
+            else:
+                warped = cv2.warpAffine(src, Tr[:2], (bx1 - bx0, by1 - by0), flags=cv2.INTER_CUBIC,
+                                        borderMode=cv2.BORDER_CONSTANT, borderValue=0)
             alpha = np.clip(warped[..., 3:4], 0, 1)
-            col = warped[..., :3]
-            if L['clip'] is not None:
-                c = L['clip'][by0:by1, bx0:bx1, None]
-                alpha = alpha * c
-                col = col * c
-            roi = out[by0:by1, bx0:bx1]
-            out[by0:by1, bx0:bx1] = col + roi * (1 - alpha)
+            out[by0:by1, bx0:bx1] = warped[..., :3] + out[by0:by1, bx0:bx1] * (1 - alpha)
         return np.clip(out, 0, 255)
 
     def frame(self, t):
         """Image recomposée (uint8) + version réduite pour les plans larges."""
-        comp = self.compose(t, 1.0, f=self.f).astype(np.uint8)
+        comp = self.compose(t, 1.0).astype(np.uint8)
         small = cv2.resize(comp, (max(1, round(self.W * 0.6)), max(1, round(self.H * 0.6))), interpolation=cv2.INTER_AREA)
         return [(self.f, comp), (self.f * 0.6, small)]
 
@@ -384,19 +582,52 @@ class LayerSet:
         return cv2.remap(src, xx + a * sy, yy - a * sx, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
-def build_all(src_dir, stats, out_root=None):
-    """Construit (et exporte si out_root) les calques des 4 plans."""
-    res, manifest = {}, {}
-    for name, cfg in PARTS.items():
-        rgb = cv2.cvtColor(cv2.imread(os.path.join(src_dir, cfg['file'])), cv2.COLOR_BGR2RGB)
-        rgb = rig.smooth_tones(rgb)
-        if stats is not None:
-            rgb = rig.color_transfer(rgb, stats[name], {'A': .5, 'B': .4, 'C': .35, 'D': .35}[name])
-        ls = LayerSet(name, rgb)
-        if out_root:
-            manifest[name] = dict(source=cfg['file'], **ls.export(os.path.join(out_root, f'plan_{name}')))
-        res[name] = ls
-    if out_root:
-        with open(os.path.join(out_root, '..', 'layer-manifest.json'), 'w') as fh:
-            json.dump(manifest, fh, ensure_ascii=False, indent=1)
-    return res, manifest
+# ----------------------------------------------------------------- pipeline
+
+
+def _background(rgb, hole, model, near):
+    import segment
+    return segment.reconstruct_background(rgb, hole, model, near)
+
+
+def prepare_source(src_dir, name, stats):
+    cfg = PARTS[name]
+    raw = cv2.cvtColor(cv2.imread(os.path.join(src_dir, cfg['file'])), cv2.COLOR_BGR2RGB)
+    rgb = rig.smooth_tones(raw)
+    if stats is not None:
+        rgb = rig.color_transfer(rgb, stats[name], {'A': .5, 'B': .4, 'C': .35, 'D': .35}[name])
+    return raw, rgb
+
+
+def build_all(src_dir, stats, models, out_root, only=None):
+    """Segmente, reconstruit le fond et exporte les calques des 4 plans."""
+    import segment
+    man_path = os.path.join(out_root, '..', 'layer-manifest.json')
+    manifest = json.load(open(man_path)) if os.path.exists(man_path) else {}
+    for name in PARTS:
+        if only and name not in only:
+            continue
+        raw, rgb = prepare_source(src_dir, name, stats)
+        matte = segment.character_matte(raw, os.path.join(models, 'isnet-anime.onnx'))
+        ls = LayerSet(name).build(rgb, matte, os.path.join(models, 'lama_fp32.onnx'))
+        manifest[name] = dict(source=PARTS[name]['file'], **ls.export(os.path.join(out_root, f'plan_{name}')))
+        print(name, 'écart recomposition', manifest[name]['rebuild_mean_abs_diff'], flush=True)
+    with open(man_path, 'w') as fh:
+        json.dump(manifest, fh, ensure_ascii=False, indent=1)
+    return manifest
+
+
+def load_all(root):
+    return {name: LayerSet.load(name, os.path.join(root, f'plan_{name}')) for name in PARTS}
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description='Découpe les 4 images en calques (PNG) + fond reconstruit.')
+    ap.add_argument('--ref', required=True, help='vidéo de référence (palette)')
+    ap.add_argument('--src', required=True)
+    ap.add_argument('--models', required=True, help='dossier avec isnet-anime.onnx et lama_fp32.onnx')
+    ap.add_argument('--out', required=True, help='ex. assets/layers')
+    ap.add_argument('--only', default='')
+    a = ap.parse_args()
+    import render_edit
+    build_all(a.src, render_edit.ref_color_stats(a.ref), a.models, a.out, a.only.split(',') if a.only else None)
