@@ -51,6 +51,11 @@ Pour chaque shake notable, consigne :
 
 Ne fabrique pas des mesures exactes quand la vidéo ne permet qu'une estimation. Un shake doit rester ponctuel et servir l'action ; ne recommande pas un tremblement permanent.
 
+### Mouvement du personnage et découpage
+- Distingue mouvement de caméra, parallaxe et animation indépendante du corps.
+- Repère si les cheveux, la tête, les bras ou les vêtements semblent bouger séparément.
+- Note les poses et pivots utiles à préparer pour un rig 2D, sans inventer des articulations invisibles.
+
 ### Effets et finition
 - motion blur, directional blur, glow, flash, distortion, chromatic aberration, grain, vignette ;
 - overlays, particules, lignes de vitesse, textures ;

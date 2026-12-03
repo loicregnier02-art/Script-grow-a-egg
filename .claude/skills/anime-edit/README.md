@@ -32,3 +32,10 @@ Le skill doit inspecter les outils disponibles, réaliser réellement ce qui est
 Pour un rendu vidéo complet, l'environnement doit disposer d'outils de traitement vidéo (par exemple FFmpeg) ou d'un moteur vidéo compatible. Les fonctions de segmentation fine du personnage nécessitent également un outil d'image adapté ; sinon le skill utilise une animation de caméra/parallaxe sur l'image entière et le signale.
 
 N'ajoute pas de musique commerciale non fournie ou non autorisée. Fournis une piste que tu as le droit d'utiliser si tu veux qu'elle soit intégrée.
+
+
+## Ajout v2 : découpage du personnage et Alight Motion
+
+Le skill `/anime-edit` demande maintenant explicitement de tenter le détourage de chaque partie visible du corps en PNG transparents indépendants, de préparer l'ordre des calques et les pivots, puis de fournir les paramètres/keyframes pour Alight Motion sur iPhone.
+
+**Limite importante :** ce pack ne peut pas garantir le pilotage automatique de l'application Alight Motion iOS. Sans une intégration iOS réellement connectée et testée, Claude prépare les PNG, le manifeste, la timeline et les instructions d'import, mais ne doit pas prétendre avoir créé le projet ou posé les keyframes dans l'application.

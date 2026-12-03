@@ -67,6 +67,34 @@ Si les outils d'image disponibles le permettent :
 
 Ne fabrique pas de bras, jambes ou détails invisibles. Si la segmentation fine n'est pas possible, choisis une solution de repli honnête : image entière animée par recadrage, zoom, pan, parallaxe légère et overlays. Ne décris pas cela comme un rigging complet.
 
+### 3B. Découpage obligatoire du personnage en parties indépendantes
+
+Quand l'utilisateur fournit un personnage manga/anime, ne saute pas directement à l'animation de l'image entière. Tente d'abord une vraie séparation en parties indépendantes avec les outils de traitement d'image réellement disponibles.
+
+1. Repère les parties visibles et utiles : tête/visage, cheveux avant et arrière, cou, torse, bras, avant-bras, mains, vêtements, accessoires et arrière-plan. N'inclus que les éléments présents dans l'image.
+2. Détoure chaque partie proprement et exporte-la en PNG individuel avec fond transparent.
+3. Préserve les contours, les couleurs, les proportions et les détails du dessin.
+4. Respecte l'ordre des calques et les occultations : les éléments arrière derrière les éléments avant.
+5. Pour les zones cachées révélées par un mouvement, reconstruis-les uniquement si un outil fiable d'inpainting est disponible. Sinon, limite le mouvement pour ne pas révéler de trou.
+6. Prépare les pivots (épaule, coude, poignet, cou, tête, etc.) et indique-les dans `assets/layer-manifest.json`.
+7. Crée un aperçu de contrôle avec les parties remises en place et vérifie que le personnage ressemble à l'original.
+8. Si la séparation propre est impossible, indique exactement la limite et utilise une animation caméra/parallaxe de secours. Ne prétends jamais avoir détouré une partie si ce n'est pas fait.
+
+### 3C. Préparation et animation dans Alight Motion sur iPhone
+
+Alight Motion est l'application cible. Prépare les éléments pour une importation simple :
+- un PNG transparent par partie du corps ;
+- des noms ordonnés (`01_background.png`, `02_hair_back.png`, `03_torso.png`, `04_head.png`, `05_hair_front.png`, `06_arm_left.png`, etc.) ;
+- une image de contrôle de l'empilement ;
+- un manifeste des calques avec ordre, pivot, parent et rôle ;
+- les timecodes et valeurs de position, échelle et rotation ;
+- les durées, easing et keyframes à reproduire ;
+- des instructions pour importer chaque PNG comme calque séparé et animer avec les keyframes d'Alight Motion.
+
+Si une intégration réellement connectée et testée permet de contrôler Alight Motion sur l'iPhone, utilise-la pour importer les calques, créer la composition, poser les keyframes, ajouter les shakes, transitions, effets et musique, puis exporter. Vérifie chaque action.
+
+Sans cette intégration, ne prétends pas avoir animé « dans Alight Motion ». Prépare les PNG, les paramètres et le guide d'assemblage le plus court possible. Ce skill ne fournit pas à lui seul un contrôle direct garanti de l'application iOS ni un format de projet natif vérifié. Ne fabrique pas un faux projet Alight Motion.
+
 ### 4. Animation
 Anime les parties séparément uniquement si les calques sont suffisamment propres.
 - tête : rotation/translation légère et justifiée ;
@@ -129,7 +157,8 @@ Dans `anime-edit-output/`, créer uniquement les fichiers réellement produits :
 - `analysis/media-report.md` ;
 - `storyboard/storyboard.md` ;
 - `storyboard/timeline.csv` ;
-- `assets/layers/*.png` ;
+- `assets/layers/*.png` (un PNG transparent distinct par partie réellement détourée) ;
+- `assets/character-rebuild-preview.png` (aperçu recomposé, si généré) ;
 - `assets/overlays/` ;
 - `assets/layer-manifest.json` ;
 - `scripts/` pour les scripts réels ;
@@ -141,7 +170,7 @@ Dans `anime-edit-output/`, créer uniquement les fichiers réellement produits :
 Annonce clairement :
 - si un MP4 final a été réellement rendu ;
 - les fichiers réellement créés ;
-- si le personnage a été séparé en vrais calques ou animé comme une image entière ;
+- quelles parties du corps ont été réellement détourées en PNG indépendants, et si elles ont été animées dans Alight Motion ou seulement préparées pour import ;
 - si la musique a été intégrée ;
 - ce qui reste impossible dans l'environnement courant.
 Ne demande pas à l'utilisateur de faire lui-même le montage si tu peux encore automatiser une étape.
