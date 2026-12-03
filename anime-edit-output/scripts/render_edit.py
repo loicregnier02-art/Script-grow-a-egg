@@ -432,7 +432,8 @@ def main():
             Image.frombytes('RGB', (OUT, OUT), buf).save(os.path.join(a.png_dir, f'{f:04d}.png'))
         return
 
-    from multiprocessing import Pool
+    import multiprocessing as mp
+    cv2.setNumThreads(1)
     enc = subprocess.Popen([
         'ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OUT}x{OUT}',
         '-r', str(FPS), '-i', '-', '-i', a.ref, '-map', '0:v', '-map', '1:a',
@@ -459,7 +460,7 @@ def main():
 
     # 2) acte 2 + outro, rendus en parallèle
     stats = ref_color_stats(a.ref)
-    with Pool(a.jobs, initializer=init_worker, initargs=(a.src, stats)) as pool:
+    with mp.get_context('spawn').Pool(a.jobs, initializer=init_worker, initargs=(a.src, stats)) as pool:
         for f, buf in pool.imap(render_frame, range(INTRO_END, NFR), chunksize=2):
             enc.stdin.write(buf)
             if f % 30 == 0:
