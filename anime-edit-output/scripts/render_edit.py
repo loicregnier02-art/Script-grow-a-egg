@@ -16,8 +16,12 @@ import os
 import subprocess
 import sys
 
+import cv2
 import numpy as np
 from PIL import Image, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rig  # noqa: E402
 
 FPS = 60
 OUT = 1080
@@ -173,38 +177,62 @@ def camera(name, t):
 # ----------------------------------------------------------------- sources
 
 
-class Source:
-    """Pyramide d'images pré-agrandies (Lanczos + netteté) avec marge en miroir."""
+COLOR_ALPHA = {'A': 0.50, 'B': 0.40, 'C': 0.35, 'D': 0.35}
+REF_FRAME = {'A': 490, 'B': 600, 'C': 700, 'D': 725}
 
-    def __init__(self, path, umax):
-        im = Image.open(path).convert('RGB')
-        self.w, self.h = im.size
+
+def ref_color_stats(ref):
+    """Statistiques Lab de chaque plan de la référence (filigrane exclu)."""
+    out = {}
+    for k, fr in REF_FRAME.items():
+        buf = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{fr / FPS:.4f}', '-i', ref, '-frames:v', '1',
+                              '-vf', 'scale=in_color_matrix=bt709:in_range=tv,format=rgb24',
+                              '-f', 'rawvideo', '-'], capture_output=True).stdout
+        im = np.frombuffer(buf, np.uint8).reshape(OUT, OUT, 3)[:int(OUT * 0.92)]
+        out[k] = rig.lab_stats(np.ascontiguousarray(im))
+    return out
+
+
+class Source:
+    """Image source : trame atténuée, palette rapprochée de la référence, pyramide
+    d'agrandissements, rig de déformation par parties du corps."""
+
+    def __init__(self, path, umax, name, stats):
+        rgb = cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB)
+        rgb = rig.smooth_tones(rgb)
+        if stats is not None:
+            rgb = rig.color_transfer(rgb, stats, COLOR_ALPHA[name])
+        self.h, self.w = rgb.shape[:2]
+        self.rig = rig.Rig(name, self.w, self.h)
         self.levels = []
         f = umax
         while True:
             W, H = max(1, round(self.w * f)), max(1, round(self.h * f))
-            lv = im.resize((W, H), Image.LANCZOS)
+            lv = cv2.resize(rgb, (W, H), interpolation=cv2.INTER_LANCZOS4 if f > 1 else cv2.INTER_AREA)
             if f > 1.3:
-                lv = lv.filter(ImageFilter.UnsharpMask(radius=1.2 * f, percent=55, threshold=2))
-            pad = int(min(W, H) * 0.45)
-            arr = np.pad(np.asarray(lv), ((pad, pad), (pad, pad), (0, 0)), mode='reflect')
-            self.levels.append((f, pad, Image.fromarray(arr)))
+                bl = cv2.GaussianBlur(lv, (0, 0), 0.55 * f)
+                lv = cv2.addWeighted(lv, 1.6, bl, -0.6, 0)
+            self.levels.append((f, lv))
             if f < 0.45:
                 break
             f *= 0.72
+        gy, gx = np.mgrid[0:OUT, 0:OUT].astype(np.float32)
+        self.gx, self.gy = gx - HALF + 0.5, gy - HALF + 0.5
 
-    def sample(self, cx, cy, win, rot_deg):
-        # niveau dont l'échelle est la plus proche d'un léger sous-échantillonnage
-        best = min(self.levels, key=lambda L: abs(math.log(win * L[0] / OUT) - math.log(1.08)))
-        f, pad, img = best
-        k = win * f / OUT
+    def sample(self, cx, cy, win, rot_deg, field=None):
+        f, img = min(self.levels, key=lambda L: abs(math.log(win * L[0] / OUT) - math.log(1.08)))
+        k = win / OUT
         th = math.radians(rot_deg)
-        a, b = k * math.cos(th), -k * math.sin(th)
-        d, e = k * math.sin(th), k * math.cos(th)
-        X0, Y0 = cx * f + pad, cy * f + pad
-        c = X0 - HALF * a - HALF * b
-        ff = Y0 - HALF * d - HALF * e
-        return img.transform((OUT, OUT), Image.AFFINE, (a, b, c, d, e, ff), resample=Image.BICUBIC)
+        ca, sa = math.cos(th) * k, math.sin(th) * k
+        ox = cx + ca * self.gx - sa * self.gy
+        oy = cy + sa * self.gx + ca * self.gy
+        if field is not None:
+            dx, dy = field
+            ddx = cv2.remap(dx, ox * rig.G, oy * rig.G, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+            ddy = cv2.remap(dy, ox * rig.G, oy * rig.G, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+            ox = ox - ddx
+            oy = oy - ddy
+        return cv2.remap(img, ox * f, oy * f, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
 
 
 SOURCES = {}
@@ -216,10 +244,11 @@ LEAK_CFG = {'A': ((1.0, 0.80, 0.92), (0.55, -0.15), 0.55, 0.55),
             'C': ((1.0, 0.93, 0.85), (0.78, 0.30), 0.50, 0.30)}
 
 
-def init_worker(src_dir):
+def init_worker(src_dir, stats=None):
     global SOURCES, VIG
+    cv2.setNumThreads(1)
     for k, (fn, u) in SRC_CFG.items():
-        SOURCES[k] = Source(os.path.join(src_dir, fn), u)
+        SOURCES[k] = Source(os.path.join(src_dir, fn), u, k, stats[k] if stats else None)
     yy, xx = np.mgrid[0:OUT, 0:OUT].astype(np.float32)
     r = np.sqrt(((xx - HALF) / HALF) ** 2 + ((yy - HALF) / HALF) ** 2)
     for k, (col, (lx, ly), rad, it) in LEAK_CFG.items():
@@ -249,6 +278,8 @@ def render_shot(name, t0seg, f):
            + math.hypot(*blur) + radial * HALF)
     n = int(min(56, max(1, math.ceil(ext / 1.4))))
     acc = np.zeros((OUT, OUT, 3), np.float32)
+    tau = (f - t0seg) / FPS
+    field = src.rig.field(tau) if src.rig.ctrl else None
     for i in range(n):
         s = (i + 0.5) / n if n > 1 else 1.0
         ts = max(t0seg, f - shutter * (1 - s))
@@ -258,12 +289,35 @@ def render_shot(name, t0seg, f):
         cx += blur[0] * q * sc
         cy += blur[1] * q * sc
         w *= (1 + radial * q)
-        acc += np.asarray(src.sample(cx, cy, w, rot), np.float32)
+        acc += src.sample(cx, cy, w, rot, field).astype(np.float32)
     x = acc / (255.0 * n)
+    if name in rig.SPARKLE:
+        x = sparkle(x, name, p1, tau)
     x = grade(x, LEAKS.get(name))
     if g > 0:
         x = glitch(x, g, f)
     return x
+
+
+def sparkle(x, name, pose, tau):
+    """Étincelle scintillante (image 4), suit la caméra."""
+    sxp, syp = rig.SPARKLE[name]
+    cx, cy, win, rot = pose
+    k = win / OUT
+    th = math.radians(rot)
+    vx, vy = (sxp - cx) / k, (syp - cy) / k
+    ox = vx * math.cos(th) + vy * math.sin(th) + HALF
+    oy = -vx * math.sin(th) + vy * math.cos(th) + HALF
+    if not (-80 < ox < OUT + 80 and -80 < oy < OUT + 80):
+        return x
+    it = 0.55 + 0.45 * math.sin(2 * math.pi * 1.7 * tau)
+    yy, xx = np.ogrid[0:OUT, 0:OUT]
+    X, Y = (xx - ox).astype(np.float32), (yy - oy).astype(np.float32)
+    L = 70 * it + 20
+    star = (np.exp(-(X / L) ** 2 - (Y / 2.2) ** 2) + np.exp(-(Y / L) ** 2 - (X / 2.2) ** 2)
+            + 0.9 * np.exp(-(X ** 2 + Y ** 2) / (2 * (6 + 4 * it) ** 2)))
+    star = np.clip(star * it, 0, 1)[..., None] * np.array([1.0, 0.93, 0.62], np.float32)
+    return 1 - (1 - x) * (1 - star)
 
 
 LUMA = np.array([0.299, 0.587, 0.114], np.float32)
@@ -371,7 +425,7 @@ def main():
     a = ap.parse_args()
 
     if a.frames:
-        init_worker(a.src)
+        init_worker(a.src, ref_color_stats(a.ref))
         os.makedirs(a.png_dir, exist_ok=True)
         for f in [int(v) for v in a.frames.split(',')]:
             _, buf = render_frame(f)
@@ -404,7 +458,8 @@ def main():
         sys.exit(f'intro incomplète: {n} images')
 
     # 2) acte 2 + outro, rendus en parallèle
-    with Pool(a.jobs, initializer=init_worker, initargs=(a.src,)) as pool:
+    stats = ref_color_stats(a.ref)
+    with Pool(a.jobs, initializer=init_worker, initargs=(a.src, stats)) as pool:
         for f, buf in pool.imap(render_frame, range(INTRO_END, NFR), chunksize=2):
             enc.stdin.write(buf)
             if f % 30 == 0:
