@@ -22,6 +22,7 @@ from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rig  # noqa: E402
+import layers  # noqa: E402
 
 FPS = 60
 OUT = 1080
@@ -235,6 +236,30 @@ class Source:
         return cv2.remap(img, ox * f, oy * f, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
 
 
+class LayeredSource:
+    """Source animée par calques : l'image est recomposée à chaque frame
+    (calques découpés + pivots + parents), puis filmée par la caméra."""
+
+    def __init__(self, ls):
+        self.ls = ls
+        ls.prepare(layers.PARTS[ls.name]['scale'])
+        gy, gx = np.mgrid[0:OUT, 0:OUT].astype(np.float32)
+        self.gx, self.gy = gx - HALF + 0.5, gy - HALF + 0.5
+        self.levels = None
+
+    def set_time(self, tau):
+        self.levels = self.ls.frame(tau)
+
+    def sample(self, cx, cy, win, rot_deg):
+        f, img = min(self.levels, key=lambda L: abs(math.log(win * L[0] / OUT) - math.log(1.08)))
+        k = win / OUT
+        th = math.radians(rot_deg)
+        ca, sa = math.cos(th) * k, math.sin(th) * k
+        ox = cx + ca * self.gx - sa * self.gy
+        oy = cy + sa * self.gx + ca * self.gy
+        return cv2.remap(img, ox * f, oy * f, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
+
+
 SOURCES = {}
 LEAKS = {}
 
@@ -247,8 +272,9 @@ LEAK_CFG = {'A': ((1.0, 0.80, 0.92), (0.55, -0.15), 0.55, 0.55),
 def init_worker(src_dir, stats=None):
     global SOURCES, VIG
     cv2.setNumThreads(1)
-    for k, (fn, u) in SRC_CFG.items():
-        SOURCES[k] = Source(os.path.join(src_dir, fn), u, k, stats[k] if stats else None)
+    sets, _ = layers.build_all(src_dir, stats)
+    for k, ls in sets.items():
+        SOURCES[k] = LayeredSource(ls)
     yy, xx = np.mgrid[0:OUT, 0:OUT].astype(np.float32)
     r = np.sqrt(((xx - HALF) / HALF) ** 2 + ((yy - HALF) / HALF) ** 2)
     for k, (col, (lx, ly), rad, it) in LEAK_CFG.items():
@@ -279,7 +305,7 @@ def render_shot(name, t0seg, f):
     n = int(min(56, max(1, math.ceil(ext / 1.4))))
     acc = np.zeros((OUT, OUT, 3), np.float32)
     tau = (f - t0seg) / FPS
-    field = src.rig.field(tau) if src.rig.ctrl else None
+    src.set_time(tau)
     for i in range(n):
         s = (i + 0.5) / n if n > 1 else 1.0
         ts = max(t0seg, f - shutter * (1 - s))
@@ -289,7 +315,7 @@ def render_shot(name, t0seg, f):
         cx += blur[0] * q * sc
         cy += blur[1] * q * sc
         w *= (1 + radial * q)
-        acc += src.sample(cx, cy, w, rot, field).astype(np.float32)
+        acc += src.sample(cx, cy, w, rot).astype(np.float32)
     x = acc / (255.0 * n)
     if name in rig.SPARKLE:
         x = sparkle(x, name, p1, tau)
