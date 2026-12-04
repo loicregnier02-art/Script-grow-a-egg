@@ -1,6 +1,28 @@
 # Edit — livrables et import dans Alight Motion (iPhone)
 
-## Ce qui est fait automatiquement
+## Edit « 6 images » (le plus récent)
+
+- `render/edit6_final.mp4` : la vidéo finie, à poster telle quelle.
+  - 1080 × 1080, 30 i/s, 15,47 s, HEVC (hvc1, BT.709), son AAC 256 kb/s.
+  - Ton intro (6,3 s) est reprise telle quelle. Ses 4 dernières images partent en flou blanc vers le drop.
+  - La musique démarre à 37,17 s du morceau, pour que son drop (43,47 s) tombe pile sur la coupure de l'intro (6,30 s, mesuré à 2 ms près).
+  - Ensuite, 16 temps à 129 BPM avec une frappe par temps, sur 7 plans avec les 6 images.
+  - Sortie : flash ovale, ligne, noir.
+- `render/calques_edit6_alight_motion.zip` : pour chaque image, un PNG transparent par partie, plus :
+  - le fond reconstruit (`01_fond.png`) ;
+  - le contrôle de découpe (`00_masque_parties.png`) ;
+  - l'image recomposée (`00_apercu_recompose.png`) ;
+  - `layer-manifest.json` : ordre, parent, pivot et keyframes de chaque calque.
+- Timeline, choix du moment de la musique et limites : `storyboard/edit6-storyboard.md`.
+
+Pour refaire l'animation dans Alight Motion, importe les PNG d'un dossier dans l'ordre des numéros (01 = fond, en bas). Ensuite :
+1. Place le point d'ancrage de chaque calque sur le `pivot_px` du manifeste.
+2. Relie chaque calque à son `parent` (groupe ou parentage).
+3. Recopie les rotations du manifeste (une clé toutes les 0,1 s).
+
+## Edit v5 (reconstruction de la référence)
+
+### Ce qui est fait automatiquement
 
 - `render/final_v5.mp4` : la vidéo finale, déjà montée et animée.
   - Elle se poste telle quelle, sans passer par Alight Motion.
