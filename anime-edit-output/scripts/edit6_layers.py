@@ -63,7 +63,9 @@ B = BEAT
 
 PARTS6 = {
     # 1. Debout devant la porte, tête baissée, bras ballants, journal dans la main
-    'E1': dict(file='e1_porte.png', ext=34, clean=7, near=40, absorb=True,
+    'E1': dict(file='e1_porte.png', bg_lowres=512, hull_clip='all', ext_limit=dict(ceinture=10, jambes=14),
+               grab_dark=dict(targets=['avant_bras_gauche', 'avant_bras_droit', 'main_gauche', 'main_droite'],
+                              donors=['ceinture', 'jambes'], radius=12), ext=34, clean=7, near=40, absorb=True,
                free=[[(45, 1290), (170, 1228), (330, 1258), (455, 1375), (455, 1540), (45, 1540)]],
                bg_seeds=[(100, 600), (80, 900), (920, 600), (930, 900), (960, 300), (40, 1100), (930, 1100),
                          (960, 1500), (720, 120), (300, 110), (880, 1250), (140, 1200), (20, 1300), (20, 1500),
@@ -122,7 +124,7 @@ PARTS6 = {
     ]),
 
     # 2. Appuyé, cavaliers derrière, pelle, ゴゴゴ
-    'E2': dict(file='e2_pelle.jpg', ext=24, clean=5, near=30, absorb=True,
+    'E2': dict(file='e2_pelle.jpg', bg_lowres=512, ext=24, clean=5, near=30, absorb=True,
                bg_seeds=[(60, 450), (150, 600), (500, 1100), (520, 700), (80, 1150), (100, 300), (240, 520)],
                parts=[
         dict(name='jambes', order=2, parent=None, role='pantalon',
@@ -248,7 +250,7 @@ PARTS6 = {
     ]),
 
     # 6. Face-à-face dans la grange, ゴゴゴ
-    'E6': dict(file='e6_face_a_face.jpg', ext=22, clean=5, near=24, absorb=True,
+    'E6': dict(file='e6_face_a_face.jpg', bg_lowres=512, ext=22, clean=5, near=24, absorb=True,
                bg_seeds=[(30, 300), (60, 600), (690, 740), (700, 400), (120, 220), (560, 140), (90, 780),
                          (400, 180), (650, 300)],
                parts=[
@@ -406,6 +408,22 @@ def _label_exact(rgb, matte, parts, bg_seeds=(), **kw):
             lut = np.zeros(idx.max() + 1, np.int32)
             lut[idx[ys, xs]] = lab[ys, xs]
             lab[extra] = lut[idx[extra]]
+    gd = _CUR.get('cfg', {}).get('grab_dark')
+    if gd:
+        # trait noir du contour d'une main ou d'un avant-bras que le watershed a donné à la partie de derrière :
+        # rendu à la main, sinon ce contour reste en place (tache sombre) quand la main bouge
+        names = [nm for nm, _ in parts]
+        tid = [names.index(n) + 1 for n in gd['targets']]
+        did = [names.index(n) + 1 for n in gd['donors']]
+        tgt = np.isin(lab, tid)
+        d, idx = cv2.distanceTransformWithLabels((~tgt).astype(np.uint8), cv2.DIST_L2, 5,
+                                                 labelType=cv2.DIST_LABEL_PIXEL)
+        ys, xs = np.nonzero(tgt)
+        lut = np.zeros(idx.max() + 1, np.int32)
+        lut[idx[ys, xs]] = lab[ys, xs]
+        dark = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY) < 80
+        sel = np.isin(lab, did) & dark & (d <= gd['radius'])
+        lab[sel] = lut[idx[sel]]
     # petits trous de fond enfermés dans le personnage (encre sombre que le matte rejette)
     h, w = lab.shape
     n, cc, st, _ = cv2.connectedComponentsWithStats((lab == 0).astype(np.uint8), connectivity=4)
@@ -423,6 +441,7 @@ def _label_exact(rgb, matte, parts, bg_seeds=(), **kw):
     return lab
 
 
+_CUR = {}
 layers._sfx_mask = _sfx_mask
 partseg.label_parts = _label_exact
 
@@ -475,6 +494,24 @@ def inpaint_tiles(rgb, mask, model, tile=512):
     return out
 
 
+def lowres_background(rgb, ls, model, H=512):
+    """Décor derrière le personnage repeint par LaMa à basse résolution (~512 px de haut) :
+    à cette échelle LaMa prolonge les vraies structures (planches, cadre de porte, poutres)
+    au lieu d'une tache lisse. Hors du trou, l'image d'origine reste intacte."""
+    hole = np.zeros(rgb.shape[:2], np.uint8)
+    for L in ls.layers:
+        hole |= (L['alpha'] > 0.012).astype(np.uint8)
+    hole = cv2.dilate(hole, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    h, w = hole.shape
+    k = H / h
+    sm = cv2.resize(rgb, (round(w * k), H), interpolation=cv2.INTER_AREA)
+    hm = (cv2.resize(hole, (round(w * k), H), interpolation=cv2.INTER_NEAREST) > 0).astype(np.uint8)
+    hm = cv2.dilate(hm, np.ones((3, 3), np.uint8))
+    up = cv2.resize(segment.lama_inpaint(sm, hm * 255, model), (w, h), interpolation=cv2.INTER_CUBIC)
+    hf = cv2.GaussianBlur(hole.astype(np.float32), (0, 0), 2)[..., None]
+    return np.clip(rgb * (1 - hf) + up * hf, 0, 255).astype(np.uint8)
+
+
 def prepare(src_dir, name, models):
     cfg = PARTS6[name]
     rgb = cv2.cvtColor(cv2.imread(os.path.join(src_dir, cfg['file'])), cv2.COLOR_BGR2RGB)
@@ -495,6 +532,7 @@ def build(src_dir, models, out_root, only=None):
         if cfg.get('upscale'):
             layers.PARTS[name] = _scale(cfg, cfg['upscale'])
         rgb = prepare(src_dir, name, models)
+        _CUR['cfg'] = cfg
         os.makedirs(out_root, exist_ok=True)
         cv2.imwrite(os.path.join(out_root, f'{name}_source_preparee.png'), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
         matte = segment.character_matte(rgb, os.path.join(models, 'isnet-anime.onnx'))
@@ -518,10 +556,122 @@ def build(src_dir, models, out_root, only=None):
             for L in ls.layers:                  # le corps (immobile) laisse voir ce fond repeint
                 if L['p']['name'] == 'corps':
                     L['alpha'] = (L['alpha'] * (1 - mf)).astype(np.float32)
+        if cfg.get('bg_lowres'):
+            ls.base = lowres_background(rgb, ls, os.path.join(models, 'lama_fp32.onnx'), cfg['bg_lowres'])
+        hc = cfg.get('hull_clip', [])
+        for pn in (ls.label_names if hc == 'all' else hc):
+            # le prolongement d'une partie sous les membres qui bougent reste dans sa silhouette
+            # (sinon des taches sombres apparaissent à côté du corps quand le bras s'écarte)
+            own = (ls.labels == ls.label_names.index(pn) + 1).astype(np.uint8)
+            hm = np.zeros_like(own)
+            cv2.fillConvexPoly(hm, cv2.convexHull(cv2.findNonZero(own)), 1)
+            hm = cv2.GaussianBlur(hm.astype(np.float32), (0, 0), 1.5)
+            for L in ls.layers:
+                if L['p']['name'] == pn:
+                    L['alpha'] = np.where(own > 0, L['alpha'], L['alpha'] * hm).astype(np.float32)
+        for pn, lim in cfg.get('ext_limit', {}).items():
+            # prolongement court : au-delà de `lim` px de la partie, on voit le décor reconstruit
+            own = (ls.labels == ls.label_names.index(pn) + 1).astype(np.uint8)
+            d = cv2.distanceTransform(1 - own, cv2.DIST_L2, 5)
+            k = np.clip((lim - d) / (0.4 * lim) + 1, 0, 1)
+            for L in ls.layers:
+                if L['p']['name'] == pn:
+                    L['alpha'] = (L['alpha'] * k).astype(np.float32)
         manifest[name] = dict(source=cfg['file'], **ls.export(os.path.join(out_root, name), dur=4 * BEAT))
         print(name, 'écart recomposition', manifest[name]['rebuild_mean_abs_diff'], flush=True)
     with open(man_path, 'w') as fh:
         json.dump(manifest, fh, ensure_ascii=False, indent=1)
+
+
+# ----------------------------------------------------------------- animations v2 (amples)
+# Retour utilisateur : « on ne voit pas que le personnage bouge ». Les mouvements des parties
+# sont donc nettement plus grands, calés sur le temps (balancier des bras sur 2 temps,
+# squash & stretch du corps sur chaque frappe, tête qui se relève), comme les presets
+# squash / sway / breathe du skill alight-motion-edit, mais appliqués aux calques découpés.
+
+SWING = 1 / (2 * BEAT)          # un aller-retour de bras = 2 temps
+
+
+def bounce(t, amp, n=8, dec=0.13, per=0.30):
+    """Squash sur chaque temps : écrasement immédiat puis rebond amorti."""
+    v = 0.0
+    for k in range(n):
+        x = t - k * BEAT
+        if x >= 0:
+            v += amp * math.exp(-x / dec) * math.cos(2 * math.pi * x / per)
+    return v
+
+
+def body(t):
+    b = bounce(t, 1.0)
+    return dict(sx=1 + 0.030 * b, sy=1 - 0.048 * b, rot=1.4 * sin(t, 0.55))
+
+
+STRONG = {
+    'E1': dict(
+        jambes=dict(pivot=(520, 1540), anim=body),
+        torse=dict(pivot=(520, 1540), anim=body),
+        bras_gauche=dict(anim=lambda t: dict(rot=-9.0 * sin(t, SWING, 0.3) + kick(t, [0, 2 * B], -3.0))),
+        avant_bras_gauche=dict(anim=lambda t: dict(rot=-7.0 * sin(t, SWING, -0.5))),
+        main_gauche=dict(anim=lambda t: dict(rot=-8.0 * sin(t, SWING, -1.3))),
+        journal=dict(anim=lambda t: dict(rot=4.5 * sin(t, SWING, -2.0))),
+        bras_droit=dict(anim=lambda t: dict(rot=9.0 * sin(t, SWING, 0.3) + kick(t, [B, 3 * B], 3.0))),
+        avant_bras_droit=dict(anim=lambda t: dict(rot=7.0 * sin(t, SWING, -0.5))),
+        main_droite=dict(anim=lambda t: dict(rot=8.0 * sin(t, SWING, -1.3))),
+        visage=dict(anim=lambda t: dict(rot=4.0 * sin(t, 0.6, 0.4) + kick(t, [0, 2 * B], -2.5),
+                                        dy=-24 * ease_io(t / (2 * B)) + 10 * bounce(t, 1.0, dec=0.10))),
+        cheveux=dict(anim=lambda t: dict(rot=2.5 * sin(t, 1.3)),
+                     wave=dict(root=(512, 260), length=260, dir=(0, 1), amp=10, lam=200, freq=2.0, ph=0.0)),
+        onomatopee=dict(anim=lambda t: dict(sx=1 + pulse(t, 0.18), sy=1 + pulse(t, 0.18), rot=6 * pulse(t, 1.0))),
+    ),
+    'E2': dict(
+        torse=dict(anim=lambda t: dict(sy=1 + 0.018 * sin(t, 0.85) - 0.03 * bounce(t, 1.0))),
+        bras_droit=dict(anim=lambda t: dict(rot=5.0 * sin(t, SWING, 0.2) + kick(t, [0, 2 * B], 3.0))),
+        avant_bras_droit=dict(anim=lambda t: dict(rot=-3.0 * sin(t, SWING, 0.8))),
+        main_gauche=dict(anim=lambda t: dict(rot=7.0 * sin(t, SWING, 1.4) + kick(t, [B], 4.0))),
+        visage=dict(anim=lambda t: dict(rot=4.0 * sin(t, 0.6, 0.4) + kick(t, [0, B, 2 * B], -3.0))),
+        cheveux=dict(wave=dict(root=(400, 190), length=120, dir=(1, -0.2), amp=6, lam=120, freq=2.0, ph=0.0)),
+        gogo_gauche=dict(anim=lambda t: dict(sx=1 + pulse(t, 0.16), sy=1 + pulse(t, 0.16), rot=5 * pulse(t, 1.0))),
+        gogo_droite=dict(anim=lambda t: dict(sx=1 + pulse(t, 0.16), sy=1 + pulse(t, 0.16), rot=-5 * pulse(t, 1.0))),
+    ),
+    'E3': dict(
+        boule=dict(anim=lambda t: dict(sx=1 + pulse(t, 0.07), sy=1 + pulse(t, 0.07), rot=3 * sin(t, 0.8))),
+        visage=dict(anim=lambda t: dict(rot=3.0 * sin(t, 0.7) + kick(t, [0, B], -3.5))),
+        cheveux=dict(wave=dict(root=(235, 60), length=60, dir=(0.2, -1), amp=3, lam=50, freq=2.0, ph=0.0)),
+        gogo=dict(anim=lambda t: dict(sx=1 + pulse(t, 0.12), sy=1 + pulse(t, 0.12), rot=4 * pulse(t, 1.0))),
+    ),
+    'E4': dict(
+        corps=dict(anim=lambda t: dict(sx=1 + 0.006 * sin(t, 0.8), sy=1 + 0.016 * sin(t, 0.8) - 0.02 * bounce(t, 1.0))),
+        boule=dict(anim=lambda t: dict(sx=1 + pulse(t, 0.06), sy=1 + pulse(t, 0.06), rot=3.0 * sin(t, 0.6))),
+        visage=dict(anim=lambda t: dict(rot=3.5 * sin(t, 0.6, 0.5) + kick(t, [0, 2 * B], 4.0),
+                                        dy=6 * bounce(t, 1.0, dec=0.1))),
+        cheveux=dict(anim=lambda t: dict(rot=2.0 * sin(t, 1.2)),
+                     wave=dict(root=(600, 200), length=330, dir=(1, -0.35), amp=14, lam=220, freq=2.2, ph=0.0)),
+    ),
+    'E5': dict(
+        torse=dict(anim=lambda t: dict(sy=1 + 0.016 * sin(t, 0.8) - 0.025 * bounce(t, 1.0))),
+        bras_gauche=dict(anim=lambda t: dict(rot=6.0 * sin(t, SWING, 0.5) + kick(t, [0, 2 * B], 3.0))),
+        bras_droit=dict(anim=lambda t: dict(rot=-7.0 * sin(t, SWING, 0.5) + kick(t, [B], -3.0))),
+        cheveux=dict(anim=lambda t: dict(rot=3.0 * sin(t, 1.1)),
+                     wave=dict(root=(760, 230), length=180, dir=(0.3, -1), amp=9, lam=140, freq=2.0, ph=0.0)),
+    ),
+    'E6': dict(
+        gyro=dict(anim=lambda t: dict(rot=1.8 * sin(t, 0.6), sy=1 + 0.016 * sin(t, 0.8, 1.0))),
+        cape=dict(anim=lambda t: dict(rot=3.0 * sin(t, 0.8)),
+                  wave=dict(root=(570, 330), length=420, dir=(0.25, 1), amp=16, lam=260, freq=1.6, ph=0.5)),
+        torse=dict(anim=lambda t: dict(sy=1 + 0.016 * sin(t, 0.8) - 0.025 * bounce(t, 1.0))),
+        bras_gauche=dict(anim=lambda t: dict(rot=5.5 * sin(t, SWING, 0.3) + kick(t, [B], 3.0))),
+        bras_droit=dict(anim=lambda t: dict(rot=-5.0 * sin(t, SWING, 1.2) + kick(t, [0], -3.5))),
+        main_droite=dict(anim=lambda t: dict(rot=-6.0 * sin(t, SWING, 1.8))),
+        gogo=dict(anim=lambda t: dict(sx=1 + pulse(t, 0.14), sy=1 + pulse(t, 0.14), rot=4 * pulse(t, 1.0))),
+    ),
+}
+ANIM_LEVEL = os.environ.get('EDIT6_ANIM', 'strong')
+if ANIM_LEVEL == 'strong':
+    for _img, _over in STRONG.items():
+        for _p in PARTS6[_img]['parts']:
+            if _p['name'] in _over:
+                _p.update(_over[_p['name']])
 
 
 def register():

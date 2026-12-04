@@ -1,4 +1,4 @@
-# Edit « 6 images » : storyboard et timeline
+# Edit « 6 images » v2 : storyboard et timeline
 
 - **Format** : 1080 × 1080, 30 i/s, HEVC (hvc1, BT.709), environ 15,5 s.
 - **Intro et musique** : celles fournies par l'utilisateur.
@@ -26,34 +26,49 @@ Les deux autres drops possibles :
 - 6,5 s : début du morceau, sans montée ;
 - 60 s : coupure plus courte que l'intro.
 
-## Timeline
+## Timeline v2
 
-Les temps de la musique sont notés `t0`, `t1`… `t16`. Une frappe tombe sur chaque temps.
+Les temps de la musique sont notés `t0`, `t1`… `t16`. Une frappe (shake) tombe sur chaque temps. Sur les temps sans coupe, s'ajoute un zoom punch : 112 %, ou 116 % sur t2 et t13, avec retour en 0,3 s.
 
-| Images | Temps (s) | Temps musique | Plan | Cadrage et caméra | Animation des calques | Effets |
+| Images | Temps (s) | Temps musique | Plan | Entrée / caméra | Animation des calques | Effets |
 |---|---|---|---|---|---|---|
 | 0–188 | 0–6,27 | pont | Intro fournie | telle quelle | — | 4 dernières images : flou vertical et blanc qui monte |
-| 189–216 | 6,30–7,20 | t0–t1 | 4 (blessé, gros plan) | punch arrière de 46 % en 13 images (ease-out) avec redressement de −2,5°, puis dérive | tête, cheveux au vent, boule qui pulse, aiguille du cadran qui tremble | flash blanc 2 images, shake 7 %, puis shake 4,5 % |
-| 217–258 | 7,23–8,60 | t2–t4 | 1 (devant la porte) | flou fouetté vertical, punch arrière de 36 % sur la tête, puis descente lente vers les mains | les deux bras se balancent (épaule → coude → main), la tête se relève, le journal suit la main, ス… pulse | 3 shakes, flash léger sur t4, voile chaud |
-| 259–286 | 8,63–9,53 | t5–t6 | 6 (face-à-face) | glitch vertical d'entrée de 9 images, punch arrière de 37 % | bras et main sur le revolver, cape qui ondule, ゴゴゴ qui pulse | trame de points noir et blanc, inversée sur t6 |
-| 287–313 | 9,57–10,43 | t7–t8 | 3 (cadran) | punch avant de 25 % sur le cadran, rotation 2° → 0 | **l'aiguille bat la mesure** (−34°, puis retour sur chaque temps), tête, boule, ゴゴ | flash 2 images, teinte unie bleue sur t8 |
-| 314–341 | 10,47–11,37 | t9–t10 | 2 (pelle, cavaliers) | punch arrière de 36 % sur le visage, puis pan rapide vers le bas jusqu'aux mains et ゴゴ | bras replié, main sur la ceinture, tête, ゴゴ qui pulsent | flash, flou de mouvement du pan |
-| 342–369 | 11,40–12,30 | t11–t12 | 5 (fenêtre, de dos) | glitch vertical d'entrée, punch arrière de 33 % | les deux bras se balancent, cheveux | rais de lumière renforcés (glow), voile doré |
-| 370–411 | 12,33–13,70 | t13–t15 | 4 (gros plan) | flash, TGP sur les yeux, punch arrière, dérive, puis zoom-through sur l'œil (ease-in, bascule −4°) | comme au drop | flash 2 images, shakes |
+| 189–244 | 6,30–8,13 | t0–t3 | **1 (porte), juste après l'intro** | arrive en zoom (450 → 800 px, bascule −3° → 0), flou fouetté vertical sur t2, descente jusqu'aux mains, puis sortie en zoom-through vers la tête | bras qui balancent sur 2 temps (épaule ±9°, coude ±7°, main ±8°), corps qui s'écrase et rebondit sur chaque temps, tête qui se relève, journal, ス… qui pulse | flash blanc + glitch au drop, tilt de 6° sur t2 |
+| 245–272 | 8,17–9,07 | t4–t5 | 4 (blessé) | entre en zoom depuis le zoom-through | tête qui hoche sur les temps, cheveux au vent, boule qui pulse, respiration | flash, zoom blur |
+| 273–299 | 9,10–9,97 | t6–t7 | 6 (face-à-face) | glitch d'entrée, punch arrière, sortie en whip vers la droite | cape qui ondule fort, bras, main sur le revolver, personnage de droite, ゴゴゴ | trame noir et blanc, inversée 3 images sur t7 |
+| 300–327 | 10,00–10,90 | t8–t9 | 3 (cadran) | arrive en glissant (whip horizontal) | **l'aiguille bat la mesure**, tête, boule, ゴゴ | flash, teinte bleue et tilt −6° sur t9 |
+| 328–355 | 10,93–11,83 | t10–t11 | 2 (pelle) | **spin_in** (−100° → 0), puis pan rapide vers le bas | bras, main, tête, cheveux, corps qui rebondit, ゴゴ | flash, flou fouetté |
+| 356–383 | 11,87–12,77 | t12–t13 | 5 (fenêtre) | glitch d'entrée, punch arrière, sortie en zoom-through sur la tête | les deux bras balancent, cheveux, respiration | glow doré, tilt 5° sur t13 |
+| 384–411 | 12,80–13,70 | t14–t15 | 4 (gros plan) | flash, punch arrière, puis zoom-through dans l'œil (bascule −5°) | comme au plan 2 | flash, shakes |
 | 412–424 | 13,73–14,13 | t16 | Sortie | flash ovale, ligne qui se rétracte, point qui s'éteint | — | — |
 | 425–463 | 14,17–15,47 | — | Noir | — | — | la musique continue puis s'éteint en fondu sur 0,45 s |
+
+## Ancienne méthode ou nouveau skill (alight-motion-edit) : ce qui a été gardé
+
+| Point | Choix | Pourquoi |
+|---|---|---|
+| Animation du personnage | **ancienne** : calques découpés (ISNet + watershed), pivots et parents | Le skill anime un PNG entier (squash, sway). Les membres ne bougent que si le personnage est découpé en morceaux, ce que fait l'ancienne chaîne. Ses presets ont quand même inspiré les mouvements v2 (squash & stretch, balancier). |
+| Détection du drop | **ancienne** (mesure à 43,474 s) | `beatmap.py` du skill plaçait le drop à 39,99 s, dans le pont calme, avec une grille de temps décalée. |
+| Shakes | **ancienne** : bible v2 mesurée, 1 position toutes les 3 images | Mesurés sur les vidéos de référence. Le `shake` du skill bouge toutes les 2 images avec une amplitude fixe en pixels. |
+| Fin | **ancienne** : sortie de la famille A + 1,3 s de noir | Mesurée sur les références. Le `tv_off` du skill est gardé dans le projet AM. |
+| Trame de points, glitch, étalonnage | **anciens** | Absents du skill (la trame se règle à la main dans AM). |
+| Zoom punch sur les temps sans coupe | **skill** | Donne un impact par temps en plus du shake. |
+| Transitions variées | **skill** | zoom_transition in/out, whip (flou directionnel), spin_in, slide, glitch. En v1, presque tout était un punch arrière. |
+| Tilt (coup de rotation avec rebond) | **skill** | Sur 3 accents. |
+| Bords en miroir (Tile) | **skill** | Plus de bord étiré pendant les shakes forts et le spin. |
+| Projet Alight Motion `.xml`, guide, zip | **skill** | `export_am6.py` calcule les keyframes de chaque morceau et les passe à `build_am_xml.py`. Contrôlé avec `preview_plan.py`. |
 
 ## Règles de la bible appliquées
 
 - **Une frappe par temps.** 16 rafales :
-  - amplitude de 4,5 % de la largeur vue, 5,5 % sur les changements de plan, 7 % au drop ;
+  - amplitude de 4,8 % de la largeur vue, 5,5 % sur les changements de plan, 7 % au drop ;
   - rotation jusqu'à 1,1–1,6° ;
   - nouvelle position toutes les 3 images (1 image en mouvement floue, 2 images nettes), puis arrêt net.
-- **Plans de 2 temps.** Deux plans de 3 temps « encaissent » plusieurs frappes : l'image 1 et le final.
+- **Plans de 2 temps.** Seule l'image 1, sur le drop, dure 4 temps, pour qu'on voie bien le personnage bouger.
 - **Punch d'entrée.** 25 à 46 % en 12 à 13 images (0,4 s) avec ease-out, le plus souvent arrière.
 - **Accents.**
   - 6 flashs blancs, soit environ 1 par seconde.
-  - 2 glitchs verticaux.
+  - 3 glitchs verticaux (drop, plan 3, plan 6).
   - 2 changements de traitement : la trame noir et blanc et la teinte bleue.
 - **Couleur.**
   - Une dominante par plan : rose, ambre, noir et blanc, violet, vert, or.
@@ -82,6 +97,11 @@ Retouches des sources :
 - **Image 3** (350 × 452 px) : agrandie ×3 avant la découpe.
 - **Image 5** : les deux cartouches de texte vides (rectangles blancs) sont repeints par LaMa, à pleine résolution.
 - **Image 4** : son filigrane est conservé.
+- **Images 1, 2 et 6 (v2)** : le décor derrière le personnage est repeint par LaMa à basse résolution (512 px de haut). À cette échelle, LaMa prolonge les vraies planches, le cadre de porte et les poutres au lieu d'une tache lisse. C'est nécessaire, car les bras s'écartent beaucoup plus qu'en v1.
+- **Image 1 (v2)** :
+  - le trait noir du contour des mains, que la découpe avait laissé à la ceinture et au pantalon, est rendu aux mains ;
+  - le prolongement de la ceinture et du pantalon sous les mains est raccourci ;
+  - sans ces deux corrections, des taches sombres apparaissaient à côté des hanches quand les bras balancent.
 
 ## Limites
 

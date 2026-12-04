@@ -1,24 +1,39 @@
 # Edit — livrables et import dans Alight Motion (iPhone)
 
-## Edit « 6 images » (le plus récent)
+## Edit « 6 images » v2 (le plus récent)
 
-- `render/edit6_final.mp4` : la vidéo finie, à poster telle quelle.
+- `render/edit6_v2.mp4` : la vidéo finie, à poster telle quelle.
   - 1080 × 1080, 30 i/s, 15,47 s, HEVC (hvc1, BT.709), son AAC 256 kb/s.
-  - Ton intro (6,3 s) est reprise telle quelle. Ses 4 dernières images partent en flou blanc vers le drop.
-  - La musique démarre à 37,17 s du morceau, pour que son drop (43,47 s) tombe pile sur la coupure de l'intro (6,30 s, mesuré à 2 ms près).
-  - Ensuite, 16 temps à 129 BPM avec une frappe par temps, sur 7 plans avec les 6 images.
-  - Sortie : flash ovale, ligne, noir.
-- `render/calques_edit6_alight_motion.zip` : pour chaque image, un PNG transparent par partie, plus :
-  - le fond reconstruit (`01_fond.png`) ;
-  - le contrôle de découpe (`00_masque_parties.png`) ;
-  - l'image recomposée (`00_apercu_recompose.png`) ;
-  - `layer-manifest.json` : ordre, parent, pivot et keyframes de chaque calque.
-- Timeline, choix du moment de la musique et limites : `storyboard/edit6-storyboard.md`.
+  - Ton intro (6,3 s) est reprise telle quelle, puis **l'image 1 (la porte) arrive sur le drop**.
+  - La musique démarre à 37,17 s du morceau, pour que son drop (43,47 s) tombe pile à la fin de l'intro (6,30 s).
+  - Les personnages bougent nettement :
+    - les bras se balancent sur 2 temps (épaule, coude, main) ;
+    - le corps s'écrase et rebondit sur chaque temps ;
+    - la tête se relève, les cheveux et la cape ondulent.
+- `render/am_edit6/edit6_images.zip` : **le projet Alight Motion** (fait avec le skill alight-motion-edit). Il contient :
+  - `edit6_images.xml` : le projet ;
+  - les PNG de chaque morceau, l'intro et la musique déjà coupée ;
+  - `GUIDE_MONTAGE.md` : chaque calque, chaque keyframe, chaque effet.
+- `render/calques_edit6_alight_motion.zip` : les calques bruts (un PNG transparent par partie, décor reconstruit, `layer-manifest.json`).
+- Timeline, choix du moment de la musique et comparaison ancien / nouveau skill : `storyboard/edit6-storyboard.md`.
 
-Pour refaire l'animation dans Alight Motion, importe les PNG d'un dossier dans l'ordre des numéros (01 = fond, en bas). Ensuite :
-1. Place le point d'ancrage de chaque calque sur le `pivot_px` du manifeste.
-2. Relie chaque calque à son `parent` (groupe ou parentage).
-3. Recopie les rotations du manifeste (une clé toutes les 0,1 s).
+### Importer le projet Alight Motion
+
+**Android** (format vérifié sur Alight Motion 5.0.273) :
+1. Dézippe `edit6_images.zip` dans `Téléchargements/edit6_images/`, soit `/storage/emulated/0/Download/edit6_images/`.
+2. Ouvre `edit6_images.xml` avec Alight Motion.
+3. Si un média apparaît vide : sélectionne le calque, puis **Couleur & Remplissage → Média**, et choisis le fichier du même nom.
+
+**iPhone** : les chemins Android ne s'appliquent pas.
+- L'import du XML peut marcher, mais il faudra remplacer chaque média dans l'app (même manipulation que ci-dessus).
+- Sinon, suis `GUIDE_MONTAGE.md`, qui donne toutes les valeurs à la main.
+
+Les morceaux du personnage n'ont pas besoin de parentage dans l'app. Leur position, rotation et échelle sont déjà calculées image par image : caméra, shakes, zoom punch et chaîne épaule → coude → main. Ils restent donc collés comme dans le MP4.
+
+Trois effets du MP4 sont à régler à la main dans l'app :
+- l'ondulation des cheveux et de la cape (Wave Warp) ;
+- la trame de points du plan 3 (le XML le met seulement en noir et blanc) ;
+- l'étalonnage par plan et le glow.
 
 ## Edit v5 (reconstruction de la référence)
 

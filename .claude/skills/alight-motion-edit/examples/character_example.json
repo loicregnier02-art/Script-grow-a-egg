@@ -1,0 +1,238 @@
+{
+ "title": "Perso qui danse",
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "duration": 6.0,
+ "audio": "musique.mp3",
+ "beats": [
+  0.5,
+  1.0,
+  1.5,
+  2.0,
+  2.5,
+  3.0,
+  3.5,
+  4.0,
+  4.5,
+  5.0,
+  5.5
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "fond.png",
+   "label": "FOND",
+   "start": 0,
+   "end": 6,
+   "anim": [
+    {
+     "p": "zoom_in",
+     "start": 0,
+     "end": 6,
+     "amount": 1.08
+    },
+    {
+     "p": "zoom_punch",
+     "at": "b3",
+     "amount": 1.08,
+     "dur": 0.3
+    },
+    {
+     "p": "shake",
+     "at": "b3",
+     "amp": 18,
+     "rot": 1.5,
+     "dur": 0.3
+    }
+   ],
+   "note": "Fond derrière le perso (léger zoom + impact au b3)."
+  },
+  {
+   "type": "image",
+   "src": "corps.png",
+   "label": "PERSO - corps",
+   "fit": "none",
+   "x": 540,
+   "y": 1180,
+   "start": 0,
+   "end": 6,
+   "mirror_edges": false,
+   "motion_blur": 1.2,
+   "anim": [
+    {
+     "p": "slide_in",
+     "at": 0,
+     "frm": "left",
+     "dur": 0.45
+    },
+    {
+     "p": "walk",
+     "start": 0,
+     "end": 0.9
+    },
+    {
+     "p": "jump",
+     "at": "b2",
+     "height": 220,
+     "dur": 0.55
+    },
+    {
+     "p": "squash",
+     "at": "b3",
+     "amount": 0.12
+    },
+    {
+     "p": "breathe",
+     "start": 3.4,
+     "end": 5.6
+    },
+    {
+     "p": "float",
+     "start": 3.4,
+     "end": 5.6,
+     "amp": 10
+    },
+    {
+     "p": "pop_out",
+     "at": 6.0,
+     "dur": 0.3
+    }
+   ],
+   "note": "PNG détouré du corps sans le bras droit."
+  },
+  {
+   "type": "image",
+   "src": "bras_pivot.png",
+   "label": "PERSO - bras (pivot à l'épaule)",
+   "fit": "none",
+   "x": 610,
+   "y": 1010,
+   "start": 0,
+   "end": 6,
+   "mirror_edges": false,
+   "motion_blur": 1.2,
+   "anim": [
+    {
+     "p": "slide_in",
+     "at": 0,
+     "frm": "left",
+     "dur": 0.45
+    },
+    {
+     "p": "walk",
+     "start": 0,
+     "end": 0.9
+    },
+    {
+     "p": "jump",
+     "at": "b2",
+     "height": 220,
+     "dur": 0.55
+    },
+    {
+     "p": "float",
+     "start": 3.4,
+     "end": 5.6,
+     "amp": 10
+    },
+    {
+     "p": "keys",
+     "prop": "rot",
+     "keys": [
+      [
+       3.4,
+       0,
+       "linear"
+      ],
+      [
+       3.65,
+       -35,
+       "sine"
+      ],
+      [
+       3.9,
+       20,
+       "sine"
+      ],
+      [
+       4.15,
+       -35,
+       "sine"
+      ],
+      [
+       4.4,
+       20,
+       "sine"
+      ],
+      [
+       4.65,
+       0,
+       "sine"
+      ]
+     ]
+    },
+    {
+     "p": "pop_out",
+     "at": 6.0,
+     "dur": 0.3
+    }
+   ],
+   "note": "Astuce pivot : le PNG du bras est centré sur l'ÉPAULE (canevas agrandi, bras d'un seul côté), donc la rotation tourne autour de l'épaule. On recopie les déplacements du corps (slide/walk/jump/float) pour qu'il suive. Salut de la main de 3.4 s à 4.65 s."
+  },
+  {
+   "type": "text",
+   "text": "HELLO !",
+   "label": "TEXTE",
+   "y": 520,
+   "size": 110,
+   "weight": 900,
+   "start": "b6",
+   "end": 6,
+   "outline": 8,
+   "anim": [
+    {
+     "p": "pop_in",
+     "at": "b6",
+     "dur": 0.35
+    },
+    {
+     "p": "tilt",
+     "at": "b8",
+     "deg": -8
+    }
+   ]
+  },
+  {
+   "type": "rect",
+   "color": "#ffffffff",
+   "label": "FLASH",
+   "start": 0,
+   "end": 6,
+   "opacity": 1,
+   "anim": [
+    {
+     "p": "flash",
+     "at": "b2",
+     "dur": 0.2,
+     "peak": 0.8
+    }
+   ],
+   "motion_blur": null,
+   "note": "Solide blanc : invisible sauf pendant le flash (le preset flash part de 0 et revient à 0)."
+  }
+ ],
+ "fx": [
+  {
+   "p": "dblur",
+   "at": "b3",
+   "strength": 0.15,
+   "angle": 0
+  },
+  {
+   "p": "rgb",
+   "at": "b3",
+   "strength": 0.08
+  }
+ ]
+}

@@ -46,40 +46,77 @@ b = BEATS
 # cam : clés (image, (cx, cy, win), easing) en pixels de l'image source préparée ; win = largeur vue
 # rot : clés (image, degrés)
 SHOTS = [
-    dict(name='E4', f0=b[0], f1=b[2], look='rose', scale=2.0,
-         cam=[(b[0], (700, 300, 520)), (b[0] + 13, (660, 400, 760), 'out'), (b[2], (650, 420, 820), 'lin')],
-         rot=[(b[0], -2.5), (b[0] + 13, 0.0, 'out')]),
-    dict(name='E1', f0=b[2], f1=b[5], look='ambre', scale=1.6,
-         cam=[(b[2], (512, 430, 560)), (b[2] + 13, (512, 520, 760), 'out'), (b[3] + 2, (512, 560, 790), 'lin'),
-              (b[5], (505, 930, 860), 'inout')],
-         rot=[(b[2], 1.5), (b[2] + 13, 0.0, 'out')]),
-    dict(name='E6', f0=b[5], f1=b[7], look='trame', scale=1.9,
-         cam=[(b[5], (330, 330, 430)), (b[5] + 13, (360, 410, 590), 'out'), (b[7], (360, 420, 610), 'lin')],
-         rot=[(b[5], 0.0)]),
-    dict(name='E3', f0=b[7], f1=b[9], look='violet', scale=1.6,
-         cam=[(b[7], (540, 640, 960)), (b[7] + 13, (620, 560, 720), 'out'), (b[9], (630, 560, 690), 'lin')],
-         rot=[(b[7], 2.0), (b[7] + 13, 0.0, 'out')]),
-    dict(name='E2', f0=b[9], f1=b[11], look='vert', scale=2.6,
-         cam=[(b[9], (360, 270, 330)), (b[9] + 12, (320, 380, 450), 'out'), (b[10], (318, 400, 460), 'lin'),
-              (b[10] + 11, (295, 800, 480), 'inout'), (b[11], (295, 815, 480), 'lin')],
-         rot=[(b[9], -2.0), (b[9] + 12, 0.0, 'out')]),
-    dict(name='E5', f0=b[11], f1=b[13], look='or', scale=1.4,
-         cam=[(b[11], (640, 440, 700)), (b[11] + 13, (580, 530, 930), 'out'), (b[13], (575, 545, 950), 'lin')],
-         rot=[(b[11], -1.5), (b[11] + 13, 0.0, 'out')]),
-    dict(name='E4', f0=b[13], f1=b[16], look='rose', scale=2.4, key='E4b',
-         cam=[(b[13], (720, 275, 380)), (b[13] + 13, (700, 330, 560), 'out'), (b[15], (650, 420, 760), 'inout'),
+    # 1. image 1 (porte) sur le drop : arrive en zoom (zoom_transition_in), flash + glitch ;
+    #    descend vers les mains pendant que les bras balancent ; sort en zoom-through
+    dict(name='E1', f0=b[0], f1=b[4], look='ambre', scale=1.7,
+         cam=[(b[0], (512, 520, 450)), (b[0] + 11, (512, 600, 800), 'out'), (b[2], (512, 640, 830), 'lin'),
+              (b[2] + 10, (512, 890, 880), 'inout'), (b[4] - 7, (512, 930, 900), 'lin'),
+              (b[4] - 1, (512, 640, 470), 'in')],
+         rot=[(b[0], -3.0), (b[0] + 11, 0.0, 'out')]),
+    # 2. gros plan blessé : entre en zoom depuis le zoom-through
+    dict(name='E4', f0=b[4], f1=b[6], look='rose', scale=2.0,
+         cam=[(b[4], (700, 320, 420)), (b[4] + 11, (660, 400, 760), 'out'), (b[6], (650, 420, 800), 'lin')],
+         rot=[(b[4], -2.5), (b[4] + 11, 0.0, 'out')]),
+    # 3. face-à-face en trame : entrée par glitch, sortie en whip vers la gauche
+    dict(name='E6', f0=b[6], f1=b[8], look='trame', scale=1.9,
+         cam=[(b[6], (330, 330, 430)), (b[6] + 12, (360, 410, 590), 'out'), (b[8] - 5, (362, 418, 605), 'lin'),
+              (b[8] - 1, (640, 418, 605), 'in')],
+         rot=[(b[6], 0.0)]),
+    # 4. cadran : arrive en glissant depuis la droite (whip), l'aiguille bat la mesure
+    dict(name='E3', f0=b[8], f1=b[10], look='violet', scale=1.6,
+         cam=[(b[8], (250, 580, 720)), (b[8] + 8, (630, 570, 720), 'out'), (b[10], (630, 560, 690), 'lin')],
+         rot=[(b[8], 0.0)]),
+    # 5. pelle : entrée en tournant (spin_in), puis pan rapide vers le bas jusqu'aux ゴゴ
+    dict(name='E2', f0=b[10], f1=b[12], look='vert', scale=2.6,
+         cam=[(b[10], (360, 280, 240)), (b[10] + 12, (330, 330, 380), 'out'), (b[11], (325, 360, 420), 'lin'),
+              (b[11] + 10, (295, 800, 480), 'inout'), (b[12], (295, 815, 480), 'lin')],
+         rot=[(b[10], -100.0), (b[10] + 12, 0.0, 'out')]),
+    # 6. fenêtre : glitch d'entrée, punch arrière, sort en zoom-through sur la tête
+    dict(name='E5', f0=b[12], f1=b[14], look='or', scale=1.4,
+         cam=[(b[12], (640, 440, 700)), (b[12] + 12, (580, 530, 930), 'out'), (b[14] - 7, (575, 540, 950), 'lin'),
+              (b[14] - 1, (730, 260, 480), 'in')],
+         rot=[(b[12], -1.5), (b[12] + 12, 0.0, 'out'), (b[14] - 7, 0.0), (b[14] - 1, 5.0, 'in')]),
+    # 7. final : gros plan, flash, puis zoom-through dans l'œil -> extinction TV
+    dict(name='E4', f0=b[14], f1=b[16], look='rose', scale=2.4, key='E4b',
+         cam=[(b[14], (720, 280, 330)), (b[14] + 11, (690, 360, 620), 'out'), (b[15] + 4, (660, 410, 700), 'lin'),
               (b[16] - 1, (735, 265, 260), 'in')],
-         rot=[(b[13], 0.0), (b[15], 0.0), (b[16] - 1, -4.0, 'in')]),
+         rot=[(b[14], 3.0), (b[14] + 11, 0.0, 'out'), (b[15] + 4, 0.0), (b[16] - 1, -5.0, 'in')]),
 ]
+CUTS = [s['f0'] for s in SHOTS]
 
-# frappes : (image, amplitude en fraction de la largeur vue, rotation max en degrés, durée en images)
-HITS = [(b[0], 0.070, 1.6, 10)] + [(b[k], 0.055 if k in (2, 5, 7, 9, 11, 13) else 0.045, 1.1, 9) for k in range(1, 15)] \
-    + [(b[15], 0.025, 0.6, 6)]
-FLASH = {b[0]: 1.0, b[0] + 1: 0.55, b[2]: 0.6, b[4]: 0.45, b[7]: 0.9, b[7] + 1: 0.4, b[9]: 0.7,
-         b[13]: 1.0, b[13] + 1: 0.5}
-GLITCH = [(b[5], 9), (b[11], 9)]
-WHIP = {b[2]: (0, 1.0), b[2] + 1: (0, 0.6), b[2] + 2: (0, 0.25), b[10]: (0, 0.0)}   # flou directionnel (dx, dy)·win
-BLUE = {b[8]: 1.0, b[8] + 1: 1.0, b[8] + 2: 0.6}
+# frappes (bible v2, mesuré) : (image, amplitude en fraction de la largeur vue, rotation max, durée en images)
+HITS = [(b[0], 0.070, 1.6, 10)] + [(b[k], 0.055 if b[k] in CUTS else 0.048, 1.3, 9) for k in range(1, 15)] \
+    + [(b[15], 0.030, 0.8, 6)]
+# zoom punch sur les temps sans coupe (skill alight-motion-edit : 100 -> 112-118 %, retour en 0,3 s expo_out)
+PUNCH = {b[k]: (1.16 if k in (2, 13) else 1.12) for k in range(1, 16) if b[k] not in CUTS}
+# tilt (skill alight-motion-edit) : coup de rotation avec rebond sur 2 accents
+TILT = {b[2]: 6.0, b[9]: -6.0, b[13]: 5.0}
+FLASH = {b[0]: 1.0, b[0] + 1: 0.55, b[2]: 0.4, b[4]: 0.7, b[8]: 0.6, b[10]: 0.8, b[14]: 1.0, b[14] + 1: 0.5}
+GLITCH = [(b[0], 6), (b[6], 9), (b[12], 9)]
+WHIP = {b[2]: (0, 0.5), b[2] + 1: (0, 0.5), b[2] + 2: (0, 0.3),
+        b[8] - 2: (0.8, 0), b[8] - 1: (1.2, 0), b[8]: (1.2, 0), b[8] + 1: (0.7, 0), b[8] + 2: (0.3, 0),
+        b[11] + 3: (0, 0.4), b[11] + 4: (0, 0.5), b[11] + 5: (0, 0.4)}
+BLUE = {b[9]: 1.0, b[9] + 1: 1.0, b[9] + 2: 0.6}
+
+
+def punch(f):
+    """Facteur d'échelle du zoom punch (1 = rien)."""
+    v = 1.0
+    for t0, amt in PUNCH.items():
+        x = f - t0
+        if 0 <= x < 10:
+            env = min(1.0, (x + 1) / 1.0) * (1 - e_out(min(1.0, x / 9.0)))
+            v *= 1 + (amt - 1) * env
+    return v
+
+
+def tilt(f):
+    r = 0.0
+    for t0, deg in TILT.items():
+        x = (f - t0) / FPS
+        if 0 <= x < 0.45:
+            r += deg * math.exp(-x / 0.12) * math.cos(2 * math.pi * x / 0.5)
+    return r
 
 
 def keyed(f, keys):
@@ -136,7 +173,7 @@ def camera(s, f):
     for t0, amp, r, dur in HITS:
         x, y, z = shake30(f, t0, amp, r, dur, t0)
         dx, dy, dr = dx + x, dy + y, dr + z
-    return cx + dx * win, cy + dy * win, win, rot + dr
+    return cx + dx * win, cy + dy * win, win / punch(f), rot + dr + tilt(f)
 
 
 # ----------------------------------------------------------------- look
@@ -182,7 +219,7 @@ def halftone(x, invert):
 
 def grade(x, look, f=0):
     if look == 'trame':
-        return halftone(x, invert=f >= b[6])
+        return halftone(x, invert=b[7] <= f < b[7] + 3)     # inversion brève sur le 2e temps (lisibilité)
     tint, sat, con, gl, leak = LOOKS[look]
     x = np.clip(x * np.array(tint, np.float32), 0, 1)
     lum = (x @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
@@ -201,11 +238,24 @@ SOURCES = {}
 LAYERS_DIR = None
 
 
+class MirrorSource(LayeredSource):
+    """Comme LayeredSource, mais les bords sont en miroir (équivalent de l'effet Tile miroir d'AM)."""
+
+    def sample(self, cx, cy, win, rot_deg):
+        f, img = min(self.levels, key=lambda L: abs(math.log(win * L[0] / OUT) - math.log(1.08)))
+        k = win / OUT
+        th = math.radians(rot_deg)
+        ca, sa = math.cos(th) * k, math.sin(th) * k
+        ox = cx + ca * self.gx - sa * self.gy
+        oy = cy + sa * self.gx + ca * self.gy
+        return cv2.remap(img, ox * f, oy * f, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
+
+
 def source(s):
     key = s.get('key', s['name'])
     if key not in SOURCES:
         ls = layers.LayerSet.load(s['name'], os.path.join(LAYERS_DIR, s['name']))
-        SOURCES[key] = LayeredSource(ls, s['scale'])
+        SOURCES[key] = MirrorSource(ls, s['scale'])
     return SOURCES[key]
 
 
