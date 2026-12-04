@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "analyzed_at": "2026-12-03",
+  "source": {
+    "file": "snaptik_7711156489938947361_hd.mp4",
+    "duration_s": 14.0,
+    "width": 1080,
+    "height": 1080,
+    "aspect": "1:1",
+    "fps": 60,
+    "video_codec": "hevc",
+    "audio": {"codec": "aac", "sample_rate": 44100, "channels": 2}
+  },
+  "confidence_legend": {"observed": "visible ou mesuré", "estimated": "approximatif", "unknown": "non déterminable"},
+  "structure": {
+    "acts": [
+      {"name": "intro_calme", "start": 0.0, "end": 7.85, "avg_shot_s": 2.6, "energy": "faible", "ends_with": "fade_to_black"},
+      {"name": "drop_rythme", "start": 7.85, "end": 12.95, "avg_shot_s": 1.0, "energy": "forte"},
+      {"name": "outro", "start": 12.95, "end": 14.0, "energy": "chute", "effect": "tv_off"}
+    ],
+    "shot_count": 8,
+    "avg_shot_s": 1.6
+  },
+  "shots": [
+    {"id": 1, "start": 0.0, "end": 3.53, "framing": "gros_plan", "subject": "visage antagoniste", "camera": "quasi_statique", "effects": ["defocus_ouverture", "sous_titre"], "transition_in": "debut", "confidence": "observed"},
+    {"id": 2, "start": 3.53, "end": 5.90, "framing": "plan_large", "subject": "groupe dans la neige", "camera": "statique_animation_source", "effects": ["bokeh_vers_blanc_5.07-5.90"], "transition_in": "cut", "confidence": "observed"},
+    {"id": 3, "start": 5.90, "end": 7.85, "framing": "detail", "subject": "objets cles", "camera": "glissement_entree_y_rotation_ease_out", "effects": ["vignette", "fade_to_black_7.18-7.85"], "transition_in": "cut_sur_flash", "confidence": "observed"},
+    {"id": 4, "start": 7.87, "end": 9.15, "framing": "plan_large", "subject": "personnage accroupi paysage", "camera": "push_in_reveal_puis_zoom_punch_puis_push_lent", "effects": ["radial_blur", "shake", "glitch_flash_8.50", "lens_flare"], "transition_in": "reveal_depuis_noir", "confidence": "observed"},
+    {"id": 5, "start": 9.40, "end": 10.48, "framing": "tres_gros_plan", "subject": "visage", "camera": "tenu_micro_push", "effects": ["bloom"], "transition_in": "zoom_through_9.00-9.40", "confidence": "observed"},
+    {"id": 6, "start": 10.48, "end": 11.78, "framing": "plan_moyen_large", "subject": "personnage agenouille ciel rose", "camera": "shake_entree", "effects": ["motion_blur_horizontal", "glitch_flash_11.10"], "transition_in": "cut_shake", "confidence": "observed"},
+    {"id": 7, "start": 11.78, "end": 12.40, "framing": "tres_gros_plan", "subject": "yeux joue", "camera": "shake_entree_puis_push_lent", "effects": ["motion_blur"], "transition_in": "cut_shake", "confidence": "observed"},
+    {"id": 8, "start": 12.40, "end": 12.95, "framing": "tres_gros_plan", "subject": "visage cheveux au vent", "camera": "tenu", "effects": [], "transition_in": "fondu_flou_court", "confidence": "estimated"},
+    {"id": 9, "start": 12.95, "end": 14.0, "framing": "outro", "camera": "tv_off_scaleY_puis_scaleX", "effects": ["flash_blanc_vignette"], "transition_in": "cut_sur_flash", "confidence": "observed"}
+  ],
+  "shakes": [
+    {"id": "S1", "start": 7.87, "end": 8.10, "frames_60fps": 14, "axis": "xy", "amplitude_pct_frame": [5, 9], "intensity": "forte", "decay": "rapide", "trigger": "drop_7.88", "confidence": "estimated"},
+    {"id": "G1", "type": "glitch_flash", "start": 8.50, "end": 8.58, "frames_60fps": 5, "axis": "y_saut_plus_stries_verticales", "amplitude_pct_frame": [7, 7], "scale_jump_pct": [15, 25], "intensity": "forte", "decay": "immediate", "trigger": "beat_8.53", "confidence": "estimated"},
+    {"id": "S2", "start": 10.48, "end": 10.72, "frames_60fps": 14, "axis": "x_puis_xy", "amplitude_pct_frame": [1, 12], "intensity": "forte_vers_moyenne", "decay": "amortie_0.25s", "trigger": "beat_10.49", "confidence": "estimated"},
+    {"id": "G2", "type": "glitch_flash", "start": 11.10, "end": 11.20, "frames_60fps": 6, "axis": "y_saut_plus_stries_verticales", "amplitude_pct_frame": [17, 17], "intensity": "forte", "decay": "immediate", "trigger": "beat_11.14", "confidence": "estimated"},
+    {"id": "S3", "start": 11.78, "end": 11.97, "frames_60fps": 12, "axis": "xy", "amplitude_pct_frame": [10, 20], "intensity": "forte", "decay": "rapide", "trigger": "beat_11.79", "confidence": "estimated_low"},
+    {"id": "E1", "type": "entree_glissement", "start": 5.90, "end": 6.15, "frames_60fps": 15, "axis": "y_plus_rotation", "amplitude_pct_frame": [5, 5], "intensity": "moyenne", "decay": "ease_out", "trigger": "cut_post_flash", "confidence": "observed"}
+  ],
+  "camera_moves": [
+    {"start": 0.0, "end": 0.5, "type": "focus_pull", "easing": "ease_out", "confidence": "estimated"},
+    {"start": 5.07, "end": 5.90, "type": "blur_to_white", "easing": "ease_in", "confidence": "observed"},
+    {"start": 5.90, "end": 6.15, "type": "slide_in_settle", "easing": "ease_out", "confidence": "observed"},
+    {"start": 7.18, "end": 7.85, "type": "fade_to_black", "easing": "linear", "confidence": "observed"},
+    {"start": 7.83, "end": 8.08, "type": "push_in_reveal_radial_blur", "easing": "ease_out_fort", "confidence": "observed"},
+    {"start": 8.50, "end": 8.67, "type": "zoom_punch", "scale_jump_pct": [15, 25], "easing": "instant", "confidence": "estimated"},
+    {"start": 8.67, "end": 9.00, "type": "push_in_lent", "easing": "linear", "confidence": "estimated"},
+    {"start": 9.00, "end": 9.40, "type": "zoom_through", "easing": "ease_in_puis_ease_out", "confidence": "observed"},
+    {"start": 11.80, "end": 12.40, "type": "push_pan_lent", "easing": "linear", "confidence": "estimated"},
+    {"start": 12.95, "end": 13.40, "type": "tv_off", "easing": "rapide", "confidence": "observed"}
+  ],
+  "finish": {
+    "contrast": "eleve",
+    "sharpening": "fort (estimé)",
+    "bloom": true,
+    "vignette": "ponctuel",
+    "grain": "unknown",
+    "chromatic_aberration": "possible_sur_glitch (estimé)",
+    "palette_per_shot": ["violet/vert acide/teal", "cyan desature + blancs bloom", "teal + rose", "lavande gris-violet", "peau chaude + lavande", "rose corail + vert", "orange/teal", "orange/teal", "noir/blanc"]
+  },
+  "text": {
+    "count": 1,
+    "font_style": "serif blanc gras (type Times), ombre sombre discrete",
+    "lines": 2,
+    "align": "centre",
+    "width_pct": [55, 60],
+    "center_y_pct": 58,
+    "visible": [0.0, 7.5],
+    "exit": "avec_fondu_noir"
+  },
+  "audio": {
+    "music_present": true,
+    "intro_level_db": [-30, -22],
+    "drop_s": 7.88,
+    "act2_beat_interval_s": 0.65,
+    "tempo_bpm_estimated": 92,
+    "tempo_alt_bpm": 184,
+    "act2_strong_beats_s": [8.53, 9.18, 9.84, 10.49, 11.14, 11.79, 12.45, 13.10],
+    "beats_with_visual_event_s": [8.53, 9.18, 10.49, 11.14, 11.79, 12.45, 13.10],
+    "sound_design": "unknown",
+    "confidence": "estimated"
+  },
+  "do_not_copy": ["texte du sous-titre", "filigrane du createur", "images/personnages/onomatopees de l'oeuvre source", "piste musicale"],
+  "recommended_music": {"bpm": [90, 95], "shape": "intro calme puis drop vers 50-55% de la duree", "source": "fournie par l'utilisateur ou libre de droits"}
+}

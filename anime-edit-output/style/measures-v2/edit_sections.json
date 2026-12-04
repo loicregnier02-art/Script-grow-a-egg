@@ -1,0 +1,230 @@
+{
+ "V1": {
+  "dur": 8.73,
+  "shakes": 12,
+  "shakes_per_s": 1.37,
+  "shake_gap_med_frames": 21.0,
+  "beat_frames": 10.8,
+  "shake_peak_med_pct": 4.29,
+  "shake_peak_p90": 6.751,
+  "shake_dur_med_s": 0.267,
+  "shake_rot_med": 1.155,
+  "shake_osc_med": 5.300000000000001,
+  "decay": {
+   "d\u00e9croissant": 5,
+   "constant": 3,
+   "croissant": 4
+  },
+  "axis": {
+   "X": 4,
+   "Y": 2,
+   "XY": 6
+  },
+  "zooms": 10,
+  "zoom_abs_med": 42.8,
+  "zoom_dur_med": 0.4165,
+  "zoom_in": 6,
+  "zoom_out": 4,
+  "zoom_ease": {
+   "ralentit": 5,
+   "au milieu": 1,
+   "acc\u00e9l\u00e8re": 4
+  },
+  "blur_share": 0.31,
+  "flashes": 6,
+  "luma": 0.53,
+  "sat": 0.28,
+  "rot_p95": 2.34,
+  "bpm": 166.7
+ },
+ "V2": {
+  "dur": 9.07,
+  "shakes": 12,
+  "shakes_per_s": 1.32,
+  "shake_gap_med_frames": 17.0,
+  "beat_frames": 16.4,
+  "shake_peak_med_pct": 5.23,
+  "shake_peak_p90": 7.68,
+  "shake_dur_med_s": 0.333,
+  "shake_rot_med": 0.99,
+  "shake_osc_med": 4.800000000000001,
+  "decay": {
+   "d\u00e9croissant": 1,
+   "constant": 9,
+   "croissant": 2
+  },
+  "axis": {
+   "X": 3,
+   "Y": 5,
+   "XY": 4
+  },
+  "zooms": 9,
+  "zoom_abs_med": 24.2,
+  "zoom_dur_med": 0.4,
+  "zoom_in": 2,
+  "zoom_out": 7,
+  "zoom_ease": {
+   "ralentit": 5,
+   "au milieu": 3,
+   "acc\u00e9l\u00e8re": 1
+  },
+  "blur_share": 0.32,
+  "flashes": 5,
+  "luma": 0.44,
+  "sat": 0.43,
+  "rot_p95": 1.95,
+  "bpm": 110.0
+ },
+ "V3": {
+  "dur": 9.33,
+  "shakes": 15,
+  "shakes_per_s": 1.61,
+  "shake_gap_med_frames": 17.5,
+  "beat_frames": 17.4,
+  "shake_peak_med_pct": 5.35,
+  "shake_peak_p90": 8.108,
+  "shake_dur_med_s": 0.367,
+  "shake_rot_med": 1.11,
+  "shake_osc_med": 5.4,
+  "decay": {
+   "d\u00e9croissant": 4,
+   "constant": 8,
+   "croissant": 3
+  },
+  "axis": {
+   "X": 3,
+   "Y": 2,
+   "XY": 10
+  },
+  "zooms": 10,
+  "zoom_abs_med": 34.85,
+  "zoom_dur_med": 0.467,
+  "zoom_in": 3,
+  "zoom_out": 7,
+  "zoom_ease": {
+   "ralentit": 9,
+   "au milieu": 0,
+   "acc\u00e9l\u00e8re": 1
+  },
+  "blur_share": 0.29,
+  "flashes": 11,
+  "luma": 0.38,
+  "sat": 0.32,
+  "rot_p95": 1.98,
+  "bpm": 103.4
+ },
+ "V4": {
+  "dur": 7.0,
+  "shakes": 9,
+  "shakes_per_s": 1.29,
+  "shake_gap_med_frames": 16.5,
+  "beat_frames": 17.4,
+  "shake_peak_med_pct": 3.87,
+  "shake_peak_p90": 9.292,
+  "shake_dur_med_s": 0.267,
+  "shake_rot_med": 0.73,
+  "shake_osc_med": 5.5,
+  "decay": {
+   "d\u00e9croissant": 1,
+   "constant": 6,
+   "croissant": 2
+  },
+  "axis": {
+   "X": 4,
+   "Y": 1,
+   "XY": 4
+  },
+  "zooms": 3,
+  "zoom_abs_med": 73.3,
+  "zoom_dur_med": 0.633,
+  "zoom_in": 1,
+  "zoom_out": 2,
+  "zoom_ease": {
+   "ralentit": 3,
+   "au milieu": 0,
+   "acc\u00e9l\u00e8re": 0
+  },
+  "blur_share": 0.27,
+  "flashes": 9,
+  "luma": 0.59,
+  "sat": 0.32,
+  "rot_p95": 1.54,
+  "bpm": 103.4
+ },
+ "V5": {
+  "dur": 15.4,
+  "shakes": 12,
+  "shakes_per_s": 0.78,
+  "shake_gap_med_frames": 29.0,
+  "beat_frames": 14.6,
+  "shake_peak_med_pct": 2.505,
+  "shake_peak_p90": 3.751,
+  "shake_dur_med_s": 0.2,
+  "shake_rot_med": 0.565,
+  "shake_osc_med": 4.75,
+  "decay": {
+   "d\u00e9croissant": 1,
+   "constant": 10,
+   "croissant": 1
+  },
+  "axis": {
+   "X": 1,
+   "Y": 4,
+   "XY": 7
+  },
+  "zooms": 23,
+  "zoom_abs_med": 61.6,
+  "zoom_dur_med": 0.233,
+  "zoom_in": 13,
+  "zoom_out": 10,
+  "zoom_ease": {
+   "ralentit": 17,
+   "au milieu": 4,
+   "acc\u00e9l\u00e8re": 2
+  },
+  "blur_share": 0.06,
+  "flashes": 59,
+  "luma": 0.35,
+  "sat": 0.24,
+  "rot_p95": 1.33,
+  "bpm": 123.0
+ },
+ "V6": {
+  "dur": 5.12,
+  "shakes": 8,
+  "shakes_per_s": 1.56,
+  "shake_gap_med_frames": 34.0,
+  "beat_frames": 39.0,
+  "shake_peak_med_pct": 4.8,
+  "shake_peak_p90": 8.912999999999998,
+  "shake_dur_med_s": 0.233,
+  "shake_rot_med": 1.0150000000000001,
+  "shake_osc_med": 6.25,
+  "decay": {
+   "d\u00e9croissant": 4,
+   "constant": 4,
+   "croissant": 0
+  },
+  "axis": {
+   "X": 3,
+   "Y": 1,
+   "XY": 4
+  },
+  "zooms": 2,
+  "zoom_abs_med": 38.449999999999996,
+  "zoom_dur_med": 0.11649999999999999,
+  "zoom_in": 2,
+  "zoom_out": 0,
+  "zoom_ease": {
+   "ralentit": 0,
+   "au milieu": 0,
+   "acc\u00e9l\u00e8re": 2
+  },
+  "blur_share": 0.22,
+  "flashes": 6,
+  "luma": 0.47,
+  "sat": 0.32,
+  "rot_p95": 0.5,
+  "bpm": 92.3
+ }
+}

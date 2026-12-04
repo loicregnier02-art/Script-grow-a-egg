@@ -1,88 +1,463 @@
 {
-  "version": 1,
-  "analyzed_at": "2026-12-03",
-  "source": {
-    "file": "snaptik_7711156489938947361_hd.mp4",
-    "duration_s": 14.0,
-    "width": 1080,
-    "height": 1080,
-    "aspect": "1:1",
-    "fps": 60,
-    "video_codec": "hevc",
-    "audio": {"codec": "aac", "sample_rate": 44100, "channels": 2}
+ "version": 2,
+ "date": "2026-12-04",
+ "sources": {
+  "V1": {
+   "file": "snaptik_7693297870308412704_v3.mp4",
+   "family": "A",
+   "w": 576,
+   "h": 576,
+   "fps": 30,
+   "duration_s": 18.1
   },
-  "confidence_legend": {"observed": "visible ou mesuré", "estimated": "approximatif", "unknown": "non déterminable"},
-  "structure": {
-    "acts": [
-      {"name": "intro_calme", "start": 0.0, "end": 7.85, "avg_shot_s": 2.6, "energy": "faible", "ends_with": "fade_to_black"},
-      {"name": "drop_rythme", "start": 7.85, "end": 12.95, "avg_shot_s": 1.0, "energy": "forte"},
-      {"name": "outro", "start": 12.95, "end": 14.0, "energy": "chute", "effect": "tv_off"}
-    ],
-    "shot_count": 8,
-    "avg_shot_s": 1.6
+  "V2": {
+   "file": "snaptik_7691819901425683745_v3.mp4",
+   "family": "A",
+   "w": 576,
+   "h": 720,
+   "fps": 30,
+   "duration_s": 17.033
   },
-  "shots": [
-    {"id": 1, "start": 0.0, "end": 3.53, "framing": "gros_plan", "subject": "visage antagoniste", "camera": "quasi_statique", "effects": ["defocus_ouverture", "sous_titre"], "transition_in": "debut", "confidence": "observed"},
-    {"id": 2, "start": 3.53, "end": 5.90, "framing": "plan_large", "subject": "groupe dans la neige", "camera": "statique_animation_source", "effects": ["bokeh_vers_blanc_5.07-5.90"], "transition_in": "cut", "confidence": "observed"},
-    {"id": 3, "start": 5.90, "end": 7.85, "framing": "detail", "subject": "objets cles", "camera": "glissement_entree_y_rotation_ease_out", "effects": ["vignette", "fade_to_black_7.18-7.85"], "transition_in": "cut_sur_flash", "confidence": "observed"},
-    {"id": 4, "start": 7.87, "end": 9.15, "framing": "plan_large", "subject": "personnage accroupi paysage", "camera": "push_in_reveal_puis_zoom_punch_puis_push_lent", "effects": ["radial_blur", "shake", "glitch_flash_8.50", "lens_flare"], "transition_in": "reveal_depuis_noir", "confidence": "observed"},
-    {"id": 5, "start": 9.40, "end": 10.48, "framing": "tres_gros_plan", "subject": "visage", "camera": "tenu_micro_push", "effects": ["bloom"], "transition_in": "zoom_through_9.00-9.40", "confidence": "observed"},
-    {"id": 6, "start": 10.48, "end": 11.78, "framing": "plan_moyen_large", "subject": "personnage agenouille ciel rose", "camera": "shake_entree", "effects": ["motion_blur_horizontal", "glitch_flash_11.10"], "transition_in": "cut_shake", "confidence": "observed"},
-    {"id": 7, "start": 11.78, "end": 12.40, "framing": "tres_gros_plan", "subject": "yeux joue", "camera": "shake_entree_puis_push_lent", "effects": ["motion_blur"], "transition_in": "cut_shake", "confidence": "observed"},
-    {"id": 8, "start": 12.40, "end": 12.95, "framing": "tres_gros_plan", "subject": "visage cheveux au vent", "camera": "tenu", "effects": [], "transition_in": "fondu_flou_court", "confidence": "estimated"},
-    {"id": 9, "start": 12.95, "end": 14.0, "framing": "outro", "camera": "tv_off_scaleY_puis_scaleX", "effects": ["flash_blanc_vignette"], "transition_in": "cut_sur_flash", "confidence": "observed"}
+  "V3": {
+   "file": "snaptik_7698139045385342241_v3.mp4",
+   "family": "A",
+   "w": 576,
+   "h": 720,
+   "fps": 30,
+   "duration_s": 15.467
+  },
+  "V4": {
+   "file": "snaptik_7715252755203378471_v3.mp4",
+   "family": "A",
+   "w": 576,
+   "h": 576,
+   "fps": 30,
+   "duration_s": 14.0
+  },
+  "V5": {
+   "file": "export_1796409044618.mov",
+   "family": "B",
+   "w": 1080,
+   "h": 1350,
+   "fps": 30,
+   "duration_s": 26.333,
+   "note": "export TikTok, carton de fin 22.1-26.3 s"
+  },
+  "V6": {
+   "file": "snaptik_7711156489938947361_hd.mp4",
+   "family": "A",
+   "w": 1080,
+   "h": 1080,
+   "fps": 60,
+   "duration_s": 14.0
+  }
+ },
+ "edit_sections_measured": {
+  "V1": {
+   "dur": 8.73,
+   "shakes": 12,
+   "shakes_per_s": 1.37,
+   "shake_gap_med_frames": 21.0,
+   "beat_frames": 10.8,
+   "shake_peak_med_pct": 4.29,
+   "shake_peak_p90": 6.751,
+   "shake_dur_med_s": 0.267,
+   "shake_rot_med": 1.155,
+   "shake_osc_med": 5.300000000000001,
+   "decay": {
+    "décroissant": 5,
+    "constant": 3,
+    "croissant": 4
+   },
+   "axis": {
+    "X": 4,
+    "Y": 2,
+    "XY": 6
+   },
+   "zooms": 10,
+   "zoom_abs_med": 42.8,
+   "zoom_dur_med": 0.4165,
+   "zoom_in": 6,
+   "zoom_out": 4,
+   "zoom_ease": {
+    "ralentit": 5,
+    "au milieu": 1,
+    "accélère": 4
+   },
+   "blur_share": 0.31,
+   "flashes": 6,
+   "luma": 0.53,
+   "sat": 0.28,
+   "rot_p95": 2.34,
+   "bpm": 166.7
+  },
+  "V2": {
+   "dur": 9.07,
+   "shakes": 12,
+   "shakes_per_s": 1.32,
+   "shake_gap_med_frames": 17.0,
+   "beat_frames": 16.4,
+   "shake_peak_med_pct": 5.23,
+   "shake_peak_p90": 7.68,
+   "shake_dur_med_s": 0.333,
+   "shake_rot_med": 0.99,
+   "shake_osc_med": 4.800000000000001,
+   "decay": {
+    "décroissant": 1,
+    "constant": 9,
+    "croissant": 2
+   },
+   "axis": {
+    "X": 3,
+    "Y": 5,
+    "XY": 4
+   },
+   "zooms": 9,
+   "zoom_abs_med": 24.2,
+   "zoom_dur_med": 0.4,
+   "zoom_in": 2,
+   "zoom_out": 7,
+   "zoom_ease": {
+    "ralentit": 5,
+    "au milieu": 3,
+    "accélère": 1
+   },
+   "blur_share": 0.32,
+   "flashes": 5,
+   "luma": 0.44,
+   "sat": 0.43,
+   "rot_p95": 1.95,
+   "bpm": 110.0
+  },
+  "V3": {
+   "dur": 9.33,
+   "shakes": 15,
+   "shakes_per_s": 1.61,
+   "shake_gap_med_frames": 17.5,
+   "beat_frames": 17.4,
+   "shake_peak_med_pct": 5.35,
+   "shake_peak_p90": 8.108,
+   "shake_dur_med_s": 0.367,
+   "shake_rot_med": 1.11,
+   "shake_osc_med": 5.4,
+   "decay": {
+    "décroissant": 4,
+    "constant": 8,
+    "croissant": 3
+   },
+   "axis": {
+    "X": 3,
+    "Y": 2,
+    "XY": 10
+   },
+   "zooms": 10,
+   "zoom_abs_med": 34.85,
+   "zoom_dur_med": 0.467,
+   "zoom_in": 3,
+   "zoom_out": 7,
+   "zoom_ease": {
+    "ralentit": 9,
+    "au milieu": 0,
+    "accélère": 1
+   },
+   "blur_share": 0.29,
+   "flashes": 11,
+   "luma": 0.38,
+   "sat": 0.32,
+   "rot_p95": 1.98,
+   "bpm": 103.4
+  },
+  "V4": {
+   "dur": 7.0,
+   "shakes": 9,
+   "shakes_per_s": 1.29,
+   "shake_gap_med_frames": 16.5,
+   "beat_frames": 17.4,
+   "shake_peak_med_pct": 3.87,
+   "shake_peak_p90": 9.292,
+   "shake_dur_med_s": 0.267,
+   "shake_rot_med": 0.73,
+   "shake_osc_med": 5.5,
+   "decay": {
+    "décroissant": 1,
+    "constant": 6,
+    "croissant": 2
+   },
+   "axis": {
+    "X": 4,
+    "Y": 1,
+    "XY": 4
+   },
+   "zooms": 3,
+   "zoom_abs_med": 73.3,
+   "zoom_dur_med": 0.633,
+   "zoom_in": 1,
+   "zoom_out": 2,
+   "zoom_ease": {
+    "ralentit": 3,
+    "au milieu": 0,
+    "accélère": 0
+   },
+   "blur_share": 0.27,
+   "flashes": 9,
+   "luma": 0.59,
+   "sat": 0.32,
+   "rot_p95": 1.54,
+   "bpm": 103.4
+  },
+  "V5": {
+   "dur": 15.4,
+   "shakes": 12,
+   "shakes_per_s": 0.78,
+   "shake_gap_med_frames": 29.0,
+   "beat_frames": 14.6,
+   "shake_peak_med_pct": 2.505,
+   "shake_peak_p90": 3.751,
+   "shake_dur_med_s": 0.2,
+   "shake_rot_med": 0.565,
+   "shake_osc_med": 4.75,
+   "decay": {
+    "décroissant": 1,
+    "constant": 10,
+    "croissant": 1
+   },
+   "axis": {
+    "X": 1,
+    "Y": 4,
+    "XY": 7
+   },
+   "zooms": 23,
+   "zoom_abs_med": 61.6,
+   "zoom_dur_med": 0.233,
+   "zoom_in": 13,
+   "zoom_out": 10,
+   "zoom_ease": {
+    "ralentit": 17,
+    "au milieu": 4,
+    "accélère": 2
+   },
+   "blur_share": 0.06,
+   "flashes": 59,
+   "luma": 0.35,
+   "sat": 0.24,
+   "rot_p95": 1.33,
+   "bpm": 123.0
+  },
+  "V6": {
+   "dur": 5.12,
+   "shakes": 8,
+   "shakes_per_s": 1.56,
+   "shake_gap_med_frames": 34.0,
+   "beat_frames": 39.0,
+   "shake_peak_med_pct": 4.8,
+   "shake_peak_p90": 8.912999999999998,
+   "shake_dur_med_s": 0.233,
+   "shake_rot_med": 1.0150000000000001,
+   "shake_osc_med": 6.25,
+   "decay": {
+    "décroissant": 4,
+    "constant": 4,
+    "croissant": 0
+   },
+   "axis": {
+    "X": 3,
+    "Y": 1,
+    "XY": 4
+   },
+   "zooms": 2,
+   "zoom_abs_med": 38.449999999999996,
+   "zoom_dur_med": 0.11649999999999999,
+   "zoom_in": 2,
+   "zoom_out": 0,
+   "zoom_ease": {
+    "ralentit": 0,
+    "au milieu": 0,
+    "accélère": 2
+   },
+   "blur_share": 0.22,
+   "flashes": 6,
+   "luma": 0.47,
+   "sat": 0.32,
+   "rot_p95": 0.5,
+   "bpm": 92.3
+  }
+ },
+ "structure_family_A": {
+  "confidence": "observé sur V1-V4 et V6",
+  "hook_s": [
+   4.7,
+   8.0
   ],
-  "shakes": [
-    {"id": "S1", "start": 7.87, "end": 8.10, "frames_60fps": 14, "axis": "xy", "amplitude_pct_frame": [5, 9], "intensity": "forte", "decay": "rapide", "trigger": "drop_7.88", "confidence": "estimated"},
-    {"id": "G1", "type": "glitch_flash", "start": 8.50, "end": 8.58, "frames_60fps": 5, "axis": "y_saut_plus_stries_verticales", "amplitude_pct_frame": [7, 7], "scale_jump_pct": [15, 25], "intensity": "forte", "decay": "immediate", "trigger": "beat_8.53", "confidence": "estimated"},
-    {"id": "S2", "start": 10.48, "end": 10.72, "frames_60fps": 14, "axis": "x_puis_xy", "amplitude_pct_frame": [1, 12], "intensity": "forte_vers_moyenne", "decay": "amortie_0.25s", "trigger": "beat_10.49", "confidence": "estimated"},
-    {"id": "G2", "type": "glitch_flash", "start": 11.10, "end": 11.20, "frames_60fps": 6, "axis": "y_saut_plus_stries_verticales", "amplitude_pct_frame": [17, 17], "intensity": "forte", "decay": "immediate", "trigger": "beat_11.14", "confidence": "estimated"},
-    {"id": "S3", "start": 11.78, "end": 11.97, "frames_60fps": 12, "axis": "xy", "amplitude_pct_frame": [10, 20], "intensity": "forte", "decay": "rapide", "trigger": "beat_11.79", "confidence": "estimated_low"},
-    {"id": "E1", "type": "entree_glissement", "start": 5.90, "end": 6.15, "frames_60fps": 15, "axis": "y_plus_rotation", "amplitude_pct_frame": [5, 5], "intensity": "moyenne", "decay": "ease_out", "trigger": "cut_post_flash", "confidence": "observed"}
+  "hook": "image quasi fixe + une phrase en majuscules, blanc contour noir, bas centre",
+  "drop": "première image de l'edit sur une attaque forte ; entrée par flash blanc, glitch vertical ou flou fouetté",
+  "edit_s": [
+   5.0,
+   9.3
   ],
-  "camera_moves": [
-    {"start": 0.0, "end": 0.5, "type": "focus_pull", "easing": "ease_out", "confidence": "estimated"},
-    {"start": 5.07, "end": 5.90, "type": "blur_to_white", "easing": "ease_in", "confidence": "observed"},
-    {"start": 5.90, "end": 6.15, "type": "slide_in_settle", "easing": "ease_out", "confidence": "observed"},
-    {"start": 7.18, "end": 7.85, "type": "fade_to_black", "easing": "linear", "confidence": "observed"},
-    {"start": 7.83, "end": 8.08, "type": "push_in_reveal_radial_blur", "easing": "ease_out_fort", "confidence": "observed"},
-    {"start": 8.50, "end": 8.67, "type": "zoom_punch", "scale_jump_pct": [15, 25], "easing": "instant", "confidence": "estimated"},
-    {"start": 8.67, "end": 9.00, "type": "push_in_lent", "easing": "linear", "confidence": "estimated"},
-    {"start": 9.00, "end": 9.40, "type": "zoom_through", "easing": "ease_in_puis_ease_out", "confidence": "observed"},
-    {"start": 11.80, "end": 12.40, "type": "push_pan_lent", "easing": "linear", "confidence": "estimated"},
-    {"start": 12.95, "end": 13.40, "type": "tv_off", "easing": "rapide", "confidence": "observed"}
+  "outro": {
+   "oval_flash_frames_30fps": [
+    2,
+    3
+   ],
+   "line_s": [
+    0.1,
+    0.5
+   ],
+   "black_s": [
+    1.2,
+    1.5
+   ]
+  },
+  "total_s": [
+   14,
+   18
+  ]
+ },
+ "rules_family_A": {
+  "beat_period_s": [
+   0.55,
+   0.7
   ],
-  "finish": {
-    "contrast": "eleve",
-    "sharpening": "fort (estimé)",
-    "bloom": true,
-    "vignette": "ponctuel",
-    "grain": "unknown",
-    "chromatic_aberration": "possible_sur_glitch (estimé)",
-    "palette_per_shot": ["violet/vert acide/teal", "cyan desature + blancs bloom", "teal + rose", "lavande gris-violet", "peau chaude + lavande", "rose corail + vert", "orange/teal", "orange/teal", "noir/blanc"]
+  "hit_every_beats": [
+   1,
+   2
+  ],
+  "shake": {
+   "duration_s": [
+    0.25,
+    0.37
+   ],
+   "new_position_every_frames_30fps": 3,
+   "oscillation_hz": [
+    4.8,
+    6.3
+   ],
+   "peak_pct_width": [
+    4.0,
+    6.0
+   ],
+   "accent_peak_pct_width": 9.0,
+   "rotation_deg": [
+    0.7,
+    1.5
+   ],
+   "axes": "X et Y mêlés",
+   "envelope": "constant ou décroissant puis arrêt net",
+   "motion_blur": true,
+   "confidence": "mesuré (médianes)"
   },
-  "text": {
-    "count": 1,
-    "font_style": "serif blanc gras (type Times), ombre sombre discrete",
-    "lines": 2,
-    "align": "centre",
-    "width_pct": [55, 60],
-    "center_y_pct": 58,
-    "visible": [0.0, 7.5],
-    "exit": "avec_fondu_noir"
+  "shot_length_hits": [
+   1,
+   3
+  ],
+  "long_shot_hits": [
+   3,
+   4
+  ],
+  "entry_zoom": {
+   "amount_pct": [
+    25,
+    45
+   ],
+   "duration_s": [
+    0.4,
+    0.47
+   ],
+   "ease": "ease-out",
+   "direction": "arrière plus fréquent",
+   "confidence": "mesuré"
   },
-  "audio": {
-    "music_present": true,
-    "intro_level_db": [-30, -22],
-    "drop_s": 7.88,
-    "act2_beat_interval_s": 0.65,
-    "tempo_bpm_estimated": 92,
-    "tempo_alt_bpm": 184,
-    "act2_strong_beats_s": [8.53, 9.18, 9.84, 10.49, 11.14, 11.79, 12.45, 13.10],
-    "beats_with_visual_event_s": [8.53, 9.18, 10.49, 11.14, 11.79, 12.45, 13.10],
-    "sound_design": "unknown",
-    "confidence": "estimated"
+  "drift_between_hits": "zoom lent de quelques % par seconde ou pan lent",
+  "exit_zoom_through": {
+   "ease": "ease-in",
+   "radial_blur": true,
+   "tilt_deg": [
+    0,
+    6
+   ]
   },
-  "do_not_copy": ["texte du sous-titre", "filigrane du createur", "images/personnages/onomatopees de l'oeuvre source", "piste musicale"],
-  "recommended_music": {"bpm": [90, 95], "shape": "intro calme puis drop vers 50-55% de la duree", "source": "fournie par l'utilisateur ou libre de droits"}
+  "flashes_per_s": 1.0,
+  "flash_frames_30fps": [
+   1,
+   3
+  ],
+  "vertical_glitch_per_edit": [
+   1,
+   2
+  ],
+  "glitch_frames_30fps": [
+   3,
+   10
+  ],
+  "look_switches": [
+   "noir et blanc trame inversée 1-2 s",
+   "teinte unie bleue ou violette sur une frappe"
+  ],
+  "blurred_frame_share": [
+   0.27,
+   0.32
+  ],
+  "saturation_mean": [
+   0.28,
+   0.43
+  ],
+  "luma_mean": [
+   0.38,
+   0.59
+  ],
+  "finish": [
+   "glow/bloom hautes lumières",
+   "contraste en S",
+   "netteté accentuée",
+   "light leak chaud ou rose"
+  ]
+ },
+ "rules_family_B": {
+  "beat_bpm_est": 123,
+  "zoom_pulse": {
+   "every": "1 temps",
+   "amount_pct": [
+    60,
+    100
+   ],
+   "duration_s": [
+    0.2,
+    0.3
+   ],
+   "peak_speed_pct_per_frame": [
+    20,
+    26
+   ],
+   "ease": "ease-out fort",
+   "alternate_in_out": true
+  },
+  "shake_peak_pct_width": 2.5,
+  "strobe_flash_frames": 59,
+  "cuts_every_frames_in_builds": [
+   3,
+   9
+  ],
+  "effects": [
+   "images négatives au trait",
+   "flou radial tunnel",
+   "pixelisation",
+   "cercles noirs",
+   "pictogrammes animés",
+   "typographie lettre par lettre"
+  ],
+  "confidence": "mesuré + observé, une seule vidéo"
+ },
+ "do_not_copy": [
+  "filigranes INASTRATTO / IZEY",
+  "carton TikTok",
+  "pancartes de promotion d'auteur",
+  "phrases d'accroche telles quelles",
+  "musiques",
+  "images et extraits de ces vidéos"
+ ],
+ "limits": [
+  "coupes cachées dans les flous : timelines tirées des planches",
+  "tempo estimé, doute possible du simple au double",
+  "V1-V4 en 576 px compressé"
+ ]
 }
