@@ -19,23 +19,27 @@ mesurée avec `analyze_reference.py` + `beatmap.py` et vérifiée image par imag
  fondu depuis le noir (0.3 s)     │ zoom qui accélère     │ flash  │ 1 plan / 2 temps (≤130 BPM)  │ dernier impact
  légende meme (texte blanc gras,  │ + flou / glitch       │ blanc  │ 1 plan / 4 temps (>130 BPM)  │ flash blanc
  contour/ombre noire)             │ (expo in)             │ glitch │ 1 IMPACT par temps           │ TV OFF (ligne
- plans calmes, léger push-in      │                       │ zoom   │ (1 sur 2 si > 140 BPM)       │ → point) → noir
- coupe éventuelle sur un 1er temps│                       │ blur   │ flash léger sur chaque mesure│
+ plans calmes, léger push-in      │                       │ zoom   │ (1 sur 2 si > 140 BPM)       │ → point)
+ coupe éventuelle sur un 1er temps│                       │ blur   │ flash léger sur chaque mesure│ FIN SUR UN TEMPS
 ```
 
 Mesures sur les références (coupes et shakes détectés, alignés sur la musique) :
 - après le drop, un shake/impact tombe **à 0–2 images d'un temps** dans 90 % des cas ;
 - 103–110 BPM → un impact **à chaque temps** (~0.55–0.58 s) ; 167 BPM → **un temps sur deux** (~0.7 s) ;
 - durée moyenne d'un plan : **1.7–2.4 s** (3–4 temps) ; les plus courts 0.1 s (flash/glitch) ;
-- chaque coupe forte s'accompagne d'un flash (exposition +0.3 à +1) et/ou d'un flou de mouvement.
+- chaque coupe forte s'accompagne d'un flash (exposition +0.3 à +1) et/ou d'un flou de mouvement ;
+- **anatomie d'un impact** (vue image par image) : sur le temps, 4–6 images d'à-coups violents
+  (décalage mesuré 10–30 px sur une vignette de 96 px ≈ **60–300 px à 1080**, rotation de plusieurs
+  degrés) étalés par le motion blur, puis l'image redevient **nette et presque immobile** jusqu'au
+  temps suivant. Pas de flou permanent, pas de shake qui traîne.
 
 ## 3. Vocabulaire visuel → technique AM → preset
 
 | Ce qu'on voit | Technique Alight Motion | Preset du plan |
 |---|---|---|
 | Zoom qui « tape » sur le beat | Échelle : 100 → 115-130 % en 1 image, retour 100 % en 0.25-0.4 s (Ease Out fort) + Motion Blur | `zoom_punch` |
-| Image qui tremble | Keyframes de position ±15-35 px et rotation ±1-3° toutes les 2 images, amplitude décroissante (ou effet Shake) | `shake` / `shake_fx` |
-| Impact complet | zoom punch + shake + flou directionnel + (flash) | `impact` + fx `dblur`, `flash` |
+| Impact de beat (le cœur du style) | Keyframes de position ±60-90 px et rotation ±4-6° **à chaque image** pendant 5-6 images, côtés alternés, amplitude qui meurt vite + zoom 105-108 % ; Motion Blur fort | `hit` |
+| Image qui tremble longtemps (grondement) | Keyframes de position ±15-35 px et rotation ±1-3° toutes les 2 images (ou effet Shake) | `shake` / `shake_fx` |
 | Plan qui arrive en zoom / « traverse » l'image | Plan sortant : échelle → 160-180 % (Ease In fort) ; plan entrant : 170 % → 100 % (Ease Out fort) ; Motion Blur fort | `zoom_transition_out` + `zoom_transition_in` |
 | Plan qui glisse (whip pan) | Position : ±largeur → 0 en 0.25-0.3 s (Ease Out fort) ; Motion Blur + Tile miroir | `slide_in` / `slide_out` |
 | Image découpée en bandes qui glissent | Random Displace (mag 0 → 250-320 → 0 en 0.25 s) + séparation RVB | fx `glitch` + `rgb` |
@@ -58,11 +62,11 @@ Mesures sur les références (coupes et shakes détectés, alignés sur la musiq
 | Paramètre | Doux | Normal (références) | Hype |
 |---|---|---|---|
 | zoom punch | 108 % / 0.4 s | 114-122 % / 0.3 s | 130 % / 0.25 s |
-| shake amplitude | 10 px, 1° | 22-30 px, 2-3° | 40-50 px, 4° |
-| durée shake | 0.25 s | 0.3-0.4 s | 0.5 s |
+| `hit` amplitude | 35 px, 2.5° | 60 px / 4° (temps), 90 px / 6° (temps fort) | 120 px, 8° |
+| durée `hit` | 0.15 s | 0.17-0.2 s (5-6 images) | 0.25 s |
 | zoom de transition | 140 % | 160-180 % | 220 % |
-| flou directionnel | 0.08 | 0.14-0.2 | 0.25 |
-| flash (exposition) | 0.3 | 0.45 (mesure) / 1.2 (drop) | 1.5 |
+| flou directionnel (whip seulement) | 0.1 | 0.18 | 0.25 |
+| flash (exposition) | 0.2 | 0.3 / 4 images (mesure), 1.0 / 6 images (drop) | 1.4 |
 | glitch (random displace mag) | 120 | 260-320 | 500 |
 | Motion Blur `tune` | 1.0 | 1.5-1.9 | 2.0 |
 
@@ -72,16 +76,30 @@ Mesures sur les références (coupes et shakes détectés, alignés sur la musiq
 1. **Tout sur le beat.** Coupes et impacts sur les temps (`b…`) ou les kicks (`h…`). Une transition
    se *termine* sur le temps (le zoom de sortie finit sur la coupe, le plan entrant démarre dessus).
 2. **Contraste calme / violent.** L'intro est lente et lisible (on doit lire la légende) ; tout explose au drop.
-3. **Toujours en mouvement.** Aucune image fixe : drift, zoom lent, wiggle léger.
+3. **Net entre les temps.** Le mouvement est concentré sur les impacts ; entre eux, un drift/zoom très
+   lent suffit. Aucun flou ne doit rester affiché (tout effet de flou revient à 0).
 4. **Pas de bord noir.** Tile avec Miroir ON sur chaque média qui bouge (le plan le met d'office).
 5. **Motion Blur sur tout ce qui bouge vite** (effet en dernier dans la pile).
 6. **Varier les transitions** : zoom → slide → glitch → slide → zoom → spin… jamais 3 fois la même.
 7. **Le meilleur plan sur le drop**, le 2e meilleur à la fin.
 8. **Légende** : courte, en MAJUSCULES, 2 lignes max, visible 3-6 s, disparaît au drop.
-9. **Fin propre** : flash → extinction TV → 0.3-0.5 s de noir (boucle TikTok).
+9. **Fin propre** : la dernière image tombe sur un temps fort → flash → extinction TV (0.3 s). Pas de noir qui traîne.
 10. **Signature** discrète (30 px, 50 % d'opacité, bas de l'écran) si l'utilisateur en veut une.
 
 ## 6. Ordre des effets sur un calque média (comme dans les exports AM réels)
 `Tile (miroir)` → effets de déformation/oscillation (Swing, Oscillate, Wave) → couleur
 (Exposure, Saturation) → `Motion Blur` en dernier.
 Calque d'ajustement : `Lift (fill 0)` en premier, puis Glitch, Directional Blur, Exposure, Gaussian Blur...
+
+## 7. Défauts constatés sur un edit raté (à ne jamais refaire)
+Diagnostic d'un edit généré par une ancienne version du skill, comparé aux références :
+| Défaut | Cause | Correction (maintenant automatique) |
+|---|---|---|
+| Beats décalés de ~0.2 s, drop au mauvais endroit | grille de tempo calée sur les contretemps | `beatmap.py` cale la grille sur les kicks et trouve le drop par l'énergie soutenue |
+| Edit flou en permanence après le drop | un `blur_out` restait à sa valeur max | tout preset d'effet revient à 0 |
+| Shakes mous, « laiteux », images fantômes | shake 22 px sur 0.3 s + flou directionnel à chaque temps + motion blur à 4 sous-images | preset `hit` (à-coup violent court) ; rendu motion blur adaptatif |
+| Bandes noires sur les côtés | bandes incrustées dans la source, gardées par le cadrage | `framing.py` rogne les bandes |
+| Têtes coupées | recadrage 9:16 centré au lieu de suivre le perso | focus sur le perso (IA) |
+| Perso détouré avec des morceaux de décor, trou vide derrière | détourage grossier, pas de fond repeint | `cutout.py` (fragments supprimés, bord nettoyé, décor repeint) + `--scene` |
+| Image molle, délavée | upscale sans netteté, pas d'étalonnage | étalonnage `punchy` (contraste, saturation, netteté, vignette) |
+| 1.5 s de noir à la fin | durée = longueur du son | fin calée sur un temps fort + TV off |

@@ -1,2 +1,3 @@
 __pycache__/
 *.pyc
+.am_framing.json

@@ -274,6 +274,30 @@ def _p_shake(c, at, dur=0.4, amp=28, rot=2.5, step=None, decay=True, seed=None):
     return {"pos": pos, "rot": ro} if rot else {"pos": pos}
 
 
+def _p_hit(c, at, amp=70, rot=5, dur=0.2, zoom=1.06, seed=None):
+    """Beat hit as in the reference edits: a VIOLENT jolt on the beat, one key per
+    frame (big position + rotation, alternating sides), dead after ~6 frames, plus a
+    small zoom punch. With motion blur it gives the smeared "impact" frames, then the
+    picture is sharp and still until the next beat."""
+    rnd = random.Random(seed if seed is not None else int(at * 1000) + 17)
+    n = max(3, int(round(dur / c.F)))
+    pos, ro = [(at - c.F, (0, 0), "linear")], [(at - c.F, (0,), "linear")]
+    ang = rnd.uniform(0, 2 * math.pi)
+    for i in range(n):
+        k = (1 - i / n) ** 1.6
+        sgn = 1 if i % 2 == 0 else -1
+        a = ang + rnd.uniform(-0.6, 0.6)
+        pos.append((at + i * c.F, (sgn * math.cos(a) * amp * k, sgn * math.sin(a) * amp * k * 0.8), "linear"))
+        ro.append((at + i * c.F, (sgn * rot * k * rnd.uniform(0.6, 1),), "linear"))
+    pos.append((at + n * c.F, (0, 0), "out"))
+    ro.append((at + n * c.F, (0,), "out"))
+    r = {"pos": pos, "rot": ro}
+    if zoom and abs(zoom - 1) > 1e-3:
+        r["scale"] = [(at - c.F, (1, 1), "linear"), (at, (zoom, zoom), "linear"),
+                      (at + dur + 0.12, (1, 1), "expo_out")]
+    return r
+
+
 def _p_impact(c, at, amount=1.22, amp=30, dur=0.4, rot=3):
     a = _p_zoom_punch(c, at, amount=amount, dur=dur)
     b = _p_shake(c, at, dur=dur, amp=amp, rot=rot)
@@ -427,7 +451,7 @@ ANIM_PRESETS = {
     "zoom_in": _p_zoom_in, "zoom_out": _p_zoom_out, "zoom_punch": _p_zoom_punch,
     "zoom_pulse": _p_zoom_pulse, "zoom_transition_out": _p_zoom_transition_out,
     "zoom_transition_in": _p_zoom_transition_in, "velocity_zoom": _p_velocity_zoom,
-    "shake": _p_shake, "impact": _p_impact, "wiggle": _p_wiggle,
+    "shake": _p_shake, "impact": _p_impact, "hit": _p_hit, "wiggle": _p_wiggle,
     "slide_in": _p_slide_in, "slide_out": _p_slide_out, "drift": _p_drift,
     "spin_in": _p_spin_in, "spin_out": _p_spin_out, "tilt": _p_tilt,
     "fade_in": _p_fade_in, "fade_out": _p_fade_out, "flash": _p_flash,
@@ -507,7 +531,9 @@ def _fx_blur_in(c, at, dur=0.4, strength=0.6, ease="out"):
 
 
 def _fx_blur_out(c, at, dur=0.3, strength=0.6, ease="in"):
-    return {("gaussianblur", "strength"): [(at - dur, (0,), "linear"), (at, (strength,), ease)]}
+    # back to 0 on the next frame (the cut): an FX track must end at its neutral value
+    return {("gaussianblur", "strength"): [(at - dur, (0,), "linear"), (at, (strength,), ease),
+                                            (at + c.F, (0,), "linear")]}
 
 
 def _fx_rgb(c, at, dur=0.25, strength=0.12, ease="out"):
@@ -654,6 +680,17 @@ def compile_layer(plan, layer):
         for prop, tr in ANIM_PRESETS[name](c, **a).items():
             tracks[prop].append(tr)
 
+    # zoom around a pivot (default for auto-framed media: the screen centre) instead of
+    # the layer centre: each scale track gets a matching position track.
+    piv = layer.get("pivot")
+    if piv is None and layer.get("_framed"):
+        piv = (W / 2, H / 2)
+    if piv is not None:
+        ox, oy = base["pos"][0] - float(piv[0]), base["pos"][1] - float(piv[1])
+        if abs(ox) + abs(oy) > 0.5:
+            for tr in list(tracks["scale"]):
+                tracks["pos"].append([(t, (ox * (v[0] - 1), oy * (v[1] - 1)), e) for t, v, e in tr])
+
     props = {}
     for prop, (ident, mode) in PROPS.items():
         merged = merge_tracks(base[prop], mode, tracks[prop], fps, start, end)
@@ -728,6 +765,25 @@ def fmt_time(t, fps):
 # --------------------------------------------------------------------------
 # Plan expansion: scene-level "camera" moves and "fx" become layer content
 # --------------------------------------------------------------------------
+# global looks for plan["grade"] (static effects on an adjustment layer under FX GLOBAL)
+GRADES = {
+    # crisp, saturated anime look of most "meme intro -> drop" edits
+    "punchy": [{"effect": "brightcont", "brightness": 0.0, "contrast": 0.12},
+               {"effect": "saturation", "saturation": 0.18, "vib": 1.0},
+               {"effect": "sharpen", "radius": 1.2, "strength": 0.18},
+               {"effect": "vignette", "strength": 0.35, "scale": 1.4, "feather": 1.0}],
+    "clean": [{"effect": "sharpen", "radius": 1.2, "strength": 0.12},
+              {"effect": "saturation", "saturation": 0.08, "vib": 1.0}],
+    "dark": [{"effect": "brightcont", "brightness": -0.06, "contrast": 0.2},
+             {"effect": "saturation", "saturation": -0.15, "vib": 1.0},
+             {"effect": "sharpen", "radius": 1.2, "strength": 0.15},
+             {"effect": "vignette", "strength": 0.6, "scale": 1.25, "feather": 1.0}],
+    "bw": [{"effect": "saturation", "saturation": -1.0, "vib": 1.0},
+           {"effect": "brightcont", "brightness": 0.0, "contrast": 0.25},
+           {"effect": "sharpen", "radius": 1.2, "strength": 0.2}],
+}
+
+
 def expand_plan(plan):
     """Returns a copy of the plan where:
     * plan["camera"] presets are added to every image/video layer visible at that time
@@ -750,6 +806,15 @@ def expand_plan(plan):
             s, e = layer_times(p, L)
             if s - 1e-6 <= t1 and t0 < e - 1e-6:
                 L.setdefault("anim", []).append(dict(cam))
+    grade = p.get("grade")
+    if isinstance(grade, str):
+        if grade not in GRADES:
+            raise ValueError(f"grade inconnu: {grade} (choix: {', '.join(GRADES)})")
+        grade = GRADES[grade]
+    if grade:
+        layers.append({"type": "adjust", "label": "ETALONNAGE", "start": 0, "end": p["duration"],
+                       "fx": [dict(g) for g in grade], "motion_blur": None, "mirror_edges": False,
+                       "note": "étalonnage global (contraste, saturation, netteté, vignette)"})
     if p.get("fx"):
         layers.append({"type": "adjust", "label": "FX GLOBAL", "start": 0, "end": p["duration"],
                        "fx": p["fx"], "motion_blur": None, "mirror_edges": False})

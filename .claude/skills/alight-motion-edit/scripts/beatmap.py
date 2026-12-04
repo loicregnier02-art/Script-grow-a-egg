@@ -105,30 +105,80 @@ def peaks(x, min_dist, thr):
     return np.array(out, dtype=int)
 
 
+def maxpool(x, k=1):
+    out = x.copy()
+    for d in range(1, k + 1):
+        out[d:] = np.maximum(out[d:], x[:-d])
+        out[:-d] = np.maximum(out[:-d], x[d:])
+    return out
+
+
+def fit_grid(track, lag, fr):
+    """Best (period, phase) in frames for a regular beat grid.
+
+    The period is refined to 1/50 frame (a 1-frame error drifts ~0.2 s over 15 s)
+    and the phase is chosen so the grid sits on the KICKS (edits hit on the kick,
+    not on the hi-hats between them)."""
+    pooled = maxpool(track, 1)
+    n = len(track)
+    idx = np.arange(n)
+    best = (-1, lag, 0.0)
+    for period in np.arange(lag - 1.5, lag + 1.5, 0.02):
+        ks = np.arange(0, n / period)
+        for phase in np.arange(0, period, 0.25):
+            pos = phase + ks * period
+            pos = pos[pos < n - 1]
+            sc = np.interp(pos, idx, pooled).mean()
+            if sc > best[0]:
+                best = (sc, period, phase)
+    return best[1], best[2]
+
+
+def find_drop(y, fr, beats, downbeats_candidates):
+    """Drop = biggest rise of SUSTAINED energy (3 s medians), snapped to a beat."""
+    hop = int(SR * 0.1)
+    rms = np.sqrt(np.array([np.mean(y[i:i + hop] ** 2) for i in range(0, len(y) - hop, hop)]) + 1e-12)
+    w = 30  # 3 s
+    if len(rms) < 2 * w + 2:
+        w = max(5, len(rms) // 3)
+    if len(rms) < 2 * w + 2:
+        return None
+    loud = np.percentile(rms, 90)
+    best, bi = 0.0, None
+    for i in range(w, len(rms) - w // 2):
+        before = np.median(rms[i - w:i])
+        after_win = rms[i:i + w]
+        after = np.percentile(after_win, 35)  # must stay loud, not one burst
+        r = (after + 1e-4) / (before + 1e-4)
+        if after > 0.55 * loud and r > best:
+            best, bi = r, i
+    if bi is None or best < 1.3:
+        return None
+    t = bi * 0.1
+    # the rise starts within the 0.1 s slot: snap to the nearest beat at or after t-0.15
+    cand = [b for b in beats if b >= t - 0.25]
+    return float(min(cand, key=lambda b: abs(b - t))) if cand else t
+
+
 def analyze(path, start=0.0, end=None):
     y = load_audio(path, start, end)
     dur = len(y) / SR
     mag = stft_mag(y)
     fr = SR / HOP
     env, low = onset_envelope(mag)
-    bpm, lag = tempo(env, fr)
-    beats_f = track_beats(env, lag)
-    # phase fix: if the kicks (low band) sit between the tracked beats, the
-    # tracker locked on the snare/hats -> shift by half a beat (edits hit on the kick)
-    half = int(round(lag / 2))
-    shifted = beats_f + half
-    shifted = shifted[shifted < len(env)]
-    if len(shifted) > 4 and low[shifted].mean() > 1.3 * low[beats_f].mean():
-        beats_f = np.concatenate([[beats_f[0] - half] if beats_f[0] - half >= 0 else [], shifted]).astype(int)
+    track = low / (low.max() + 1e-9) + 0.5 * env
+    bpm, lag = tempo(track, fr)
+    period, phase = fit_grid(track, lag, fr)
+    bpm = 60 * fr / period
+    grid = np.arange(phase, len(env) - 1, period)
+    # snap each grid beat to the transient within +-2 frames (+-23 ms)
+    beats_f = []
+    for g in grid:
+        a, b = max(0, int(g) - 2), min(len(track), int(g) + 3)
+        j = a + int(np.argmax(track[a:b]))
+        beats_f.append(j if track[j] > 1.3 * track[int(round(g)) if int(round(g)) < len(track) else -1] else g)
+    beats_f = np.array(beats_f, dtype=float)
     beats = beats_f / fr
-
-    # downbeats: phase (0..3) whose beats carry the most low-end energy
-    if len(beats_f) >= 8:
-        strength = [low[beats_f[p::4]].mean() for p in range(4)]
-        ph = int(np.argmax(strength))
-        downbeats = beats[ph::4]
-    else:
-        downbeats = beats[::4]
 
     # strong hits: prominent onsets (kick+broadband), at least ~1/4 beat apart
     combo = 0.6 * env + 0.4 * low
@@ -137,21 +187,20 @@ def analyze(path, start=0.0, end=None):
     hit_f = hit_f[hit_f > int(0.08 * fr)]  # ignore the click at 0
     hits = hit_f / fr
 
-    # energy curve (RMS per 0.25s) -> drop = largest rise between 1.5s windows
+    drop = find_drop(y, fr, list(beats), None)
+
+    # downbeats (bar starts): anchored on the drop when there is one, else the
+    # phase (0..3) carrying the most kick energy
+    bi = np.round(beats_f).astype(int).clip(0, len(low) - 1)
+    if drop is not None and len(beats):
+        j = int(np.argmin(np.abs(beats - drop)))
+        ph = j % 4
+    elif len(beats) >= 8:
+        ph = int(np.argmax([low[bi[p::4]].mean() for p in range(4)]))
+    else:
+        ph = 0
+    downbeats = beats[ph::4]
     rms = np.sqrt(np.convolve(y ** 2, np.ones(SR // 4) / (SR // 4), mode="same"))[::HOP]
-    w = int(1.5 * fr)
-    drop = None
-    if len(rms) > 2 * w:
-        before = np.convolve(rms, np.ones(w) / w, mode="full")[:len(rms)]
-        after = np.convolve(rms[::-1], np.ones(w) / w, mode="full")[:len(rms)][::-1]
-        ratio = (after + 1e-4) / (before + 1e-4)
-        ratio[: w] = 0
-        ratio[-w:] = 0
-        i = int(np.argmax(ratio))
-        if ratio[i] > 1.35:
-            # snap to nearest beat
-            j = int(np.argmin(np.abs(beats - i / fr))) if len(beats) else None
-            drop = float(beats[j]) if j is not None else i / fr
 
     # sections of 2 bars with normalized energy
     sections = []
