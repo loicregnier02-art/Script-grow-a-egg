@@ -7,7 +7,8 @@ de tes vidéos de référence.
 ## Installation
 - Pour ce projet : le dossier est déjà dans `.claude/skills/alight-motion-edit/`.
 - Pour tous tes projets : copie le dossier dans `~/.claude/skills/alight-motion-edit/`.
-- Dépendances : `python3`, `ffmpeg`, `pip install numpy pillow`.
+- Dépendances : `python3`, `ffmpeg`, `pip install numpy pillow opencv-python-headless rembg onnxruntime`
+  (rembg/onnxruntime : détourage IA des persos et cadrage sur le visage ; le modèle `isnet-anime` se télécharge au 1er usage).
 
 ## Utilisation (exemples de demandes à Claude)
 - « Fais-moi un edit Alight Motion avec ces 6 clips et cette musique, légende : SOUNDMAN BEING A PICKY EATER »
@@ -18,10 +19,19 @@ de tes vidéos de référence.
 Claude livre :
 1. `<nom>.zip` → à dézipper dans `Téléchargements/<nom>/` sur le téléphone, puis ouvrir `<nom>.xml` avec Alight Motion ;
 2. `GUIDE_MONTAGE.md` → chaque calque, keyframe (temps, valeur, easing) et effet ;
-3. `preview.mp4` → aperçu pour valider le rythme avant d'ouvrir l'app.
+3. `preview.mp4` / `edit_final.mp4` (1080×1920) → le rendu de l'edit, pour valider avant d'ouvrir l'app.
 
 ## Contenu
 - `SKILL.md` : la méthode suivie par Claude
-- `scripts/` : beatmap (BPM/beats/drop), analyse de référence, plan auto, génération XML, preview, inspection d'XML
+- `scripts/` : beatmap (BPM/beats/drop), analyse de référence, plan auto, détourage + décor repeint (`cutout.py`),
+  cadrage auto (`framing.py`), génération XML, rendu preview/final, inspection d'XML
 - `references/` : style des références, techniques manuelles AM, format du plan, format XML AM
 - `examples/` : plan d'edit complet généré, animation de personnage (marionnette)
+
+## Nouveautés v3 (après retour sur un edit raté)
+- beats et drop recalés sur les kicks (décalage moyen < 1 image sur les références) ;
+- impacts `hit` courts et violents comme les références, image nette entre les temps ;
+- plus aucun flou permanent ; motion blur sans images fantômes ;
+- bandes noires rognées et cadrage centré sur le perso ;
+- détourage propre (plus de bouts de décor) + décor repeint derrière le perso (`--scene`) ;
+- étalonnage `punchy`, fin calée sur un temps fort, rendu final 1080×1920 en parallèle.

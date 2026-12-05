@@ -1,4 +1,46 @@
-# Edit « 6 images » v2 : storyboard et timeline
+# Edit « 6 images » v3 : refait avec le skill alight-motion-edit (v2 du skill)
+
+Retours sur la v2 :
+- les animations sont bonnes ;
+- « pas au bon rythme », le drop ne tombe pas « au bon truc » ;
+- pourquoi une image en noir et blanc ?
+
+## Diagnostic (mesuré)
+
+- **Le drop de la musique était bien placé.**
+  - Le `beatmap.py` du nouveau skill trouve le même drop : 43,468 s, tempo 130 BPM.
+  - Dans la v2, il tombait exactement à 6,300 s, la fin de l'intro (corrélation audio 0,99).
+- **Les coupes de l'intro ne tombaient pas sur les temps.**
+  - L'intro a 7 changements de plan, entre 215 ms d'avance et 105 ms de retard sur les temps de la musique.
+  - Les deux gros coups de basse du pont (40,24 s et 42,55 s du morceau) arrivaient au milieu d'un plan.
+- **Les impacts étaient « mous ».**
+  - Les shakes duraient 0,3 s, avec du flou presque en permanence.
+  - Le guide de style du skill demande un à-coup violent de 5 à 6 images sur le temps, puis une image nette jusqu'au temps suivant.
+  - C'est le défaut « shakes mous, laiteux » de sa section 7.
+
+## Ce qui est fait (edit6_v3.py)
+
+- **Intro recalée.**
+  - Chaque plan de l'intro est légèrement accéléré ou ralenti (×0,59 à ×1,43) pour que chaque coupe tombe sur un temps.
+  - Les coupes 4 et 7 tombent sur les deux coups de basse, avec un à-coup et un petit flash.
+  - Le dernier plan (le personnage devant la porte) passe en léger ralenti avant le drop. Il finit par un zoom-through (`zoom_transition_out`).
+- **Structure de `auto_plan.py` du skill.**
+  - Drop : flash court, RGB, zoom blur, et l'image 1 arrive en zoom.
+  - Ensuite, un plan toutes les 4 temps, avec la coupe sur le 1er temps : porte → blessé → face-à-face → cadran → pelle → fenêtre.
+  - Transitions : zoom, whip gauche, glitch, whip haut, zoom.
+- **Un `hit` sur chaque temps.**
+  - 90 px et 6° sur les 1ers temps, 60 px et 4° sur les autres, plus un petit zoom.
+  - Mesure sur la vidéo : les images entre deux temps sont environ 10 fois plus nettes que les images d'impact.
+- **Couleurs.**
+  - Petit flash sur chaque 1er temps ; étalonnage `punchy` sur tout l'edit.
+  - **Plus de noir et blanc** : le face-à-face reste en couleur.
+- **Fin.** Elle tombe sur un 1er temps (54,55 s du morceau) : flash, puis extinction TV. Plus de 1,3 s de noir.
+- **Gardé de la v2.**
+  - Les personnages découpés et leur animation : balancier des bras sur 2 temps (épaule → coude → main), corps qui rebondit, tête.
+  - La caméra du skill (presets `hit`, `zoom_transition`, `slide`, `tv_off` évalués par `am_core`) est appliquée à l'écran, puis combinée image par image avec la chaîne des articulations. Chaque morceau reçoit ses keyframes exactes.
+- **Limite.** Comme dans le projet AM, les morceaux sont rigides : l'ondulation des cheveux et de la cape de la v2 n'est plus là.
+
+# Edit « 6 images » v2 : storyboard et timeline (version précédente)
 
 - **Format** : 1080 × 1080, 30 i/s, HEVC (hvc1, BT.709), environ 15,5 s.
 - **Intro et musique** : celles fournies par l'utilisateur.

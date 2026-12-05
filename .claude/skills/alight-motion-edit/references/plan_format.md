@@ -13,7 +13,8 @@
   "bookmarks": [4.06, 4.62, ...],    // repères dans la timeline AM (défaut: hits)
   "layers": [ ... ],                 // du BAS vers le HAUT
   "camera": [ ... ],                 // presets appliqués à tous les plans image/vidéo visibles à ce moment
-  "fx": [ ... ]                      // presets d'effets sur un calque d'ajustement "FX GLOBAL" au-dessus
+  "fx": [ ... ],                     // presets d'effets sur un calque d'ajustement "FX GLOBAL" au-dessus
+  "grade": "punchy"                  // étalonnage global : punchy | clean | dark | bw (ou liste d'effets fixes)
 }
 ```
 
@@ -29,7 +30,14 @@ défaut = centre), `scale` (nombre ou `[sx, sy]`, 1 = taille de base), `rotation
 `anim` (liste de presets d'animation), `fx` (presets d'effets ou effets fixes),
 `motion_blur` (tune ; défaut 1.5 pour image/vidéo/texte, `null` pour couper),
 `mirror_edges` (Tile miroir ; défaut true pour image/vidéo), `no_camera` (ignore `plan.camera`),
-`learned_fx` (noms de snippets appris dans `assets/effects_library/`), `note` (texte pour le guide).
+`learned_fx` (noms de snippets appris dans `assets/effects_library/`), `note` (texte pour le guide),
+`pivot` `[x, y]` (point écran autour duquel les zooms se font ; défaut : centre du calque, ou centre de
+l'écran pour un média cadré automatiquement).
+
+**Cadrage automatique** (image/vidéo en `fit: cover` sans `size`) : bandes noires incrustées rognées,
+fenêtre centrée sur le perso, marge anti-bord (voir `scripts/framing.py`). Champs : `crop`
+`[x0,y0,x1,y1]` (px source), `focus` `[fx,fy]` (0–1 dans la source), `frame_margin` (1.03 ; 1.06 si
+bandes), `auto_frame: false` pour désactiver. Pour une vidéo, `in` sert aussi à analyser le bon passage.
 
 | type | champs propres |
 |---|---|
@@ -54,7 +62,8 @@ ou se **multiplient** (échelle, opacité) : un shake par-dessus un zoom fonctio
 | `zoom_transition_in` | at, amount=1.8, dur=0.35, ease='expo_out' | plan ENTRANT : part de `amount`, atterrit à 1 |
 | `velocity_zoom` | start, end, amount=1.35, ease='velocity' | zoom lent-RAPIDE-lent |
 | `shake` | at, dur=0.4, amp=28, rot=2.5, step=None (2 images), decay=True, seed=None | secousse position (px) + rotation (°) |
-| `impact` | at, amount=1.22, amp=30, dur=0.4, rot=3 | zoom punch + shake |
+| `hit` | at, amp=70, rot=5, dur=0.2, zoom=1.06, seed | **impact de beat des références** : à-coup violent une clé par image (position + rotation alternées), mort en ~6 images, + petit zoom punch. Avec le motion blur → images d'impact floues puis image nette |
+| `impact` | at, amount=1.22, amp=30, dur=0.4, rot=3 | zoom punch + shake (plus mou que `hit`) |
 | `wiggle` | start, end, amp=6, rot=0.8, step=0.12, seed=1 | caméra à l'épaule continue |
 | `slide_in` | at, dur=0.3, frm='left', dx=None, dy=None, ease='expo_out' | arrive d'un côté (left/right/top/bottom) ou d'un décalage px |
 | `slide_out` | at, dur=0.3, to='right', dx=None, dy=None, ease='expo_in' | sort ; `at` = moment où il est sorti (la coupe) |
@@ -103,3 +112,17 @@ freq, a1, a2), `spinblur`, `hueshift`, `sharpen`, `lift`. Paramètres et ids : `
 ## Règle importante pour les nouveaux presets
 Un preset d'effet doit commencer ET finir à 0 (valeur neutre) : les valeurs sont tenues avant la
 première et après la dernière keyframe, et le calque FX GLOBAL dure tout l'edit.
+
+## Étalonnage (`grade`)
+| nom | effets (calque d'ajustement « ETALONNAGE ») |
+|---|---|
+| `punchy` | Contraste +0.12, Saturation +0.18, Netteté 0.18, Vignette 0.35 — le look anime net des références |
+| `clean` | Netteté 0.12, Saturation +0.08 |
+| `dark` | Luminosité −0.06, Contraste +0.2, Saturation −0.15, Netteté, Vignette forte |
+| `bw` | Noir & blanc contrasté + netteté |
+
+## Scène perso (`auto_plan.py --scene`)
+Deux calques générés à partir de `cutout.py` : `SCENE FOND` (image sans le perso, trou repeint,
+`size`/`x`/`y` calculés, `pivot` au centre de l'écran, léger flou + assombri) et `SCENE PERSO`
+(`<nom>_perso.png`, `fit: none`, `size` = taille du PNG × la même échelle, posé exactement sur sa place,
+`no_camera: true`, animé : sortie +12 %, `float`, `squash` + petit `hit` sur les temps).

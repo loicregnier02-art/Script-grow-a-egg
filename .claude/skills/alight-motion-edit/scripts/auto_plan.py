@@ -3,25 +3,33 @@
 
   python3 auto_plan.py --audio song.mp3 --media clip1.mp4 img2.png ... \
       --caption "SOUNDMAN BEING A PICKY EATER IN THE ANIME" --out plan.json \
-      [--max-duration 16] [--audio-start 0] [--character perso.png] [--signature "-MONPSEUDO-"]
-      [--intensity 1.0] [--cut-every 2] [--fps 30] [--style drop|smooth|hype]
+      [--scene cut/img2_cutout.json] [--character perso.png] [--signature=-MONPSEUDO-] \
+      [--max-duration 16] [--audio-start 0] [--intensity 1.0] [--cut-every 0] \
+      [--style drop|smooth|hype] [--grade punchy|clean|dark|bw|none]
 
-Structure produced (see references/style_guide.md):
-  INTRO   : 1-2 calm clips + meme caption, fade from black, slow push-in
-  PRE-DROP: zoom/blur build-up into the drop
-  DROP    : white flash + impact + glitch transition
-  BODY    : a new clip every N beats with alternating transitions
-            (zoom-through, whip slide, glitch, spin), an impact (zoom punch +
-            shake + directional blur) on every beat / hit, flash on bar starts
-  OUTRO   : last impact, white flash, old-TV switch-off to black
-The draft is meant to be refined: edit the JSON (or ask Claude) then run
-build_am_xml.py and preview_plan.py.
+Structure (measured on the reference edits, see references/style_guide.md):
+  INTRO    : 1-2 calm clips + meme caption, fade from black, slow push-in, the last
+             beat before the drop accelerates into the cut (zoom-through + blur)
+  DROP     : short white flash (5-6 frames) + violent hit + zoom-through landing
+  BODY     : a new shot every ~2 s (3-4 beats), sharp and still between beats;
+             on EVERY beat a "hit" (6-frame jolt: position + rotation, motion blur);
+             transitions on the cut: zoom-through / whip (slide + directional blur) /
+             glitch (RGB split) / spin; small exposure flash on bar starts
+  SCENE    : (--scene, from cutout.py) the character is cut out and pops out of its
+             repainted background: parallax, squash on the beats, darker blurred bg
+  OUTRO    : ends ON a downbeat: last hit, flash, old-TV switch-off (no black tail)
+  GRADE    : contrast + saturation + sharpen + vignette (adjustment layer)
+Video clips: the most usable segment (sharp, not black/white, moving) is picked
+automatically ("in"). The draft is meant to be refined: edit the JSON (or ask
+Claude) then run build_am_xml.py and preview_plan.py.
 """
 import argparse
 import json
 import os
 import subprocess
 import sys
+
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import beatmap  # noqa: E402
@@ -38,14 +46,87 @@ def media_duration(path):
         return None
 
 
+def best_in(path, need, rate=4):
+    """Start time of the best `need`-second window of a video: sharp, colourful,
+    not a black/white frame, some motion, avoiding the very start/end."""
+    dur = media_duration(path) or 0
+    if dur <= need + 0.4:
+        return 0.0
+    w, h = 64, 64
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"fps={rate},scale={w}:{h}", "-f", "rawvideo",
+                          "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    n = len(raw) // (w * h * 3)
+    if n < 3:
+        return 0.0
+    fr = np.frombuffer(raw[:n * w * h * 3], np.uint8).reshape(n, h, w, 3).astype(np.float32)
+    g = fr.mean(axis=3)
+    sharp = np.array([np.abs(np.diff(x, axis=0)).mean() + np.abs(np.diff(x, axis=1)).mean() for x in g])
+    luma = g.mean(axis=(1, 2))
+    color = (fr.max(axis=3) - fr.min(axis=3)).mean(axis=(1, 2))
+    motion = np.r_[0, np.abs(np.diff(g, axis=0)).mean(axis=(1, 2))]
+    score = sharp / (sharp.max() + 1e-6) + 0.5 * color / (color.max() + 1e-6) \
+        + 0.3 * np.minimum(motion / (np.median(motion) + 1e-6), 2) / 2
+    score[(luma < 25) | (luma > 235)] -= 2  # black / white frames
+    win = max(1, int(round(need * rate)))
+    best, best_t = -1e9, 0.0
+    for i in range(0, n - win + 1):
+        t = i / rate
+        if t < 0.3 and n - win > 2:
+            continue
+        s = score[i:i + win].mean()
+        if s > best:
+            best, best_t = s, t
+    return round(min(best_t, max(0.0, dur - need - 0.05)), 2)
+
+
+def scene_layers(info_path, s, e, W, H, beats, k, media_dir):
+    """Background (hole repainted) + character, exactly superimposed, animated."""
+    info = json.load(open(info_path))
+    base = os.path.relpath(os.path.dirname(os.path.abspath(info_path)), os.path.abspath(media_dir))
+    rel = (lambda f: f if base == "." else os.path.join(base, f))  # noqa: E731
+    sw, sh = info["size"]
+    P = info["perso"]
+    sc = max(W / sw, H / sh) * 1.05
+    rx, ry = max(0, sw * sc / 2 - W / 2), max(0, sh * sc / 2 - H / 2)
+    dx = float(np.clip((sw / 2 - P["x"]) * sc, -rx, rx))
+    dy = float(np.clip((sh / 2 - P["y"]) * sc, -ry, ry))
+    fx, fy = W / 2 + dx, H / 2 + dy
+    px, py = fx + (P["x"] - sw / 2) * sc, fy + (P["y"] - sh / 2) * sc
+    fond = {"type": "image", "src": rel(info["fond"] or info["source"]), "label": "SCENE FOND",
+            "start": s, "end": e, "size": [round(sw * sc, 1), round(sh * sc, 1)], "x": round(fx, 1),
+            "y": round(fy, 1), "pivot": [W / 2, H / 2], "motion_blur": 1.8,
+            "fx": [{"effect": "gaussianblur", "strength": 0.06}, {"effect": "brightcont", "brightness": -0.08,
+                                                                   "contrast": 0.05}],
+            "anim": [{"p": "zoom_in", "start": s, "end": e, "amount": 1.06}],
+            "note": "décor SANS le personnage (trou repeint par cutout.py), légèrement flou et assombri "
+                    "pour que le perso ressorte"}
+    anim = [{"p": "keys", "prop": "scale", "keys": [[s, 1.0, "linear"], [s + 0.06, 1.0, "linear"],
+                                                    [s + 0.4, 1.12, "overshoot"]]},
+            {"p": "float", "start": s + 0.4, "end": e, "amp": 10}]
+    for b in beats:
+        if s + 0.45 < b < e - 0.15:
+            anim.append({"p": "squash", "at": b, "amount": round(0.07 * k, 3), "dur": 0.3})
+            anim.append({"p": "hit", "at": b, "amp": round(30 * k), "rot": round(2 * k, 1), "dur": 0.17,
+                         "zoom": 1.0})
+    perso = {"type": "image", "src": rel(P["file"]), "label": "SCENE PERSO", "start": s, "end": e,
+             "size": [round(P["w"] * sc, 1), round(P["h"] * sc, 1)], "x": round(px, 1), "y": round(py, 1),
+             "fit": "none", "anim": anim, "motion_blur": 1.4, "mirror_edges": False, "no_camera": True,
+             "note": "personnage détouré (cutout.py), posé EXACTEMENT sur sa place dans le décor ; il grossit "
+                     "de 12% au début (il 'sort' de l'image) puis rebondit sur les temps. Dans l'app : ajoute un "
+                     "Contour (Stroke) blanc 3-4 px ou un Glow pour le style aura."}
+    return [fond, perso]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--audio", required=True)
     ap.add_argument("--media", nargs="+", required=True, help="clips/images in order (relative to --media-dir)")
     ap.add_argument("--media-dir", default=".")
     ap.add_argument("--caption", default="")
-    ap.add_argument("--character", action="append", default=[], help="PNG cutout(s) of a character to animate on top")
-    ap.add_argument("--signature", default="", help="small watermark text at the bottom")
+    ap.add_argument("--scene", action="append", default=[],
+                    help="<name>_cutout.json from cutout.py: character pops out of its repainted background")
+    ap.add_argument("--character", action="append", default=[], help="PNG cutout(s) to float over the body")
+    ap.add_argument("--signature", default="", help="small watermark text at the bottom (use --signature=-X-)")
     ap.add_argument("--out", default="plan.json")
     ap.add_argument("--title", default="Edit")
     ap.add_argument("--fps", type=int, default=30)
@@ -53,9 +134,10 @@ def main():
     ap.add_argument("--height", type=int, default=1920)
     ap.add_argument("--max-duration", type=float, default=16.0)
     ap.add_argument("--audio-start", type=float, default=0.0, help="start of the music excerpt (s)")
-    ap.add_argument("--cut-every", type=int, default=0, help="beats per clip after the drop (0 = auto)")
+    ap.add_argument("--cut-every", type=int, default=0, help="beats per shot after the drop (0 = auto ~2 s)")
     ap.add_argument("--intensity", type=float, default=1.0, help="0.5 soft .. 1.5 very aggressive")
     ap.add_argument("--style", choices=["drop", "smooth", "hype"], default="drop")
+    ap.add_argument("--grade", default="punchy", help="punchy|clean|dark|bw|none")
     a = ap.parse_args()
 
     apath = os.path.join(a.media_dir, a.audio)
@@ -64,31 +146,52 @@ def main():
     bm = beatmap.analyze(apath, a.audio_start, end)
     shift = lambda arr: [round(t - a.audio_start, 3) for t in arr if a.audio_start <= t <= end]  # noqa: E731
     beats, hits, downs = shift(bm["beats"]), shift(bm["hits"]), shift(bm["downbeats"])
-    dur = round(end - a.audio_start, 3)
     bpm = bm["bpm"]
+    period = 60.0 / bpm
+    dur0 = round(end - a.audio_start, 3)
     drop = (bm["drop"] - a.audio_start) if bm["drop"] is not None else None
-    if drop is None or drop < 1.5 or drop > dur - 3:
-        # no clear drop: use the downbeat closest to 30% of the excerpt
-        target = dur * 0.3
+    if drop is None or drop < 1.5 or drop > dur0 - 3:
+        target = dur0 * 0.3
         drop = min(downs or beats, key=lambda t: abs(t - target))
+    drop = round(drop, 3)
+    # end ON a downbeat (+ the TV switch-off), never a black tail
+    tail = 0.35
+    cands = [d for d in (downs or beats) if drop + 3 < d <= dur0 - tail]
+    last = cands[-1] if cands else dur0 - tail
+    dur = round(last + tail, 3)
+    beats = [b for b in beats if b <= dur]
+    hits = [h for h in hits if h <= dur]
+    downs = [d for d in downs if d <= dur]
+
     k = a.intensity
-    every = a.cut_every or (2 if bpm < 135 else 4)
+    every = a.cut_every or int(min(4, max(2, round(2.0 / period))))
     if a.style == "smooth":
         every *= 2
-    impact_step = 1 if bpm < 140 else 2
+    if a.style == "hype":
+        every = max(1, every // 2)
+    impact_step = 1 if bpm < 145 else 2
     if a.style == "smooth":
         impact_step *= 2
     W, H = a.width, a.height
-
     media = list(a.media)
     kind = lambda m: "video" if m.lower().endswith(VIDEO_EXT) else "image"  # noqa: E731
 
     plan = {"title": a.title, "fps": a.fps, "width": W, "height": H, "duration": dur,
-            "audio": a.audio, "audio_start": a.audio_start, "bpm": bpm, "drop": round(drop, 3),
+            "audio": a.audio, "audio_start": a.audio_start, "bpm": bpm, "drop": drop,
             "beats": beats, "hits": hits, "downbeats": downs,
-            "bookmarks": [round(drop, 3)] + [b for b in beats if b > drop][::impact_step],
+            "bookmarks": [drop] + [b for b in beats if b > drop][::impact_step],
             "layers": [], "camera": [], "fx": []}
+    if a.grade and a.grade != "none":
+        plan["grade"] = a.grade
     L = plan["layers"]
+
+    def add_media(m, s, e, label, anim, mb=1.8):
+        lay = {"type": kind(m), "src": m, "label": f"{label} - {m}", "start": round(s, 3), "end": round(e, 3),
+               "anim": anim, "motion_blur": mb}
+        if lay["type"] == "video":
+            lay["in"] = best_in(os.path.join(a.media_dir, m), e - s)
+        L.append(lay)
+        return lay
 
     # ---------------- INTRO
     intro_clips = 2 if drop > 5 and len(media) > 2 else 1
@@ -97,112 +200,120 @@ def main():
     if intro_clips == 2:
         mid = min(downs or beats, key=lambda t: abs(t - drop / 2)) if (downs or beats) else drop / 2
         intro_cuts.append(round(mid, 3))
-    intro_cuts.append(round(drop, 3))
+    intro_cuts.append(drop)
     for i in range(len(intro_cuts) - 1):
         s, e = intro_cuts[i], intro_cuts[i + 1]
         m = media[mi % len(media)]
         mi += 1
-        anim = [{"p": "zoom_in", "start": s, "end": e, "amount": 1.0 + 0.08 * k}]
+        anim = [{"p": "zoom_in", "start": s, "end": e - 0.25, "amount": round(1.0 + 0.07 * k, 3)}]
         if i == 0:
-            anim.append({"p": "fade_in", "at": 0, "dur": 0.35})
+            anim.append({"p": "fade_in", "at": 0, "dur": 0.3})
         else:
-            anim.append({"p": "zoom_transition_in", "at": s, "amount": 1.15, "dur": 0.25})
+            anim.append({"p": "zoom_transition_in", "at": s, "amount": 1.25, "dur": 0.22})
+            plan["camera"].append({"p": "hit", "at": s, "amp": round(35 * k), "rot": round(2.5 * k, 1),
+                                   "dur": 0.17, "zoom": 1.0})
         if i == len(intro_cuts) - 2:
-            anim.append({"p": "zoom_transition_out", "at": e, "amount": 1.0 + 0.6 * k, "dur": 0.3})
-        L.append({"type": kind(m), "src": m, "label": f"INTRO {i + 1} - {m}", "start": s, "end": e,
-                  "anim": anim, "motion_blur": 1.6})
+            # build-up: accelerate into the drop
+            anim.append({"p": "zoom_transition_out", "at": e, "amount": round(1.0 + 0.7 * k, 2), "dur": 0.28})
+        add_media(m, s, e, f"INTRO {i + 1}", anim, 1.6)
+    plan["fx"].append({"p": "blur_out", "at": drop, "dur": 0.22, "strength": 0.25})
+    plan["fx"].append({"p": "rgb", "at": drop - 0.12, "dur": 0.12, "strength": round(0.08 * k, 3)})
+    L_caption = None
     if a.caption:
         L_caption = {"type": "text", "text": a.caption.upper(), "label": "CAPTION", "start": 0.0,
-                     "end": round(drop, 3), "y": round(H * 0.62), "size": 62, "weight": 800,
+                     "end": drop, "y": round(H * 0.64), "size": 60, "weight": 800, "wrap": int(W * 0.82),
                      "font": "Montserrat", "outline": 6, "color": "#ffffffff",
-                     "anim": [{"p": "fade_in", "at": 0.15, "dur": 0.3}],
+                     "anim": [{"p": "pop_in", "at": 0.12, "dur": 0.3}],
                      "motion_blur": None,
                      "style_note": "blanc, gras, contour noir 6-8 px + ombre portée douce (Bordure & Ombre)"}
-    else:
-        L_caption = None
 
     # ---------------- BODY (after drop)
     body_beats = [b for b in beats if b >= drop - 0.02]
-    outro_at = dur - 0.45
-    cuts = [round(drop, 3)]
+    cuts = [drop]
     for i, b in enumerate(body_beats):
-        if i and i % every == 0 and b < outro_at - 0.8:
+        if i and i % every == 0 and b < last - 0.9:
             cuts.append(round(b, 3))
-    cuts.append(round(dur, 3))
-    transitions = ["zoom", "slide_left", "glitch", "slide_right", "zoom", "spin", "slide_up", "glitch"]
+    cuts.append(dur)
+    transitions = ["zoom", "whip_left", "glitch", "whip_up", "zoom", "spin", "whip_right", "glitch"]
     if a.style == "smooth":
-        transitions = ["zoom", "slide_left", "zoom", "slide_right"]
+        transitions = ["zoom", "whip_left", "zoom", "whip_right"]
+    WHIP = {"whip_left": ("right", "left", 0), "whip_right": ("left", "right", 0), "whip_up": ("bottom", "top", 90)}
+    scenes = list(a.scene)
+    scene_shot = 1 if len(cuts) > 2 else 0
     for i in range(len(cuts) - 1):
         s, e = cuts[i], cuts[i + 1]
-        m = media[mi % len(media)]
-        mi += 1
-        anim = []
         tr = "drop" if i == 0 else transitions[(i - 1) % len(transitions)]
         nxt = transitions[i % len(transitions)] if i < len(cuts) - 2 else "end"
+        if scenes and i >= scene_shot:
+            # character scene (2nd shot after the drop, then the following ones)
+            L.extend(scene_layers(scenes.pop(0), s, e, W, H, body_beats, k, a.media_dir))
+            target = L[-2]
+            anim = target["anim"]
+        else:
+            m = media[mi % len(media)]
+            mi += 1
+            anim = [{"p": "drift", "start": s, "end": e, "dx": 0, "dy": -18 if i % 2 else 18}]
+            target = add_media(m, s, e, f"PLAN {i + 1}", anim)
         # incoming transition
         if tr in ("drop", "zoom"):
-            anim.append({"p": "zoom_transition_in", "at": s, "amount": 1.0 + 0.7 * k, "dur": 0.3})
-        elif tr.startswith("slide"):
-            frm = {"slide_left": "right", "slide_right": "left", "slide_up": "bottom"}[tr]
-            anim.append({"p": "slide_in", "at": s, "frm": frm, "dur": 0.28})
+            amt = round(1.0 + (0.8 if tr == "drop" else 0.5) * k, 2)
+            anim.append({"p": "zoom_transition_in", "at": s, "amount": amt, "dur": 0.25})
+        elif tr in WHIP:
+            frm, _, ang = WHIP[tr]
+            anim.append({"p": "slide_in", "at": s, "frm": frm, "dur": 0.16})
+            target.setdefault("fx", []).append({"p": "dblur", "at": s, "dur": 0.16, "strength": 0.18, "angle": ang})
         elif tr == "spin":
-            anim.append({"p": "spin_in", "at": s, "deg": -120, "amount": 0.6, "dur": 0.35})
+            anim.append({"p": "spin_in", "at": s, "deg": -90, "amount": 0.5, "dur": 0.25})
         # outgoing transition
         if nxt == "zoom":
-            anim.append({"p": "zoom_transition_out", "at": e, "amount": 1.0 + 0.6 * k, "dur": 0.22})
-        elif nxt.startswith("slide"):
-            to = {"slide_left": "left", "slide_right": "right", "slide_up": "top"}[nxt]
-            anim.append({"p": "slide_out", "at": e, "to": to, "dur": 0.22})
+            anim.append({"p": "zoom_transition_out", "at": e, "amount": round(1.0 + 0.5 * k, 2), "dur": 0.16})
+        elif nxt in WHIP:
+            _, to, ang = WHIP[nxt]
+            anim.append({"p": "slide_out", "at": e, "to": to, "dur": 0.14})
         elif nxt == "spin":
-            anim.append({"p": "spin_out", "at": e, "deg": 90, "amount": 1.4, "dur": 0.25})
-        # slow drift inside the shot so it never looks static
-        anim.append({"p": "drift", "start": s, "end": e, "dx": 0, "dy": -25 if i % 2 else 25})
-        L.append({"type": kind(m), "src": m, "label": f"CLIP {i + 1} - {m}", "start": s, "end": e,
-                  "anim": anim, "motion_blur": 1.8})
-        if nxt == "glitch":
-            plan["fx"].append({"p": "glitch", "at": e, "dur": 0.25, "mag": round(260 * k)})
-            plan["fx"].append({"p": "rgb", "at": e, "dur": 0.25, "strength": 0.12 * k})
+            anim.append({"p": "spin_out", "at": e, "deg": 60, "amount": 1.3, "dur": 0.16})
+        elif nxt == "glitch":
+            plan["fx"].append({"p": "glitch", "at": e, "dur": 0.16, "mag": round(220 * k)})
+            plan["fx"].append({"p": "rgb", "at": e, "dur": 0.2, "strength": round(0.1 * k, 3)})
 
-    # ---------------- impacts on the beat (camera = every clip on screen)
-    for j, b in enumerate(body_beats[::impact_step]):
-        if b > outro_at - 0.1:
+    # ---------------- hits on the beat (camera = every clip on screen)
+    for b in body_beats[::impact_step]:
+        if b > last + 0.01:
             break
-        on_cut = any(abs(b - c) < 0.02 for c in cuts)
-        if not on_cut:
-            plan["camera"].append({"p": "zoom_punch", "at": b, "amount": round(1.0 + 0.14 * k, 3), "dur": 0.3})
-        plan["camera"].append({"p": "shake", "at": b, "dur": 0.3, "amp": round(22 * k), "rot": round(2 * k, 2)})
-        plan["fx"].append({"p": "dblur", "at": b, "dur": 0.18, "strength": round(0.14 * k, 3), "angle": 0})
+        on_cut = any(abs(b - c) < 0.02 for c in cuts[:-1])
+        big = b in downs or abs(b - drop) < 0.02
+        plan["camera"].append({"p": "hit", "at": b, "amp": round((90 if big else 60) * k),
+                               "rot": round((6 if big else 4) * k, 1), "dur": 0.2 if big else 0.17,
+                               "zoom": 1.0 if on_cut else round(1.0 + (0.08 if big else 0.05) * k, 3)})
     for d in downs:
-        if drop + 0.1 < d < outro_at - 0.2:
-            plan["fx"].append({"p": "flash", "at": d, "dur": 0.22, "strength": round(0.45 * k, 2)})
+        if drop + 0.1 < d < last - 0.1:
+            plan["fx"].append({"p": "flash", "at": d, "dur": 0.12, "strength": round(0.3 * k, 2)})
 
     # ---------------- DROP
-    plan["fx"].append({"p": "flash", "at": drop, "dur": 0.35, "strength": round(1.2 * k, 2)})
-    plan["fx"].append({"p": "glitch", "at": drop, "dur": 0.3, "mag": round(320 * k)})
-    plan["fx"].append({"p": "zoomblur", "at": drop, "dur": 0.3, "strength": 0.09})
-    plan["fx"].append({"p": "blur_out", "at": drop, "dur": 0.25, "strength": 0.35})
-    plan["fx"].append({"p": "blur_in", "at": drop, "dur": 0.2, "strength": 0.35})
+    plan["fx"].append({"p": "flash", "at": drop, "dur": 0.2, "strength": round(1.0 * k, 2)})
+    plan["fx"].append({"p": "rgb", "at": drop, "dur": 0.2, "strength": round(0.12 * k, 3)})
+    plan["fx"].append({"p": "zoomblur", "at": drop, "dur": 0.2, "strength": 0.06})
 
-    # ---------------- characters (cutouts) pop over the body
+    # ---------------- floating characters (plain PNG cutouts)
     for ci, ch in enumerate(a.character):
         s = cuts[min(1 + ci, len(cuts) - 2)] if len(cuts) > 2 else drop
-        e = min(dur - 0.45, s + every * 60 / bpm * 2)
-        anim = [{"p": "pop_in", "at": s, "dur": 0.35}, {"p": "float", "start": s + 0.35, "end": e, "amp": 12},
-                {"p": "breathe", "start": s + 0.35, "end": e}]
+        e = min(last, s + every * period * 2)
+        anim = [{"p": "pop_in", "at": s, "dur": 0.3}, {"p": "float", "start": s + 0.3, "end": e, "amp": 12},
+                {"p": "breathe", "start": s + 0.3, "end": e}]
         for b in body_beats:
-            if s + 0.4 < b < e - 0.2:
-                anim.append({"p": "squash", "at": b, "amount": 0.08 * k, "dur": 0.3})
+            if s + 0.35 < b < e - 0.2:
+                anim.append({"p": "squash", "at": b, "amount": round(0.08 * k, 3), "dur": 0.3})
         anim.append({"p": "pop_out", "at": e, "dur": 0.2})
         L.append({"type": "image", "src": ch, "label": f"PERSO {ci + 1}", "fit": "contain", "scale": 0.8,
                   "y": round(H * 0.58), "start": s, "end": e, "anim": anim, "motion_blur": 1.2,
                   "mirror_edges": False, "no_camera": True,
-                  "note": "PNG détouré. Ajoute un Glow/Contour lumineux dans l'app pour le style 'aura'."})
+                  "note": "PNG détouré (cutout.py). Ajoute un Contour/Glow dans l'app pour le style 'aura'."})
 
-    # ---------------- OUTRO: flash + TV off
-    plan["fx"].append({"p": "flash", "at": round(outro_at, 3), "dur": 0.15, "strength": round(1.4 * k, 2)})
+    # ---------------- OUTRO: last hit on the downbeat, flash, TV off
+    plan["fx"].append({"p": "flash", "at": round(last, 3), "dur": 0.1, "strength": round(1.2 * k, 2)})
     for lay in L:
-        if lay["type"] in ("image", "video") and lay["end"] >= dur - 1e-3 and not lay.get("no_camera"):
-            lay["anim"].append({"p": "tv_off", "at": round(dur - 0.05, 3), "dur": 0.4})
+        if lay["type"] in ("image", "video") and lay["end"] >= dur - 1e-3:
+            lay["anim"].append({"p": "tv_off", "at": dur, "dur": tail - 0.02})
     if L_caption:
         L.append(L_caption)
     if a.signature:
@@ -210,7 +321,8 @@ def main():
                   "y": round(H * 0.93), "size": 30, "weight": 600, "opacity": 0.55, "motion_blur": None})
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(plan, f, indent=1, ensure_ascii=False)
-    print(f"plan -> {a.out}  | {dur:.1f}s, BPM {bpm}, drop {drop:.2f}s, {len(cuts) - 1} plans après le drop, "
+    print(f"plan -> {a.out}  | {dur:.2f}s (fin sur le temps fort {last:.2f}s), BPM {bpm}, drop {drop:.2f}s, "
+          f"{len(cuts) - 1} plans après le drop (1 toutes les {every} temps), "
           f"{len(plan['camera'])} mouvements caméra, {len(plan['fx'])} effets FX")
 
 

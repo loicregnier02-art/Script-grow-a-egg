@@ -28,6 +28,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import am_core as core  # noqa: E402
+import framing  # noqa: E402
 
 AM_VERSION = 'amver="1028425" ffver="106" am="com.alightcreative.motion/5.0.273.1028425" amplatform="android"'
 
@@ -190,7 +191,8 @@ def slugify(s):
 
 
 # ----------------------------------------------------------------- main build
-def build(plan_path, out_dir, media_dir=None, make_zip=False, library_dir=None, with_audio=False):
+def build(plan_path, out_dir, media_dir=None, make_zip=False, library_dir=None, with_audio=False,
+          auto_frame=True, ai_framing=True):
     plan = json.load(open(plan_path, encoding="utf-8"))
     plan = core.expand_plan(plan)
     fps, W, H = plan["fps"], plan["width"], plan["height"]
@@ -198,6 +200,8 @@ def build(plan_path, out_dir, media_dir=None, make_zip=False, library_dir=None, 
     slug = slugify(plan.get("slug", title))
     phone_dir = plan.get("media_folder", f"/storage/emulated/0/Download/{slug}").rstrip("/")
     media_dir = media_dir or os.path.dirname(os.path.abspath(plan_path))
+    if auto_frame:
+        framing.prepare_media(plan, media_dir, use_ai=ai_framing)
     pkg = os.path.join(out_dir, slug)
     os.makedirs(pkg, exist_ok=True)
     library = load_library(library_dir or os.path.join(os.path.dirname(__file__), "..", "assets", "effects_library"))
@@ -446,6 +450,8 @@ ANIM_FR = {
     "velocity_zoom": "zoom velocity vers {amount:.0%}",
     "shake": "SECOUSSE {dur}s : position ±{amp}px, rotation ±{rot}° qui s'éteint (ou effet Shake)",
     "impact": "IMPACT : zoom punch {amount:.0%} + secousse {amp}px",
+    "hit": "HIT (beat) : à-coup violent {amp}px / {rot}° une clé par image pendant {dur}s + zoom {zoom:.0%} "
+           "(laisse le Motion Blur faire le flou)",
     "wiggle": "tremblement caméra continu ±{amp}px",
     "slide_in": "arrive depuis {frm} en {dur}s (Ease Out fort)", "slide_out": "sort vers {to} en {dur}s (Ease In fort)",
     "drift": "dérive lente de ({dx},{dy}) px", "spin_in": "entrée en tournant {deg}°", "spin_out": "sortie en tournant {deg}°",
@@ -518,8 +524,11 @@ def main():
     ap.add_argument("--library", help="learned effect snippets folder (inspect_am_xml.py --learn)")
     ap.add_argument("--with-audio", action="store_true",
                     help="also put the music in the XML (experimental: else add it in the app)")
+    ap.add_argument("--no-frame", action="store_true",
+                    help="no smart framing (bars removal + subject focus) for cover media")
+    ap.add_argument("--no-ai", action="store_true", help="framing without the AI mask (saliency only, faster)")
     a = ap.parse_args()
-    build(a.plan, a.out, a.media_dir, a.zip, a.library, a.with_audio)
+    build(a.plan, a.out, a.media_dir, a.zip, a.library, a.with_audio, not a.no_frame, not a.no_ai)
 
 
 if __name__ == "__main__":

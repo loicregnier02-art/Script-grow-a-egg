@@ -29,9 +29,11 @@ Tout se dit en français à l'utilisateur (sauf s'il parle une autre langue).
 |---|---|
 | `scripts/beatmap.py` | BPM, beats, impacts (kicks), drop, énergie d'une musique ou d'une vidéo |
 | `scripts/analyze_reference.py` | Décortique un edit de référence : planches d'images, coupes, flashs, flous, shakes, alignés sur les beats |
-| `scripts/auto_plan.py` | Brouillon complet d'edit (plan JSON) dans le style « intro meme → drop » |
+| `scripts/auto_plan.py` | Brouillon complet d'edit (plan JSON) dans le style « intro meme → drop » (choisit aussi le meilleur passage de chaque clip) |
+| `scripts/cutout.py` | Détourage IA propre d'un perso (sans « bouts » ni halo) + **décor avec le trou repeint** + fiche de contrôle |
+| `scripts/framing.py` | Cadrage auto : retire les bandes noires incrustées, centre le 9:16 sur le perso (appelé automatiquement) |
 | `scripts/build_am_xml.py` | Plan JSON → projet Alight Motion `.xml` + `GUIDE_MONTAGE.md` + médias + `.zip` |
-| `scripts/preview_plan.py` | Plan JSON → preview MP4 (+ planche d'images) avec la musique |
+| `scripts/preview_plan.py` | Plan JSON → preview MP4 (+ planche d'images) avec la musique ; `--final` = rendu 1080×1920 propre |
 | `scripts/inspect_am_xml.py` | Lit un `.xml` exporté par AM : effets, paramètres, easings ; `--learn` sauvegarde les effets |
 | `scripts/am_core.py` | Moteur : easings, presets d'animation et d'effets, fusion des keyframes |
 | `references/style_guide.md` | **Le style** : analyse des références, structure, règles de rythme, recettes |
@@ -40,8 +42,10 @@ Tout se dit en français à l'utilisateur (sauf s'il parle une autre langue).
 | `references/am_xml_format.md` | Format XML d'Alight Motion (vérifié sur des exports réels 5.0.273) |
 | `examples/` | Plans d'exemple (edit complet, animation de personnage) |
 
-Les scripts demandent `python3`, `ffmpeg`, `numpy` ; la preview demande aussi `Pillow`
-(`pip install numpy pillow` si besoin). Lance-les avec le chemin du skill, par ex.
+Les scripts demandent `python3`, `ffmpeg`, `numpy`, `Pillow`, `opencv-python-headless` ; le détourage
+IA et le cadrage sur le perso utilisent `rembg` + `onnxruntime` (modèle `isnet-anime`, téléchargé une
+fois dans `~/.u2net`, ou `U2NET_HOME=dossier` s'il est déjà là) :
+`pip install numpy pillow opencv-python-headless rembg onnxruntime`. Sans rembg : GrabCut / saillance (moins bon). Lance-les avec le chemin du skill, par ex.
 `python3 ~/.claude/skills/alight-motion-edit/scripts/beatmap.py ...` (ou `.claude/skills/...` dans le projet).
 
 ## Méthode (suis-la dans l'ordre)
@@ -72,12 +76,29 @@ python3 scripts/beatmap.py song.mp3 --fps 30 --json beats.json --md beats.md [--
 Donne : BPM, liste des temps (`b0, b1…`), impacts forts (`h0…`), drop. Vérifie que le drop
 trouvé correspond à l'oreille (énergie qui explose) ; sinon choisis-le à la main.
 
+### 3 bis. Préparer les médias (qualité !)
+- **Bandes noires / cadrage** : rien à faire, `framing.py` est appelé par la preview et le build pour
+  chaque média en `fit: cover` (défaut) : bandes incrustées rognées, fenêtre 9:16 centrée sur le
+  perso (visage), marge pour que les shakes ne montrent jamais de bord. Pour vérifier un média :
+  `python3 scripts/framing.py clip.mp4 img.png --check verif/` puis regarde `*_cadrage.png`
+  (rouge = contenu utile, vert = ce qui sera à l'écran, jaune = focus). Forcer : `"focus": [0.4, 0.3]`, `"crop": [x0,y0,x1,y1]`.
+- **Personnage à animer** : ne JAMAIS animer une image entière ou un détourage grossier. Utilise :
+  ```bash
+  python3 scripts/cutout.py image.png --out cut            # ou: clip.mp4 --at 5.2
+  ```
+  Ça donne `<nom>_perso.png` (détouré propre : fragments supprimés, trous bouchés, bord sans halo),
+  `<nom>_fond.png` (l'image SANS le perso, trou **repeint**), `<nom>_cutout.json` (position exacte) et
+  `<nom>_check.png`. **Regarde `_check.png`** : s'il reste des bouts ou s'il manque un bras, relance avec
+  `--keep 2` (2 persos), `--rect x,y,w,h` (zone du perso) ou `--model isnet-general-use` (style réaliste).
+  Choisis une image où le perso est entier et net, sans texte par-dessus.
+
 ### 4. Construire le plan
 - Point de départ rapide :
   ```bash
   python3 scripts/auto_plan.py --audio song.mp3 --media-dir DIR --media c1.mp4 c2.png c3.mp4 ... \
-      --caption "TEXTE MEME" --character perso.png --signature=-PSEUDO- --out plan.json \
-      [--max-duration 16 --audio-start 0 --intensity 1.0 --style drop|smooth|hype --cut-every 2]
+      --caption "TEXTE MEME" --scene cut/img_cutout.json --signature=-PSEUDO- --out plan.json \
+      [--max-duration 16 --audio-start 0 --intensity 1.0 --style drop|smooth|hype --cut-every 0 \
+       --grade punchy|clean|dark|bw|none --character perso.png]
   ```
   (écris `--signature=-PSEUDO-` avec `=` si le texte commence par un tiret)
 - Puis **affine le JSON à la main** selon la référence et `references/style_guide.md` :
@@ -85,19 +106,33 @@ trouvé correspond à l'oreille (énergie qui explose) ; sinon choisis-le à la 
   `bw`, `stretch`, un perso qui saute sur un impact, etc. Le format complet est dans
   `references/plan_format.md`. Les temps peuvent s'écrire `"b12"`, `"h3"`, `"drop"`, `"drop+0.5"`.
 - Règles de style clés (détails dans le style guide) :
-  - intro calme 3–6 s (léger push-in, légende meme), puis **montée** 0.3–0.5 s avant le drop ;
-  - **sur le drop** : flash blanc + glitch/zoom blur + nouveau plan qui arrive en zoom ;
-  - après le drop : **un impact par temps** (zoom punch + shake + flou directionnel), un plan
-    tous les 2 temps (≤ 130 BPM) ou 4 temps (> 130 BPM), transitions variées ;
-  - jamais d'image statique : drift lent ou zoom sur chaque plan ;
-  - fin : dernier impact, flash, **extinction TV** puis noir.
+  - intro calme 3–6 s (léger push-in, légende meme), puis **montée** 0.3 s avant le drop ;
+  - **sur le drop** : flash blanc COURT (5–6 images) + zoom-through + à-coup violent ;
+  - après le drop : un **`hit` sur chaque temps** : à-coup de 60–90 px et 4–6° pendant 5–6 images,
+    une clé par image, + motion blur → les images d'impact sont floues de mouvement, **puis l'image
+    est NETTE et quasi immobile jusqu'au temps suivant** (c'est ce contraste qui fait le style ;
+    un flou ou un shake qui dure = edit « baveux ») ;
+  - un nouveau plan toutes les ~2 s (3–4 temps), coupe SUR un temps, transitions courtes
+    (0.14–0.25 s) : zoom-through, whip (slide + flou directionnel), glitch RGB, spin ;
+  - petit flash d'exposition (+0.3, 4 images) sur les temps forts, étalonnage `punchy`
+    (contraste, saturation, netteté, vignette) ;
+  - jamais de bandes noires ni de bord vide, jamais de tête coupée (framing.py s'en charge) ;
+  - fin **sur un temps fort** : flash, **extinction TV**, pas de noir qui traîne.
 
 ### 5. Vérifier avec la preview
 ```bash
-python3 scripts/preview_plan.py plan.json --out preview.mp4 --frames-sheet sheet.png [--from 3 --to 8] [--scale 0.4]
+python3 scripts/preview_plan.py plan.json --out preview.mp4 --frames-sheet sheet.png [--from 3 --to 8]
+python3 scripts/preview_plan.py plan.json --out edit_final.mp4 --final      # rendu 1080x1920 à livrer
 ```
-Regarde `sheet.png` (Read). Vérifie : impacts sur les beats, pas de bord noir pendant les
-shakes/slides, texte lisible, pas de flou permanent, transitions dans le bon sens. Corrige le
+Regarde `sheet.png` (Read), puis zoome sur les passages clés image par image
+(`ffmpeg -ss 6 -t 0.8 -i preview.mp4 -vf "fps=15,scale=180:-1,tile=12x1" -frames:v 1 z.png`) et
+**compare avec les mêmes passages des références** (même méthode). Checklist avant de livrer :
+- [ ] le drop et les impacts tombent sur les temps (entends-le aussi : `--from` autour du drop) ;
+- [ ] entre deux temps l'image est nette (pas de flou permanent, pas de « fantômes ») ;
+- [ ] aucune bande noire, aucun bord vide, aucun visage coupé ;
+- [ ] perso détouré propre (pas de bouts de décor), décor derrière repeint ;
+- [ ] texte lisible, pas deux textes l'un sur l'autre (attention aux légendes déjà incrustées dans les clips) ;
+- [ ] fin sur un temps fort, pas de noir à la fin. Corrige le
 plan et relance (utilise `--from/--to` pour ne refaire qu'un passage). La preview *imite* les effets
 d'AM : le rendu final dans l'app sera plus propre.
 
@@ -118,8 +153,14 @@ halftone, police exacte, ombre du texte, masques) : explique avec `references/am
 donnant **temps exacts, valeurs et easing** (pris dans le guide généré ou le plan).
 
 ## Animation de personnages
-- Le perso doit être un **PNG détouré** (fond transparent). Sinon : détourer (remove.bg,
-  outil de détourage du téléphone, ou outil de suppression de fond si disponible dans la session).
+- Le perso doit être un **PNG détouré propre** : fais-le avec `scripts/cutout.py` (voir 3 bis) et
+  vérifie `_check.png`. Ne livre jamais un détourage avec des morceaux de décor autour.
+- **Scène perso (le plus beau rendu)** : `auto_plan.py --scene cut/<nom>_cutout.json` met le décor
+  repeint (légèrement flou/assombri) + le perso posé exactement à sa place : il « sort » de l'image
+  (+12 %), rebondit sur chaque temps (squash + petit à-coup), le décor prend les hits caméra →
+  parallaxe. Comme le trou est repeint, rien de bizarre n'apparaît quand le perso bouge.
+  À la main : calque décor (`size`, `x`, `y`, `"pivot": [540, 960]`) + calque perso (`size` = taille du
+  PNG × même échelle, `"fit": "none"`, `"no_camera": true`).
 - Presets : `pop_in`, `pop_out`, `squash`, `jump`, `walk`, `breathe`, `float`, `sway`, `tilt`,
   `spin_in`, `slide_in`, `shake`. Combine-les (ils s'additionnent) : ex. `float` + `breathe` en continu
   et `squash` sur chaque impact.
