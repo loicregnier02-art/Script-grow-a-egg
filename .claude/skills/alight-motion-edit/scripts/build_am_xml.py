@@ -156,6 +156,13 @@ def effects_xml(comp, fps, ind, library):
     for key, params in comp["effects"]:
         eid, spec = core.EFFECTS[key]
         types = {n: t for n, t, _ in spec}
+        if key in core.UNVERIFIED_EFFECTS:
+            snip = learned_effect(library, eid)
+            if snip is None:
+                comp.setdefault("manual_fx", []).append(key)
+                continue
+            lines += [ind + ln for ln in fill_learned(snip, params, types, sf, df, ind).splitlines()]
+            continue
         local = "true" if key == "motionblur" else "false"
         lines.append(f'{ind}<effect id="{eid}" locallyApplied="{local}">')
         for name, val in params.items():
@@ -172,6 +179,37 @@ def effects_xml(comp, fps, ind, library):
         if snip:
             lines += [ind + l for l in snip.splitlines()]
     return lines
+
+
+def learned_effect(library, eid):
+    """A learned snippet (inspect_am_xml.py --learn) holding this effect id, if any."""
+    short = eid.split(".")[-1]
+    for txt in library.values():
+        if re.search(r'<effect[^>]*id="[^"]*' + re.escape(short) + '"', txt):
+            m = re.search(r'<effect[^>]*id="[^"]*' + re.escape(short) + r'".*?</effect>', txt, flags=re.S)
+            if m:
+                return m.group(0)
+    return None
+
+
+def fill_learned(snip, params, types, sf, df, ind):
+    """Put our values/keyframes in the properties of a learned effect whose names match
+    (case-insensitive, 'angle' matches 'angle'/'bendAngle'...). Other properties untouched."""
+    out = snip
+    for name, val in params.items():
+        pat = re.compile(r'<property name="([^"]*' + re.escape(name) + r'[^"]*)" type="([^"]+)"(?: value="[^"]*")?\s*(?:/>|>.*?</property>)',
+                         flags=re.S | re.I)
+        m = pat.search(out)
+        if not m:
+            continue
+        pname, ptype = m.group(1), m.group(2)
+        if isinstance(val, list):
+            body = "\n".join(kf_lines(val, sf, df, lambda v: f6(v[0]), "  "))
+            new = f'<property name="{pname}" type="{ptype}">\n{body}\n</property>'
+        else:
+            new = f'<property name="{pname}" type="{ptype}" value="{effect_value(ptype, val)}" />'
+        out = out[:m.start()] + new + out[m.end():]
+    return out
 
 
 def load_library(path):
@@ -423,7 +461,15 @@ def make_guide(plan, layers, slug, phone_dir, copied):
             g.append("- Effets (dans cet ordre, de haut en bas) :")
             for key, params in comp["effects"]:
                 fixed = ", ".join(f"{n}={_pv(v)}" for n, v in params.items() if not isinstance(v, list))
-                g.append(f"  - **{core.EFFECT_UI.get(key, key)}** — {fixed}")
+                manual = ""
+                if key in comp.get("manual_fx", []):
+                    manual = (" — ⚠ **à ajouter à la main** (pas dans l'XML : sa syntaxe n'est pas encore "
+                              "apprise, voir « Apprendre » dans le SKILL)")
+                if key == "bend":
+                    org = {v: k for k, v in core.BEND_ORIGINS.items()}.get(params.get("origin"), "bottom")
+                    fixed = (f"Origine (côté fixe) = {dict(bottom='Bas', top='Haut', left='Gauche', right='Droite')[org]}, "
+                             f"Début = {float(params.get('start', 0)) * 100:.0f} %, Avant le début = figé")
+                g.append(f"  - **{core.EFFECT_UI.get(key, key)}** — {fixed}{manual}")
                 for n, v in params.items():
                     if isinstance(v, list):
                         seq = " → ".join(f"{T(f)}: {kv[0]:.2f}" for f, kv, _ in v)
@@ -452,6 +498,13 @@ ANIM_FR = {
     "impact": "IMPACT : zoom punch {amount:.0%} + secousse {amp}px",
     "hit": "HIT (beat) : à-coup violent {amp}px / {rot}° une clé par image pendant {dur}s + zoom {zoom:.0%} "
            "(laisse le Motion Blur faire le flou)",
+    "burst": "SHAKE fort (changement de plan) : à-coups {amp}px / {rot}° une clé par image pendant {dur}s",
+    "zoom_settle": "ATTERRISSAGE : arrive zoomé à {amount:.0%} incliné de {deg}°, se pose à 100% / 0° en {dur}s "
+                   "(Ease Out expo)",
+    "push": "poussée : zoom avant jusqu'à {amount:.0%} en {dur}s puis reste (Ease Out expo)",
+    "rock": "BALANCEMENT sur les temps : rotation ±{deg}° alternée + respiration d'échelle {zoom:.0%} (Ease In-Out)",
+    "bend": "BEND (Plier) : angle 0 → {angle}° en {dur}s puis retour à 0 en {back}s (côté fixe = {origin})",
+    "bend_keys": "BEND (Plier) animé par clés (côté fixe = {origin})",
     "wiggle": "tremblement caméra continu ±{amp}px",
     "slide_in": "arrive depuis {frm} en {dur}s (Ease Out fort)", "slide_out": "sort vers {to} en {dur}s (Ease In fort)",
     "drift": "dérive lente de ({dx},{dy}) px", "spin_in": "entrée en tournant {deg}°", "spin_out": "sortie en tournant {deg}°",
@@ -494,7 +547,7 @@ def describe_anims(plan, items, fps):
         if when is None:
             when = 0.0
         tpl = ANIM_FR.get(key, name)
-        for k in ("frm", "to"):
+        for k in ("frm", "to", "origin"):
             if k in args:
                 args[k] = {"left": "la gauche", "right": "la droite", "top": "le haut",
                            "bottom": "le bas"}.get(args[k], args[k])

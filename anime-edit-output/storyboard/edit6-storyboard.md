@@ -1,3 +1,30 @@
+# Edit « 6 images » v6 : zooms et shakes refaits avec le skill alight-motion-edit v4
+
+Retour sur la v5 : « les zooms ne sont pas bons, les shakes aussi ; faut que ce soit précis quand tu croppes ».
+
+## Mesures (motion_curves.py du skill, partie après le drop)
+
+| Mesure | 4 références | v5 | v6 |
+|---|---|---|---|
+| images calmes | 11–21 % | 46 % | **13 %** |
+| à-coups de position (> 2 % / image) | 45–99 images, médiane 4.4–5.5 % | 52, médiane 2.8 % | 46, médiane 4.1 % |
+| durée max d'un mouvement | 21–49 images | 5 | 29 |
+
+La v5 répétait le même petit à-coup sur chaque temps (« mécanique »), sans atterrissage ni balancement.
+
+## Ce qui change (edit6_v3.py, `PHRASE`)
+
+Chaque plan a sa propre phrase de caméra, aux valeurs mesurées sur les références :
+- **atterrissage** (`zoom_settle`) : le plan arrive à 125–185 %, incliné de 8 à 26°, et se pose en 0,35–0,55 s ;
+- **poussée** (`push`, +10 à +18 % qui reste) et/ou **balancement** (`rock`, ±9 à 13° d'un temps à l'autre) ;
+- **rafale forte** (`burst`, 125–155 px, 6,5–8,5°) sur chaque coupe, puis un à-coup sur chaque temps
+  avec une force irrégulière (×0,6 à ×1,25) ;
+- **sortie zoomée** (+62 à +70 %, 0,45 s) dans les coupes en zoom ; transitions zoom, whip, zoom, glitch, zoom.
+- Cadrages E3, E5, E6 remontés : les têtes restent entières au zoom maximal (poussée × balancement).
+- Calques, détourage et animations des parties : ceux de la v5.
+
+Rendu : `render/edit6_v6/edit6_v6.mp4`, `render/edit6_v6/edit6_images_v6.zip` (40 calques, 62 effets).
+
 # Edit « 6 images » v5 : qualité des images 2 à 6 au niveau de l'image 1
 
 Retour sur la v4 : « la première image est parfaite (animation), les autres beaucoup moins bien :

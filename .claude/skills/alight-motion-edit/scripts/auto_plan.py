@@ -79,41 +79,48 @@ def best_in(path, need, rate=4):
     return round(min(best_t, max(0.0, dur - need - 0.05)), 2)
 
 
-def scene_layers(info_path, s, e, W, H, beats, k, media_dir):
-    """Background (hole repainted) + character, exactly superimposed, animated."""
+def scene_layers(info_path, s, e, W, H, beats, k, media_dir, seed=0):
+    """Picture with the cut-out part repainted + the part on top at EXACTLY its place.
+    Both get the same camera moves (pivot = screen centre) so they never come apart;
+    the part is animated with BEND (it bends like a real limb/body) on some beats."""
+    import random
+    rnd = random.Random(seed)
     info = json.load(open(info_path))
     base = os.path.relpath(os.path.dirname(os.path.abspath(info_path)), os.path.abspath(media_dir))
     rel = (lambda f: f if base == "." else os.path.join(base, f))  # noqa: E731
     sw, sh = info["size"]
     P = info["perso"]
-    sc = max(W / sw, H / sh) * 1.05
+    sc = max(W / sw, H / sh) * 1.04
     rx, ry = max(0, sw * sc / 2 - W / 2), max(0, sh * sc / 2 - H / 2)
     dx = float(np.clip((sw / 2 - P["x"]) * sc, -rx, rx))
     dy = float(np.clip((sh / 2 - P["y"]) * sc, -ry, ry))
     fx, fy = W / 2 + dx, H / 2 + dy
     px, py = fx + (P["x"] - sw / 2) * sc, fy + (P["y"] - sh / 2) * sc
+    is_part = info.get("part", False)
+    origin = info.get("bend_origin", "bottom")
     fond = {"type": "image", "src": rel(info["fond"] or info["source"]), "label": "SCENE FOND",
             "start": s, "end": e, "size": [round(sw * sc, 1), round(sh * sc, 1)], "x": round(fx, 1),
-            "y": round(fy, 1), "pivot": [W / 2, H / 2], "motion_blur": 1.8,
-            "fx": [{"effect": "gaussianblur", "strength": 0.06}, {"effect": "brightcont", "brightness": -0.08,
-                                                                   "contrast": 0.05}],
-            "anim": [{"p": "zoom_in", "start": s, "end": e, "amount": 1.06}],
-            "note": "décor SANS le personnage (trou repeint par cutout.py), légèrement flou et assombri "
-                    "pour que le perso ressorte"}
-    anim = [{"p": "keys", "prop": "scale", "keys": [[s, 1.0, "linear"], [s + 0.06, 1.0, "linear"],
-                                                    [s + 0.4, 1.12, "overshoot"]]},
-            {"p": "float", "start": s + 0.4, "end": e, "amp": 10}]
-    for b in beats:
-        if s + 0.45 < b < e - 0.15:
-            anim.append({"p": "squash", "at": b, "amount": round(0.07 * k, 3), "dur": 0.3})
-            anim.append({"p": "hit", "at": b, "amp": round(30 * k), "rot": round(2 * k, 1), "dur": 0.17,
-                         "zoom": 1.0})
-    perso = {"type": "image", "src": rel(P["file"]), "label": "SCENE PERSO", "start": s, "end": e,
-             "size": [round(P["w"] * sc, 1), round(P["h"] * sc, 1)], "x": round(px, 1), "y": round(py, 1),
-             "fit": "none", "anim": anim, "motion_blur": 1.4, "mirror_edges": False, "no_camera": True,
-             "note": "personnage détouré (cutout.py), posé EXACTEMENT sur sa place dans le décor ; il grossit "
-                     "de 12% au début (il 'sort' de l'image) puis rebondit sur les temps. Dans l'app : ajoute un "
-                     "Contour (Stroke) blanc 3-4 px ou un Glow pour le style aura."}
+            "y": round(fy, 1), "pivot": [W / 2, H / 2], "motion_blur": 1.8, "anim": [],
+            "note": "image d'origine avec la partie découpée REPEINTE (cutout.py) : quand la partie se plie, "
+                    "on voit le décor repeint derrière, pas un trou"}
+    fx_list = []
+    amp = (22 if is_part else 10) * k
+    sgn = 1 if rnd.random() < 0.5 else -1
+    for i, b in enumerate([b for b in beats if s + 0.1 < b < e - 0.25]):
+        if i % 2 == 1 and rnd.random() < 0.6:
+            continue  # not on every beat: irregular, like a real gesture
+        ang = round(sgn * amp * rnd.uniform(0.7, 1.0), 1)
+        fx_list.append({"p": "bend", "at": b, "angle": ang, "dur": 0.22, "back": 0.32,
+                        "start": 0.0 if is_part else 0.35, "origin": origin})
+        sgn = -sgn
+    perso = {"type": "image", "src": rel(P["file"]), "label": "SCENE " + ("PARTIE" if is_part else "PERSO"),
+             "start": s, "end": e, "size": [round(P["w"] * sc, 1), round(P["h"] * sc, 1)], "x": round(px, 1),
+             "y": round(py, 1), "fit": "none", "pivot": [W / 2, H / 2], "anim": [], "fx": fx_list,
+             "motion_blur": 1.6, "mirror_edges": False,
+             "note": "découpe précise (cutout.py) posée EXACTEMENT sur sa place, même taille, mêmes mouvements de "
+                     "caméra que le décor. Animation = effet BEND (Plier), côté fixe = "
+                     f"{dict(bottom='bas', top='haut', left='gauche', right='droite')[origin]} (l'articulation) : "
+                     "elle se plie comme un vrai membre au lieu de tourner comme un morceau collé."}
     return [fond, perso]
 
 
@@ -138,6 +145,7 @@ def main():
     ap.add_argument("--intensity", type=float, default=1.0, help="0.5 soft .. 1.5 very aggressive")
     ap.add_argument("--style", choices=["drop", "smooth", "hype"], default="drop")
     ap.add_argument("--grade", default="punchy", help="punchy|clean|dark|bw|none")
+    ap.add_argument("--seed", type=int, default=7, help="variation of the camera moves (change it for another draft)")
     a = ap.parse_args()
 
     apath = os.path.join(a.media_dir, a.audio)
@@ -228,63 +236,106 @@ def main():
                      "style_note": "blanc, gras, contour noir 6-8 px + ombre portée douce (Bordure & Ombre)"}
 
     # ---------------- BODY (after drop)
+    # Camera vocabulary MEASURED on the reference edits (motion_curves.py):
+    #  * each shot LANDS: starts zoomed 140-190 % + tilted 20-30 deg, settles fast-then-slow
+    #    over ~0.5 s (zoom_settle)          * pushes that stay (+15-20 %, push)
+    #  * rocking between beats (+-10 deg / +-15 % in-out, rock)
+    #  * strong shake BURSTS on the cut and on strong beats, lighter/none elsewhere
+    #  * exit: zoom that accelerates into the cut (+60-70 % over ~0.45 s)
+    import random
+    rnd = random.Random(a.seed)
     body_beats = [b for b in beats if b >= drop - 0.02]
     cuts = [drop]
     for i, b in enumerate(body_beats):
         if i and i % every == 0 and b < last - 0.9:
             cuts.append(round(b, 3))
     cuts.append(dur)
-    transitions = ["zoom", "whip_left", "glitch", "whip_up", "zoom", "spin", "whip_right", "glitch"]
+    transitions = ["zoom", "whip_left", "glitch", "zoom", "whip_up", "spin", "zoom", "whip_right"]
     if a.style == "smooth":
         transitions = ["zoom", "whip_left", "zoom", "whip_right"]
     WHIP = {"whip_left": ("right", "left", 0), "whip_right": ("left", "right", 0), "whip_up": ("bottom", "top", 90)}
     scenes = list(a.scene)
     scene_shot = 1 if len(cuts) > 2 else 0
+    recipes = ["push", "rock", "push_rock", "rock", "still_push"]
+    last_recipe = None
+    tilt_sign = 1 if rnd.random() < 0.5 else -1
     for i in range(len(cuts) - 1):
         s, e = cuts[i], cuts[i + 1]
+        sb = [b for b in body_beats if s - 0.02 <= b < e - 0.05]
         tr = "drop" if i == 0 else transitions[(i - 1) % len(transitions)]
         nxt = transitions[i % len(transitions)] if i < len(cuts) - 2 else "end"
         if scenes and i >= scene_shot:
-            # character scene (2nd shot after the drop, then the following ones)
-            L.extend(scene_layers(scenes.pop(0), s, e, W, H, body_beats, k, a.media_dir))
-            target = L[-2]
-            anim = target["anim"]
+            shot = scene_layers(scenes.pop(0), s, e, W, H, body_beats, k, a.media_dir, seed=a.seed + i)
+            L.extend(shot)
         else:
             m = media[mi % len(media)]
             mi += 1
-            anim = [{"p": "drift", "start": s, "end": e, "dx": 0, "dy": -18 if i % 2 else 18}]
-            target = add_media(m, s, e, f"PLAN {i + 1}", anim)
-        # incoming transition
+            shot = [add_media(m, s, e, f"PLAN {i + 1}", [])]
+        moves = []
+        fxs = []
+        # --- landing (incoming)
+        tilt_sign = -tilt_sign
         if tr in ("drop", "zoom"):
-            amt = round(1.0 + (0.8 if tr == "drop" else 0.5) * k, 2)
-            anim.append({"p": "zoom_transition_in", "at": s, "amount": amt, "dur": 0.25})
+            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + rnd.uniform(0.6, 0.9) * k, 2),
+                          "deg": round(tilt_sign * rnd.uniform(18, 30) * k, 1), "dur": round(rnd.uniform(0.45, 0.6), 2)})
         elif tr in WHIP:
             frm, _, ang = WHIP[tr]
-            anim.append({"p": "slide_in", "at": s, "frm": frm, "dur": 0.16})
-            target.setdefault("fx", []).append({"p": "dblur", "at": s, "dur": 0.16, "strength": 0.18, "angle": ang})
+            moves.append({"p": "slide_in", "at": s, "frm": frm, "dur": 0.16})
+            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + 0.25 * k, 2),
+                          "deg": round(tilt_sign * 8 * k, 1), "dur": 0.4})
+            fxs.append({"p": "dblur", "at": s, "dur": 0.16, "strength": 0.18, "angle": ang})
         elif tr == "spin":
-            anim.append({"p": "spin_in", "at": s, "deg": -90, "amount": 0.5, "dur": 0.25})
-        # outgoing transition
+            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + 0.5 * k, 2),
+                          "deg": round(tilt_sign * 70, 1), "dur": 0.5})
+        elif tr == "glitch":
+            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + 0.35 * k, 2), "deg": 0, "dur": 0.35})
+        # --- inside the shot (varied, never the same twice in a row)
+        recipe = rnd.choice([r for r in recipes if r != last_recipe])
+        last_recipe = recipe
+        exit_t = e - (0.45 if nxt == "zoom" else 0.15)
+        if len(sb) >= 3 and recipe in ("push", "push_rock", "still_push"):
+            moves.append({"p": "push", "at": sb[2] if recipe != "still_push" else sb[-1],
+                          "amount": round(1.0 + rnd.uniform(0.12, 0.2) * k, 3),
+                          "deg": round(rnd.choice([-1, 1]) * rnd.uniform(0, 5), 1)})
+        if len(sb) >= 2 and recipe in ("rock", "push_rock"):
+            rs = sb[1] if recipe == "rock" else sb[min(3, len(sb) - 1)]
+            if exit_t - rs > 0.3:
+                moves.append({"p": "rock", "start": rs, "end": round(exit_t, 3), "beats": [b for b in sb if b >= rs],
+                              "deg": round(rnd.uniform(7, 11) * k, 1), "zoom": round(0.14 * k, 3), "seed": a.seed + i})
+        if recipe == "still_push" or len(sb) < 2:
+            moves.append({"p": "drift", "start": s, "end": e, "dx": 0, "dy": rnd.choice([-1, 1]) * 18})
+        # --- exit (outgoing)
         if nxt == "zoom":
-            anim.append({"p": "zoom_transition_out", "at": e, "amount": round(1.0 + 0.5 * k, 2), "dur": 0.16})
+            moves.append({"p": "zoom_transition_out", "at": e, "amount": round(1.0 + rnd.uniform(0.55, 0.7) * k, 2),
+                          "dur": 0.45})
         elif nxt in WHIP:
             _, to, ang = WHIP[nxt]
-            anim.append({"p": "slide_out", "at": e, "to": to, "dur": 0.14})
+            moves.append({"p": "slide_out", "at": e, "to": to, "dur": 0.14})
         elif nxt == "spin":
-            anim.append({"p": "spin_out", "at": e, "deg": 60, "amount": 1.3, "dur": 0.16})
+            moves.append({"p": "spin_out", "at": e, "deg": 60, "amount": 1.3, "dur": 0.16})
         elif nxt == "glitch":
             plan["fx"].append({"p": "glitch", "at": e, "dur": 0.16, "mag": round(220 * k)})
             plan["fx"].append({"p": "rgb", "at": e, "dur": 0.2, "strength": round(0.1 * k, 3)})
+        for lay in shot:   # same moves on every layer of the shot (scene: background + part stay glued)
+            lay.setdefault("anim", []).extend(json.loads(json.dumps(moves)))
+            if fxs:
+                lay.setdefault("fx", []).extend(json.loads(json.dumps(fxs)))
 
-    # ---------------- hits on the beat (camera = every clip on screen)
+    # ---------------- shake bursts (camera = every clip on screen), irregular like the refs
     for b in body_beats[::impact_step]:
         if b > last + 0.01:
             break
         on_cut = any(abs(b - c) < 0.02 for c in cuts[:-1])
-        big = b in downs or abs(b - drop) < 0.02
-        plan["camera"].append({"p": "hit", "at": b, "amp": round((90 if big else 60) * k),
-                               "rot": round((6 if big else 4) * k, 1), "dur": 0.2 if big else 0.17,
-                               "zoom": 1.0 if on_cut else round(1.0 + (0.08 if big else 0.05) * k, 3)})
+        strong = b in downs or on_cut
+        if on_cut:
+            plan["camera"].append({"p": "burst", "at": b, "amp": round(rnd.uniform(110, 140) * k),
+                                   "rot": round(rnd.uniform(6, 8) * k, 1), "dur": 0.2})
+        elif strong:
+            plan["camera"].append({"p": "hit", "at": b, "amp": round(rnd.uniform(75, 95) * k),
+                                   "rot": round(5 * k, 1), "dur": 0.17, "zoom": 1.0})
+        elif rnd.random() < 0.55:
+            plan["camera"].append({"p": "hit", "at": b, "amp": round(rnd.uniform(40, 60) * k),
+                                   "rot": round(3 * k, 1), "dur": 0.13, "zoom": 1.0})
     for d in downs:
         if drop + 0.1 < d < last - 0.1:
             plan["fx"].append({"p": "flash", "at": d, "dur": 0.12, "strength": round(0.3 * k, 2)})

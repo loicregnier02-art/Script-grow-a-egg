@@ -47,13 +47,26 @@ INTRO_S = 189 / FPS              # intro fournie : 6,30 s
 SHOTS = [
     ('E1', (512, 540, 900), (512, 680, 900)),
     ('E4', (660, 400, 780), (650, 410, 730)),
-    ('E6', (360, 410, 620), (372, 405, 580)),
-    ('E3', (650, 500, 880), (650, 470, 800)),
+    ('E6', (360, 330, 640), (368, 325, 610)),
+    ('E3', (650, 420, 880), (650, 410, 850)),
     ('E2', (300, 368, 480), (300, 378, 460)),
-    ('E5', (590, 450, 920), (580, 440, 870)),
+    ('E5', (595, 395, 900), (585, 385, 860)),
 ]
 # transitions d'entrée (même suite que auto_plan.py du skill)
-TRANS = ['drop', 'zoom', 'whip_left', 'glitch', 'whip_up', 'zoom']
+TRANS = ['drop', 'zoom', 'whip_left', 'zoom', 'glitch', 'zoom']
+# v6 : « phrase » de caméra de chaque plan, valeurs MESURÉES sur les références (motion_curves.py,
+# style_guide du skill v4) : atterrissage zoomé + incliné, puis push et/ou balancement, rafales de
+# shake irrégulières (pas sur tous les temps), sortie zoomée dans la coupe.
+#   settle = (zoom d'arrivée, inclinaison °, durée s) ; inside = recette ; hits = temps du plan (1..3) secoués
+PHRASE = [   # hits = (temps du plan, force) : chaque temps secoue, force irrégulière comme les références
+    dict(settle=(1.85, -24, 0.55), inside='rock', rock=12.0, hits=[(1, 1.0), (2, 0.6), (3, 1.25)], exit_zoom=1.66),
+    dict(settle=(1.70, 20, 0.50), inside='push_rock', push=(1, 1.18, 3), rock=9.0, hits=[(1, 1.2), (2, 0.7), (3, 1.0)]),
+    dict(settle=(1.25, -8, 0.40), inside='push_rock', push=(1, 1.10, -2), rock=10.0, rzoom=0.08, hits=[(1, 0.7), (2, 1.1), (3, 1.2)],
+         exit_zoom=1.62),
+    dict(settle=(1.75, 26, 0.55), inside='push_rock', push=(1, 1.10, 0), rock=9.0, rzoom=0.06, hits=[(1, 1.25), (2, 1.0), (3, 0.6)]),
+    dict(settle=(1.35, 0, 0.35), inside='rock', rock=13.0, hits=[(1, 0.6), (2, 1.2), (3, 1.0)], exit_zoom=1.70),
+    dict(settle=(1.80, -22, 0.55), inside='push_rock', push=(1, 1.16, -3), rock=9.0, hits=[(1, 1.1), (2, 0.7), (3, 1.25)]),
+]
 WHIP = {'whip_left': ('right', 'left', 0), 'whip_right': ('left', 'right', 0), 'whip_up': ('bottom', 'top', 90)}
 
 
@@ -181,26 +194,40 @@ def build(src, layers_dir, out, bm_json):
         tr = TRANS[i]
         nxt = TRANS[i + 1] if i + 1 < len(SHOTS) else 'end'
         anim, lfx = [], []
-        if tr in ('drop', 'zoom'):
-            anim.append({'p': 'zoom_transition_in', 'at': s, 'amount': 1.8 if tr == 'drop' else 1.5, 'dur': 0.25})
-        elif tr in WHIP:
+        ph = PHRASE[i]
+        sb = [b for b in body if s - 0.02 <= b < e - 0.05]
+        za, zd, zt = ph['settle']
+        # --- atterrissage (entrée)
+        if tr in WHIP:
             frm, _, ang = WHIP[tr]
             anim.append({'p': 'slide_in', 'at': s, 'frm': frm, 'dur': 0.16})
             lfx.append({'p': 'dblur', 'at': s, 'dur': 0.16, 'strength': 0.18, 'angle': ang})
+        anim.append({'p': 'zoom_settle', 'at': s, 'amount': za, 'deg': zd, 'dur': zt})
+        # --- dans le plan
+        exit_t = e - (0.45 if nxt == 'zoom' else 0.15)
+        if 'push' in ph['inside']:
+            k, amt, deg = ph['push']
+            anim.append({'p': 'push', 'at': sb[k], 'amount': amt, 'deg': deg})
+        if 'rock' in ph['inside']:
+            rs = sb[1] if ph['inside'] == 'rock' else sb[2]
+            anim.append({'p': 'rock', 'start': rs, 'end': round(exit_t, 3), 'beats': [b for b in sb if b >= rs],
+                         'deg': ph['rock'], 'zoom': ph.get('rzoom', 0.14), 'seed': 11 + i})
+        # --- sortie
         if nxt == 'zoom':
-            anim.append({'p': 'zoom_transition_out', 'at': e, 'amount': 1.5, 'dur': 0.16})
+            anim.append({'p': 'zoom_transition_out', 'at': e, 'amount': ph.get('exit_zoom', 1.65), 'dur': 0.45})
         elif nxt in WHIP:
             anim.append({'p': 'slide_out', 'at': e, 'to': WHIP[nxt][1], 'dur': 0.14})
         elif nxt == 'glitch':
-            fx += [{'p': 'glitch', 'at': e, 'dur': 0.16, 'mag': 220}, {'p': 'rgb', 'at': e, 'dur': 0.2, 'strength': 0.1}]
+            fx += [{'p': 'glitch', 'at': e, 'dur': 0.16, 'mag': 260}, {'p': 'rgb', 'at': e, 'dur': 0.2, 'strength': 0.12}]
         elif nxt == 'end':
             anim.append({'p': 'tv_off', 'at': dur, 'dur': tail - 0.02})
-        for b in body:                                         # un hit sur chaque temps
-            if s - 0.01 <= b < e - 0.01 and b <= last + 0.01:
-                on_cut = abs(b - s) < 0.02
-                big = b in downs or abs(b - drop) < 0.02
-                anim.append({'p': 'hit', 'at': b, 'amp': 90 if big else 60, 'rot': 6 if big else 4,
-                             'dur': 0.2 if big else 0.17, 'zoom': 1.0 if on_cut else (1.08 if big else 1.05)})
+        # --- shakes : rafale forte sur la coupe, puis seulement certains temps (irréguliers)
+        anim.append({'p': 'burst', 'at': s, 'amp': [150, 135, 125, 155, 140, 150][i], 'rot': [8, 7, 6.5, 8.5, 7.5, 8][i],
+                     'dur': 0.2, 'seed': 100 + i})
+        for j, f in ph['hits']:
+            if j < len(sb) and sb[j] <= last + 0.01:
+                anim.append({'p': 'hit', 'at': sb[j], 'amp': round(85 * f), 'rot': round(4.5 * f, 1),
+                             'dur': 0.13 + 0.04 * f, 'zoom': 1.0, 'seed': 200 + 10 * i + j})
         pos, sc, rot = screen_track(stub, s, e, anim)
 
         if name not in sets:
@@ -270,7 +297,7 @@ def build(src, layers_dir, out, bm_json):
            {'p': 'zoomblur', 'at': drop, 'dur': 0.2, 'strength': 0.06},
            {'p': 'flash', 'at': last, 'dur': 0.1, 'strength': 1.2}]
 
-    plan = dict(title='Edit 6 images v5', slug='edit6_images_v5', fps=FPS, width=W, height=H, duration=dur,
+    plan = dict(title='Edit 6 images v6', slug='edit6_images_v6', fps=FPS, width=W, height=H, duration=dur,
                 audio='musique_edit6.m4a', audio_start=round(a0, 4), bpm=bm['bpm'], drop=drop,
                 beats=beats, downbeats=downs, bookmarks=[b for b in beats if b <= dur],
                 grade='punchy', layers=L, fx=fx)

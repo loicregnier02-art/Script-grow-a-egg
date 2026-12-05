@@ -187,67 +187,71 @@
    "end": 8.15,
    "anim": [
     {
+     "p": "zoom_settle",
+     "at": 6.294,
+     "amount": 1.65,
+     "deg": -25.8,
+     "dur": 0.46
+    },
+    {
+     "p": "push",
+     "at": 7.697,
+     "amount": 1.128,
+     "deg": -4.5
+    },
+    {
      "p": "drift",
      "start": 6.294,
      "end": 8.15,
      "dx": 0,
-     "dy": 18
-    },
-    {
-     "p": "zoom_transition_in",
-     "at": 6.294,
-     "amount": 1.8,
-     "dur": 0.25
+     "dy": -18
     },
     {
      "p": "zoom_transition_out",
      "at": 8.15,
-     "amount": 1.5,
-     "dur": 0.16
+     "amount": 1.56,
+     "dur": 0.45
     }
    ],
    "motion_blur": 1.8
   },
   {
    "type": "image",
-   "src": "cut/img2_fond.png",
+   "src": "cutarm/cowboys_fond.png",
    "label": "SCENE FOND",
    "start": 8.15,
    "end": 9.996,
    "size": [
-    1876.0,
-    2016.0
+    1996.8,
+    1996.8
    ],
-   "x": 540.0,
-   "y": 912.0,
+   "x": 518.7,
+   "y": 921.6,
    "pivot": [
     540.0,
     960.0
    ],
    "motion_blur": 1.8,
-   "fx": [
-    {
-     "effect": "gaussianblur",
-     "strength": 0.06
-    },
-    {
-     "effect": "brightcont",
-     "brightness": -0.08,
-     "contrast": 0.05
-    }
-   ],
    "anim": [
     {
-     "p": "zoom_in",
-     "start": 8.15,
-     "end": 9.996,
-     "amount": 1.06
+     "p": "zoom_settle",
+     "at": 8.15,
+     "amount": 1.73,
+     "deg": 18.8,
+     "dur": 0.46
     },
     {
-     "p": "zoom_transition_in",
-     "at": 8.15,
-     "amount": 1.5,
-     "dur": 0.25
+     "p": "rock",
+     "start": 8.603,
+     "end": 9.846,
+     "beats": [
+      8.603,
+      9.065,
+      9.543
+     ],
+     "deg": 7.2,
+     "zoom": 0.14,
+     "seed": 8
     },
     {
      "p": "slide_out",
@@ -256,96 +260,76 @@
      "dur": 0.14
     }
    ],
-   "note": "décor SANS le personnage (trou repeint par cutout.py), légèrement flou et assombri pour que le perso ressorte"
+   "note": "image d'origine avec la partie découpée REPEINTE (cutout.py) : quand la partie se plie, on voit le décor repeint derrière, pas un trou"
   },
   {
    "type": "image",
-   "src": "cut/img2_perso.png",
-   "label": "SCENE PERSO",
+   "src": "cutarm/cowboys_perso.png",
+   "label": "SCENE PARTIE",
    "start": 8.15,
    "end": 9.996,
    "size": [
-    1876.0,
-    1709.9
+    319.9,
+    1536.4
    ],
    "x": 540.0,
-   "y": 1065.1,
+   "y": 1151.8,
    "fit": "none",
+   "pivot": [
+    540.0,
+    960.0
+   ],
    "anim": [
     {
-     "p": "keys",
-     "prop": "scale",
-     "keys": [
-      [
-       8.15,
-       1.0,
-       "linear"
-      ],
-      [
-       8.21,
-       1.0,
-       "linear"
-      ],
-      [
-       8.55,
-       1.12,
-       "overshoot"
-      ]
-     ]
+     "p": "zoom_settle",
+     "at": 8.15,
+     "amount": 1.73,
+     "deg": 18.8,
+     "dur": 0.46
     },
     {
-     "p": "float",
-     "start": 8.55,
-     "end": 9.996,
-     "amp": 10
+     "p": "rock",
+     "start": 8.603,
+     "end": 9.846,
+     "beats": [
+      8.603,
+      9.065,
+      9.543
+     ],
+     "deg": 7.2,
+     "zoom": 0.14,
+     "seed": 8
     },
     {
-     "p": "squash",
-     "at": 8.603,
-     "amount": 0.07,
-     "dur": 0.3
-    },
-    {
-     "p": "hit",
-     "at": 8.603,
-     "amp": 30,
-     "rot": 2.0,
-     "dur": 0.17,
-     "zoom": 1.0
-    },
-    {
-     "p": "squash",
-     "at": 9.065,
-     "amount": 0.07,
-     "dur": 0.3
-    },
-    {
-     "p": "hit",
-     "at": 9.065,
-     "amp": 30,
-     "rot": 2.0,
-     "dur": 0.17,
-     "zoom": 1.0
-    },
-    {
-     "p": "squash",
-     "at": 9.543,
-     "amount": 0.07,
-     "dur": 0.3
-    },
-    {
-     "p": "hit",
-     "at": 9.543,
-     "amp": 30,
-     "rot": 2.0,
-     "dur": 0.17,
-     "zoom": 1.0
+     "p": "slide_out",
+     "at": 9.996,
+     "to": "left",
+     "dur": 0.14
     }
    ],
-   "motion_blur": 1.4,
+   "fx": [
+    {
+     "p": "bend",
+     "at": 8.603,
+     "angle": 21.8,
+     "dur": 0.22,
+     "back": 0.32,
+     "start": 0.0,
+     "origin": "top"
+    },
+    {
+     "p": "bend",
+     "at": 9.543,
+     "angle": -20.1,
+     "dur": 0.22,
+     "back": 0.32,
+     "start": 0.0,
+     "origin": "top"
+    }
+   ],
+   "motion_blur": 1.6,
    "mirror_edges": false,
-   "no_camera": true,
-   "note": "personnage détouré (cutout.py), posé EXACTEMENT sur sa place dans le décor ; il grossit de 12% au début (il 'sort' de l'image) puis rebondit sur les temps. Dans l'app : ajoute un Contour (Stroke) blanc 3-4 px ou un Glow pour le style aura."
+   "note": "découpe précise (cutout.py) posée EXACTEMENT sur sa place, même taille, mêmes mouvements de caméra que le décor. Animation = effet BEND (Plier), côté fixe = haut (l'articulation) : elle se plie comme un vrai membre au lieu de tourner comme un morceau collé."
   },
   {
    "type": "video",
@@ -355,17 +339,30 @@
    "end": 11.836,
    "anim": [
     {
-     "p": "drift",
-     "start": 9.996,
-     "end": 11.836,
-     "dx": 0,
-     "dy": 18
-    },
-    {
      "p": "slide_in",
      "at": 9.996,
      "frm": "right",
      "dur": 0.16
+    },
+    {
+     "p": "zoom_settle",
+     "at": 9.996,
+     "amount": 1.25,
+     "deg": -8.0,
+     "dur": 0.4
+    },
+    {
+     "p": "push",
+     "at": 11.389,
+     "amount": 1.13,
+     "deg": -3.2
+    },
+    {
+     "p": "drift",
+     "start": 9.996,
+     "end": 11.836,
+     "dx": 0,
+     "dy": -18
     }
    ],
    "motion_blur": 1.8,
@@ -388,11 +385,25 @@
    "end": 14.034,
    "anim": [
     {
-     "p": "drift",
-     "start": 11.836,
-     "end": 14.034,
-     "dx": 0,
-     "dy": -18
+     "p": "zoom_settle",
+     "at": 11.836,
+     "amount": 1.35,
+     "deg": 0,
+     "dur": 0.35
+    },
+    {
+     "p": "rock",
+     "start": 12.298,
+     "end": 13.884,
+     "beats": [
+      12.298,
+      12.76,
+      13.235,
+      13.684
+     ],
+     "deg": 7.2,
+     "zoom": 0.14,
+     "seed": 10
     },
     {
      "p": "tv_off",
@@ -427,7 +438,7 @@
   },
   {
    "type": "text",
-   "text": "-TEST-",
+   "text": "-PSEUDO-",
    "label": "SIGNATURE",
    "start": 0,
    "end": 14.034,
@@ -448,140 +459,104 @@
    "zoom": 1.0
   },
   {
-   "p": "hit",
+   "p": "burst",
    "at": 6.294,
-   "amp": 90,
-   "rot": 6.0,
-   "dur": 0.2,
-   "zoom": 1.0
+   "amp": 117,
+   "rot": 7.1,
+   "dur": 0.2
   },
   {
    "p": "hit",
    "at": 6.769,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
+   "amp": 48,
+   "rot": 3.0,
+   "dur": 0.13,
+   "zoom": 1.0
   },
   {
    "p": "hit",
    "at": 7.218,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
-  },
-  {
-   "p": "hit",
-   "at": 7.697,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
-  },
-  {
-   "p": "hit",
-   "at": 8.15,
-   "amp": 90,
-   "rot": 6.0,
-   "dur": 0.2,
+   "amp": 51,
+   "rot": 3.0,
+   "dur": 0.13,
    "zoom": 1.0
   },
   {
-   "p": "hit",
-   "at": 8.603,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
+   "p": "burst",
+   "at": 8.15,
+   "amp": 130,
+   "rot": 6.2,
+   "dur": 0.2
   },
   {
    "p": "hit",
    "at": 9.065,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
-  },
-  {
-   "p": "hit",
-   "at": 9.543,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
-  },
-  {
-   "p": "hit",
-   "at": 9.996,
-   "amp": 90,
-   "rot": 6.0,
-   "dur": 0.2,
+   "amp": 42,
+   "rot": 3.0,
+   "dur": 0.13,
    "zoom": 1.0
+  },
+  {
+   "p": "burst",
+   "at": 9.996,
+   "amp": 127,
+   "rot": 7.2,
+   "dur": 0.2
   },
   {
    "p": "hit",
    "at": 10.451,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
-  },
-  {
-   "p": "hit",
-   "at": 10.913,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
-  },
-  {
-   "p": "hit",
-   "at": 11.389,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
-  },
-  {
-   "p": "hit",
-   "at": 11.836,
-   "amp": 90,
-   "rot": 6.0,
-   "dur": 0.2,
+   "amp": 51,
+   "rot": 3.0,
+   "dur": 0.13,
    "zoom": 1.0
   },
   {
    "p": "hit",
+   "at": 11.389,
+   "amp": 58,
+   "rot": 3.0,
+   "dur": 0.13,
+   "zoom": 1.0
+  },
+  {
+   "p": "burst",
+   "at": 11.836,
+   "amp": 121,
+   "rot": 6.5,
+   "dur": 0.2
+  },
+  {
+   "p": "hit",
    "at": 12.298,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
+   "amp": 56,
+   "rot": 3.0,
+   "dur": 0.13,
+   "zoom": 1.0
   },
   {
    "p": "hit",
    "at": 12.76,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
+   "amp": 46,
+   "rot": 3.0,
+   "dur": 0.13,
+   "zoom": 1.0
   },
   {
    "p": "hit",
    "at": 13.235,
-   "amp": 60,
-   "rot": 4.0,
-   "dur": 0.17,
-   "zoom": 1.05
+   "amp": 47,
+   "rot": 3.0,
+   "dur": 0.13,
+   "zoom": 1.0
   },
   {
    "p": "hit",
    "at": 13.684,
-   "amp": 90,
-   "rot": 6.0,
-   "dur": 0.2,
-   "zoom": 1.08
+   "amp": 84,
+   "rot": 5.0,
+   "dur": 0.17,
+   "zoom": 1.0
   }
  ],
  "fx": [

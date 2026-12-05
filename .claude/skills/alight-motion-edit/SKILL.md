@@ -5,7 +5,7 @@ description: >
   pour Alight Motion : zooms, zoom punch, shakes, flashs, motion blur, glitch, transitions
   (zoom-through, whip/slide, spin, glitch), extinction TV, texte meme, et animation de
   personnages (PNG détourés : pop, squash & stretch, saut, marche, respiration, flottement,
-  balancement). Analyse les vidéos de référence et la musique (BPM, beats, drop), génère un
+  balancement, bras/tête qui se plient avec l'effet Bend). Analyse les vidéos de référence et la musique (BPM, beats, drop), génère un
   projet Alight Motion .xml importable + un guide de montage pas à pas + une preview MP4.
   Use when the user wants an Alight Motion edit, an "edit" / AMV / velocity / beat-sync video,
   Alight Motion XML/preset, keyframes, zoom/shake/transition recipes, or to animate characters
@@ -30,7 +30,8 @@ Tout se dit en français à l'utilisateur (sauf s'il parle une autre langue).
 | `scripts/beatmap.py` | BPM, beats, impacts (kicks), drop, énergie d'une musique ou d'une vidéo |
 | `scripts/analyze_reference.py` | Décortique un edit de référence : planches d'images, coupes, flashs, flous, shakes, alignés sur les beats |
 | `scripts/auto_plan.py` | Brouillon complet d'edit (plan JSON) dans le style « intro meme → drop » (choisit aussi le meilleur passage de chaque clip) |
-| `scripts/cutout.py` | Détourage IA propre d'un perso (sans « bouts » ni halo) + **décor avec le trou repeint** + fiche de contrôle |
+| `scripts/cutout.py` | Découpe **précise** (SAM) d'un perso ou d'**une seule partie** (`--part` : bras, tête…) + **décor repeint par IA** (LaMa) + articulation détectée pour Bend + fiche de contrôle |
+| `scripts/motion_curves.py` | Mesure image par image le zoom / la rotation / les à-coups d'un edit : compare TON rendu aux références avec des chiffres |
 | `scripts/framing.py` | Cadrage auto : retire les bandes noires incrustées, centre le 9:16 sur le perso (appelé automatiquement) |
 | `scripts/build_am_xml.py` | Plan JSON → projet Alight Motion `.xml` + `GUIDE_MONTAGE.md` + médias + `.zip` |
 | `scripts/preview_plan.py` | Plan JSON → preview MP4 (+ planche d'images) avec la musique ; `--final` = rendu 1080×1920 propre |
@@ -42,10 +43,12 @@ Tout se dit en français à l'utilisateur (sauf s'il parle une autre langue).
 | `references/am_xml_format.md` | Format XML d'Alight Motion (vérifié sur des exports réels 5.0.273) |
 | `examples/` | Plans d'exemple (edit complet, animation de personnage) |
 
-Les scripts demandent `python3`, `ffmpeg`, `numpy`, `Pillow`, `opencv-python-headless` ; le détourage
-IA et le cadrage sur le perso utilisent `rembg` + `onnxruntime` (modèle `isnet-anime`, téléchargé une
-fois dans `~/.u2net`, ou `U2NET_HOME=dossier` s'il est déjà là) :
-`pip install numpy pillow opencv-python-headless rembg onnxruntime`. Sans rembg : GrabCut / saillance (moins bon). Lance-les avec le chemin du skill, par ex.
+Les scripts demandent `python3`, `ffmpeg`, `numpy`, `Pillow`, `opencv-python-headless` ; la découpe
+utilise `onnxruntime` + 3 modèles téléchargés automatiquement la 1re fois (depuis huggingface.co / github) :
+**SAM ViT-B** (découpe précise, `~/.cache/am_skill/sam_vit_b`, ~360 Mo), **LaMa** (repeint du décor,
+`~/.cache/am_skill/lama_fp32.onnx`, 208 Mo) et `rembg` `isnet-anime` (trouver le perso, `~/.u2net`).
+Variables pour des modèles déjà présents : `AM_SAM_DIR`, `AM_LAMA_MODEL`, `U2NET_HOME`.
+`pip install numpy pillow opencv-python-headless rembg onnxruntime`. Sans modèles : GrabCut + repeint OpenCV (bien moins bon). Lance-les avec le chemin du skill, par ex.
 `python3 ~/.claude/skills/alight-motion-edit/scripts/beatmap.py ...` (ou `.claude/skills/...` dans le projet).
 
 ## Méthode (suis-la dans l'ordre)
@@ -82,15 +85,23 @@ trouvé correspond à l'oreille (énergie qui explose) ; sinon choisis-le à la 
   perso (visage), marge pour que les shakes ne montrent jamais de bord. Pour vérifier un média :
   `python3 scripts/framing.py clip.mp4 img.png --check verif/` puis regarde `*_cadrage.png`
   (rouge = contenu utile, vert = ce qui sera à l'écran, jaune = focus). Forcer : `"focus": [0.4, 0.3]`, `"crop": [x0,y0,x1,y1]`.
-- **Personnage à animer** : ne JAMAIS animer une image entière ou un détourage grossier. Utilise :
-  ```bash
-  python3 scripts/cutout.py image.png --out cut            # ou: clip.mp4 --at 5.2
-  ```
-  Ça donne `<nom>_perso.png` (détouré propre : fragments supprimés, trous bouchés, bord sans halo),
-  `<nom>_fond.png` (l'image SANS le perso, trou **repeint**), `<nom>_cutout.json` (position exacte) et
-  `<nom>_check.png`. **Regarde `_check.png`** : s'il reste des bouts ou s'il manque un bras, relance avec
-  `--keep 2` (2 persos), `--rect x,y,w,h` (zone du perso) ou `--model isnet-general-use` (style réaliste).
-  Choisis une image où le perso est entier et net, sans texte par-dessus.
+- **Découper : seulement ce qui bouge, et précisément.** Règles :
+  1. **Pas d'animation prévue sur ce plan = pas de découpe.** Les mouvements de caméra (zoom, shake,
+     balancement) se font sur l'image entière. Découper « pour rien » donne des bords moches.
+  2. **Ne découpe que la partie qui s'anime** : si seul le bras bouge, découpe le bras (`--part`), pas
+     tout le perso. Regarde l'image (Read), repère la zone en pixels (x,y,largeur,hauteur) :
+     ```bash
+     python3 scripts/cutout.py image.png --out cut --part 470,110,180,700     # un bras, une tête…
+     python3 scripts/cutout.py image.png --out cut --rect 60,0,540,1080       # un perso entier (zone)
+     python3 scripts/cutout.py image.png --out cut                            # auto (perso seul sur fond simple)
+     ```
+     (`clip.mp4 --at 5.2` pour prendre une image d'un clip ; `--joint x,y` pour forcer l'articulation.)
+  3. La découpe se fait avec **SAM** (contour net, rien qui dépasse), le trou est **repeint par LaMa**
+     (le décor est reconstruit, pas étalé → plus d'effet « bras arraché »), et le côté fixe de la partie
+     (épaule, cou…) est détecté et écrit dans le json (`bend_origin`).
+  4. **Regarde toujours `_check.png`** (damier, magenta, fond repeint, original) : si un bout de décor
+     dépasse ou s'il manque un morceau, resserre la zone `--part/--rect` et relance.
+  Sorties : `<nom>_perso.png`, `<nom>_fond.png` (repeint), `<nom>_cutout.json`, `<nom>_check.png`.
 
 ### 4. Construire le plan
 - Point de départ rapide :
@@ -108,10 +119,17 @@ trouvé correspond à l'oreille (énergie qui explose) ; sinon choisis-le à la 
 - Règles de style clés (détails dans le style guide) :
   - intro calme 3–6 s (léger push-in, légende meme), puis **montée** 0.3 s avant le drop ;
   - **sur le drop** : flash blanc COURT (5–6 images) + zoom-through + à-coup violent ;
-  - après le drop : un **`hit` sur chaque temps** : à-coup de 60–90 px et 4–6° pendant 5–6 images,
-    une clé par image, + motion blur → les images d'impact sont floues de mouvement, **puis l'image
-    est NETTE et quasi immobile jusqu'au temps suivant** (c'est ce contraste qui fait le style ;
-    un flou ou un shake qui dure = edit « baveux ») ;
+  - après le drop, **chaque plan a sa propre « phrase » de caméra** (mesurée sur les références,
+    voir le style guide) — JAMAIS le même punch identique sur chaque temps (c'est ce qui faisait
+    « mécanique ») :
+    - **atterrissage** (`zoom_settle`) : le plan arrive zoomé à 160–190 % et incliné de 18–30°, et se
+      pose à 100 % / 0° en 12–18 images (Ease Out expo) ;
+    - puis un **`push`** (zoom avant +12–20 % en ~10 images qui reste) et/ou un **`rock`**
+      (balancement ±7–11° + respiration d'échelle sur les temps) ;
+    - **sortie** : zoom avant rapide +55–70 % (expo in) dans la transition ;
+    - **shakes irréguliers** : `burst` fort (110–140 px, 6–8°) sur les coupes, `hit` moyen sur les temps
+      forts, petits `hit` sur ~la moitié des autres temps seulement ;
+    - viser **25–35 % d'images calmes** (mesure-le avec `motion_curves.py`, voir 5) ;
   - un nouveau plan toutes les ~2 s (3–4 temps), coupe SUR un temps, transitions courtes
     (0.14–0.25 s) : zoom-through, whip (slide + flou directionnel), glitch RGB, spin ;
   - petit flash d'exposition (+0.3, 4 images) sur les temps forts, étalonnage `punchy`
@@ -126,11 +144,20 @@ python3 scripts/preview_plan.py plan.json --out edit_final.mp4 --final      # re
 ```
 Regarde `sheet.png` (Read), puis zoome sur les passages clés image par image
 (`ffmpeg -ss 6 -t 0.8 -i preview.mp4 -vf "fps=15,scale=180:-1,tile=12x1" -frames:v 1 z.png`) et
-**compare avec les mêmes passages des références** (même méthode). Checklist avant de livrer :
+**compare avec les mêmes passages des références** (même méthode). Puis compare les mouvements
+**en chiffres** :
+```bash
+python3 scripts/motion_curves.py ref.mp4 --summary --plot ref.png      # une fois par référence
+python3 scripts/motion_curves.py preview.mp4 --summary --plot mine.png
+```
+(images calmes %, à-coups de position/rotation, zooms rapides, durée des mouvements). Si ton edit a
+beaucoup plus d'images calmes ou des mouvements tous identiques, varie les recettes (`--seed`, plan).
+Checklist avant de livrer :
 - [ ] le drop et les impacts tombent sur les temps (entends-le aussi : `--from` autour du drop) ;
 - [ ] entre deux temps l'image est nette (pas de flou permanent, pas de « fantômes ») ;
 - [ ] aucune bande noire, aucun bord vide, aucun visage coupé ;
-- [ ] perso détouré propre (pas de bouts de décor), décor derrière repeint ;
+- [ ] découpe seulement là où il y a une animation, contour net, décor derrière repeint naturel ;
+- [ ] les membres se **plient** (Bend) au lieu de tourner comme un morceau collé ;
 - [ ] texte lisible, pas deux textes l'un sur l'autre (attention aux légendes déjà incrustées dans les clips) ;
 - [ ] fin sur un temps fort, pas de noir à la fin. Corrige le
 plan et relance (utilise `--from/--to` pour ne refaire qu'un passage). La preview *imite* les effets
@@ -149,24 +176,38 @@ Explique l'import (section 1 du guide) :
 
 ### 7. Instructions manuelles
 Si l'utilisateur préfère tout faire à la main, ou pour un effet que le XML ne porte pas (glow, contour,
-halftone, police exacte, ombre du texte, masques) : explique avec `references/am_manual.md`, en
-donnant **temps exacts, valeurs et easing** (pris dans le guide généré ou le plan).
+halftone, police exacte, ombre du texte, masques, **Bend tant que sa syntaxe n'est pas apprise**) :
+explique avec `references/am_manual.md`, en donnant **temps exacts, valeurs et easing** (pris dans le
+guide généré ou le plan).
+
+### Utilise les effets d'Alight Motion (beaucoup)
+AM a des dizaines d'effets : sers-t'en au lieu de tout faire avec Position/Échelle/Rotation.
+Surtout **Bend (Plier)** pour tout ce qui est découpé : un bras, une tête, un perso qui se penche
+se **plie** en arc depuis son articulation, au lieu de tourner d'un bloc (qui fait « morceau collé »).
+Réglages Bend : *Origine* = côté fixe (l'articulation : Haut pour un bras qui pend de l'épaule, Bas
+pour un perso debout), *Angle* −180…180 (animé : 0 → 15–30° → 0 sur un temps), *Début* 0–100 %
+(où commence la courbure ; 0 % pour un membre, 30–40 % pour un corps entier), *Avant le début* =
+figé. Autres effets utiles : Motion Blur (toujours sur ce qui bouge), Directional Blur (whip),
+Wave/Swirl warp (transitions), RGB split/Glitch, Shake (effet), Glow, Halftone, Tile miroir,
+Exposure (flash), Color Tune. Preset plan : `"fx": [{"p": "bend", "at": "b12", "angle": 25,
+"dur": 0.22, "back": 0.32, "start": 0, "origin": "top"}]` (ou `bend_keys` pour des clés libres).
 
 ## Animation de personnages
 - Le perso doit être un **PNG détouré propre** : fais-le avec `scripts/cutout.py` (voir 3 bis) et
   vérifie `_check.png`. Ne livre jamais un détourage avec des morceaux de décor autour.
-- **Scène perso (le plus beau rendu)** : `auto_plan.py --scene cut/<nom>_cutout.json` met le décor
-  repeint (légèrement flou/assombri) + le perso posé exactement à sa place : il « sort » de l'image
-  (+12 %), rebondit sur chaque temps (squash + petit à-coup), le décor prend les hits caméra →
-  parallaxe. Comme le trou est repeint, rien de bizarre n'apparaît quand le perso bouge.
-  À la main : calque décor (`size`, `x`, `y`, `"pivot": [540, 960]`) + calque perso (`size` = taille du
-  PNG × même échelle, `"fit": "none"`, `"no_camera": true`).
+- **Scène perso / partie (le plus beau rendu)** : `auto_plan.py --scene cut/<nom>_cutout.json` met le
+  décor repeint + la découpe posée **exactement** à sa place, **même taille, mêmes mouvements de
+  caméra** (pivot commun au centre de l'écran → ils restent collés, rien ne dépasse), et la découpe
+  se **plie avec Bend** sur des temps irréguliers (côté fixe = `bend_origin` du json). Pas d'agrandissement
+  du perso, pas de flou du décor : on ne doit pas voir que c'est découpé.
+  À la main : calque décor (`size`, `x`, `y`, `"pivot": [540, 960]`) + calque découpe (`size` = taille du
+  PNG × même échelle, `"fit": "none"`, même `pivot`, mêmes `anim`, + `fx` bend).
 - Presets : `pop_in`, `pop_out`, `squash`, `jump`, `walk`, `breathe`, `float`, `sway`, `tilt`,
   `spin_in`, `slide_in`, `shake`. Combine-les (ils s'additionnent) : ex. `float` + `breathe` en continu
   et `squash` sur chaque impact.
-- Pour bouger des membres (bras, tête) : découper le perso en morceaux (un PNG par partie),
-  un calque par partie, rotation autour d'une articulation (pivot). Voir « Marionnette » dans
-  `references/am_manual.md` et `examples/character_example.json`.
+- Pour bouger des membres (bras, tête) : découpe la partie seule (`cutout.py --part`) et **plie-la
+  avec Bend** (côté fixe = articulation). La rotation autour d'un pivot ne sert que pour un objet rigide
+  (épée, chapeau). Voir « Marionnette » et « Bend » dans `references/am_manual.md`.
 - Mets `"no_camera": true` sur un perso qui ne doit pas subir les shakes de caméra, et
   `"mirror_edges": false` (sinon l'effet Tile répète le PNG autour de lui).
 
@@ -180,6 +221,13 @@ Tu verras la syntaxe exacte de sa version (ids d'effets, paramètres, attributs 
 appris sont dans `assets/effects_library/` et s'utilisent dans un calque avec `"learned_fx": ["glow"]`.
 Ne copie jamais le contenu créatif d'un preset d'un autre créateur : seule la syntaxe sert.
 
+**Bend en particulier** : l'id interne est `com.alightcreative.effects.bendwarp`, mais les noms exacts
+de ses paramètres dans l'XML ne sont pas encore vérifiés. Tant qu'il n'est pas appris, `build_am_xml.py`
+ne l'écrit PAS dans l'XML (pour ne pas casser l'import) et le guide le marque « ⚠ à ajouter à la main »
+avec les clés exactes. Pour l'automatiser : demande à l'utilisateur de mettre un Bend (avec 2 keyframes
+d'angle) sur n'importe quel calque, d'exporter le projet en XML et de te l'envoyer → `inspect_am_xml.py
+export.xml --learn` → les builds suivants l'écrivent dans l'XML avec la vraie syntaxe.
+
 ## Limites (à dire honnêtement)
 - Format XML vérifié sur des exports Android d'Alight Motion 5.0.273. Les images avec chemin
   `file:///storage/emulated/0/Download/...` sont connues pour marcher ; les vidéos (`fillVideo`) et
@@ -188,5 +236,6 @@ Ne copie jamais le contenu créatif d'un preset d'un autre créateur : seule la 
 - iPhone : les chemins Android ne s'appliquent pas ; l'import XML peut marcher mais il faudra
   remplacer chaque média dans l'app. Le guide manuel marche partout.
 - Le glow/contour lumineux, le halftone, l'ombre du texte et les polices non Google se règlent dans l'app.
+- Bend : à ajouter à la main (guide) tant que sa syntaxe XML n'a pas été apprise d'un export de l'utilisateur.
 - La preview est une approximation (effets simulés). Le timing et les mouvements, eux, sont exacts.
 - N'utilise que les médias de l'utilisateur ; ne télécharge pas de contenu protégé à sa place.

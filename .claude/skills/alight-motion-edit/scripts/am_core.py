@@ -298,6 +298,49 @@ def _p_hit(c, at, amp=70, rot=5, dur=0.2, zoom=1.06, seed=None):
     return r
 
 
+def _p_burst(c, at, amp=120, rot=7, dur=0.2, zoom=1.0, seed=None):
+    """Strong shake burst of the references (3-9 frames, 6-28 % of the width per frame)."""
+    return _p_hit(c, at, amp=amp, rot=rot, dur=dur, zoom=zoom, seed=seed)
+
+
+def _p_zoom_settle(c, at, amount=1.7, deg=0.0, dur=0.5, ease="expo_out"):
+    """THE main move of the reference edits: on the beat the shot starts zoomed in
+    (140-190 %) and tilted (+-20-30 deg) and lands at 100 % / 0 deg, fast then slower
+    (measured: -27 to -67 % of zoom over 12-18 frames, rotation over 13-21 frames)."""
+    r = {"scale": [(at - c.F, (1, 1), "linear"), (at, (amount, amount), "linear"), (at + dur, (1, 1), ease)]}
+    if deg:
+        r["rot"] = [(at - c.F, (0,), "linear"), (at, (deg,), "linear"), (at + dur * 1.25, (0,), ease)]
+    return r
+
+
+def _p_push(c, at, amount=1.16, dur=0.32, deg=0.0, ease="expo_out"):
+    """Punch-in that STAYS (refs: +15-20 % over 9-10 frames on a beat, no return)."""
+    r = {"scale": [(at - c.F, (1, 1), "linear"), (at, (1, 1), "linear"), (at + dur, (amount, amount), ease)]}
+    if deg:
+        r["rot"] = [(at - c.F, (0,), "linear"), (at, (0,), "linear"), (at + dur, (deg,), ease)]
+    return r
+
+
+def _p_rock(c, start, end, beats=None, period=0.46, deg=10, zoom=0.14, seed=None):
+    """Camera rocking from beat to beat (refs: alternating +-16-23 deg swings and
+    +-20-30 % zooms, ease in-out, one swing per beat). `beats` = list of times."""
+    rnd = random.Random(seed if seed is not None else int(start * 1000) + 5)
+    ts = [t for t in (beats or []) if start <= t < end - 0.05]
+    if not ts:
+        n = max(1, int((end - start) / period))
+        ts = [start + i * period for i in range(n)]
+    rot = [(start, (0,), "linear")]
+    sc = [(start, (1, 1), "linear")]
+    sgn = 1 if rnd.random() < 0.5 else -1
+    for i, t in enumerate(ts[1:] + [end], 1):
+        k = rnd.uniform(0.75, 1.0)
+        rot.append((t, (sgn * deg * k,), "inout"))
+        z = 1 + zoom * (k if i % 2 else 0.25)
+        sc.append((t, (z, z), "inout"))
+        sgn = -sgn
+    return {"rot": rot, "scale": sc}
+
+
 def _p_impact(c, at, amount=1.22, amp=30, dur=0.4, rot=3):
     a = _p_zoom_punch(c, at, amount=amount, dur=dur)
     b = _p_shake(c, at, dur=dur, amp=amp, rot=rot)
@@ -451,7 +494,8 @@ ANIM_PRESETS = {
     "zoom_in": _p_zoom_in, "zoom_out": _p_zoom_out, "zoom_punch": _p_zoom_punch,
     "zoom_pulse": _p_zoom_pulse, "zoom_transition_out": _p_zoom_transition_out,
     "zoom_transition_in": _p_zoom_transition_in, "velocity_zoom": _p_velocity_zoom,
-    "shake": _p_shake, "impact": _p_impact, "hit": _p_hit, "wiggle": _p_wiggle,
+    "shake": _p_shake, "impact": _p_impact, "hit": _p_hit, "burst": _p_burst, "wiggle": _p_wiggle,
+    "zoom_settle": _p_zoom_settle, "push": _p_push, "rock": _p_rock,
     "slide_in": _p_slide_in, "slide_out": _p_slide_out, "drift": _p_drift,
     "spin_in": _p_spin_in, "spin_out": _p_spin_out, "tilt": _p_tilt,
     "fade_in": _p_fade_in, "fade_out": _p_fade_out, "flash": _p_flash,
@@ -499,7 +543,18 @@ EFFECTS = {
     "spinblur": (P + "spinblur2", [("angle", "float", 0.0)]),
     "hueshift": (P + "hueshift", [("hue", "float", 0.0)]),
     "sharpen": (P + "sharpen", [("radius", "float", 1.5), ("strength", "float", 0.2)]),
+    # Bend (Plier): bends the layer along an arc from its fixed side (origin). UI params:
+    # Origin (fixed side, default bottom), Angle (-180..180), Start (0-100 %, where the
+    # bend begins), Before Start, Tune Head/Tail. The id "bendwarp" is seen in real exports
+    # but the XML property names are NOT verified: see UNVERIFIED_EFFECTS.
+    "bend": (P + "bendwarp", [("angle", "float", 0.0), ("start", "float", 0.0), ("origin", "int", 0)]),
 }
+
+# effects whose XML property names are not verified on a real export: build_am_xml.py
+# writes them only through a learned snippet (inspect_am_xml.py --learn on an export of
+# the user's app containing the effect), otherwise the guide says to add them by hand.
+UNVERIFIED_EFFECTS = {"bend"}
+BEND_ORIGINS = {"bottom": 0, "top": 1, "left": 2, "right": 3}
 
 # FX presets: animate effect parameters. RULE: an FX track must start AND end at
 # its neutral value (0), because values are held before the first / after the
@@ -566,6 +621,21 @@ def _fx_wave(c, at, dur=0.4, mag=6, ease="out"):
             ("wave", "phase"): [(at, (0,), "linear"), (at + dur, (1.5,), "linear"), (at + dur + c.F, (0,), "linear")]}
 
 
+def _fx_bend(c, at, angle=25, dur=0.35, back=0.3, start=0.25, origin="bottom", ease="expo_out",
+             back_ease="overshoot"):
+    """Bend a (cut-out) limb or character on the beat: 0 -> angle -> 0. Bending looks
+    natural (like a real arm/body) where a rotation looks like a cut-out piece."""
+    r = {("bend", "angle"): [(at - c.F, (0,), "linear"), (at + dur, (angle,), ease)]}
+    if back:
+        r[("bend", "angle")].append((at + dur + back, (0,), back_ease))
+    return r
+
+
+def _fx_bend_keys(c, keys, start=0.25, origin="bottom"):
+    """Free bend keyframes: keys = [[t, angle, ease], ...] (start with 0, end with 0)."""
+    return {("bend", "angle"): [(k[0], (k[1],), k[2] if len(k) > 2 else "inout") for k in keys]}
+
+
 def _fx_spinblur(c, at, dur=0.3, angle=8, ease="snap"):
     return {("spinblur", "angle"): [(at - c.F, (0,), "linear"), (at, (angle,), "linear"), (at + dur, (0,), ease)]}
 
@@ -574,7 +644,11 @@ FX_PRESETS = {
     "flash": _fx_flash, "dark_hit": _fx_dark_hit, "dblur": _fx_dblur, "zoomblur": _fx_zoomblur,
     "blur_in": _fx_blur_in, "blur_out": _fx_blur_out, "rgb": _fx_rgb, "glitch": _fx_glitch,
     "shake_fx": _fx_shake, "bw": _fx_bw, "stretch": _fx_stretch, "wave": _fx_wave, "spinblur": _fx_spinblur,
+    "bend": _fx_bend, "bend_keys": _fx_bend_keys,
 }
+# fx presets whose extra args are static params of the effect (not keyframed)
+FX_STATIC_ARGS = {"bend": {"start": ("bend", "start"), "origin": ("bend", "origin")},
+                  "bend_keys": {"start": ("bend", "start"), "origin": ("bend", "origin")}}
 
 # what the editor sees in the app (French UI names may vary a bit by version)
 EFFECT_UI = {
@@ -598,6 +672,7 @@ EFFECT_UI = {
     "spinblur": "Spin Blur (Flou rotatif)",
     "hueshift": "Hue Shift (Teinte)",
     "sharpen": "Sharpen (Netteté)",
+    "bend": "Bend (Plier / Courber)",
 }
 
 # --------------------------------------------------------------------------
@@ -690,6 +765,12 @@ def compile_layer(plan, layer):
         if abs(ox) + abs(oy) > 0.5:
             for tr in list(tracks["scale"]):
                 tracks["pos"].append([(t, (ox * (v[0] - 1), oy * (v[1] - 1)), e) for t, v, e in tr])
+            for tr in list(tracks["rot"]):
+                pt = []
+                for t, v, e in tr:
+                    a = math.radians(v[0])
+                    pt.append((t, (ox * (math.cos(a) - 1) - oy * math.sin(a), ox * math.sin(a) + oy * (math.cos(a) - 1)), e))
+                tracks["pos"].append(pt)
 
     props = {}
     for prop, (ident, mode) in PROPS.items():
@@ -729,7 +810,13 @@ def compile_effects(plan, layer, c, start, end):
         if name not in FX_PRESETS:
             raise ValueError(f"preset d'effet inconnu: {name} (choix: {', '.join(FX_PRESETS)})")
         fx = resolve_args(plan, fx)
+        if name == "bend_keys":
+            fx["keys"] = [[resolve_time(plan, k[0])] + list(k[1:]) for k in fx["keys"]]
         extra_angle = fx.get("angle") if name == "dblur" else None
+        for arg, (skey, sparam) in FX_STATIC_ARGS.get(name, {}).items():
+            use(skey)
+            val = fx.get(arg, {"start": 0.25, "origin": "bottom"}.get(arg))
+            static[skey][sparam] = BEND_ORIGINS.get(val, val) if sparam == "origin" else val
         for (key, param), tr in FX_PRESETS[name](c, **fx).items():
             use(key)
             tracks.setdefault((key, param), []).append(tr)
