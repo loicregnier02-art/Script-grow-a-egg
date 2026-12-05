@@ -35,7 +35,7 @@ SKILL = os.path.normpath(os.path.join(HERE, '..', '..', '.claude', 'skills', 'al
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(SKILL, 'scripts'))
 import am_core as core  # noqa: E402
-import edit6_layers  # noqa: E402,F401  (calques + animations amples des parties)
+import roto6  # noqa: E402,F401  (v4 : calques détourés à la main + animations des parties)
 import layers  # noqa: E402
 from export_am6 import world, decompose, save_piece  # noqa: E402
 
@@ -49,7 +49,7 @@ SHOTS = [
     ('E4', (660, 400, 780), (650, 410, 730)),
     ('E6', (360, 410, 620), (372, 405, 580)),
     ('E3', (630, 570, 740), (630, 560, 700)),
-    ('E2', (320, 400, 560), (312, 520, 580)),
+    ('E2', (300, 368, 480), (300, 378, 460)),
     ('E5', (590, 450, 920), (580, 440, 870)),
 ]
 # transitions d'entrée (même suite que auto_plan.py du skill)
@@ -268,7 +268,7 @@ def build(src, layers_dir, out, bm_json):
            {'p': 'zoomblur', 'at': drop, 'dur': 0.2, 'strength': 0.06},
            {'p': 'flash', 'at': last, 'dur': 0.1, 'strength': 1.2}]
 
-    plan = dict(title='Edit 6 images v3', slug='edit6_images_v3', fps=FPS, width=W, height=H, duration=dur,
+    plan = dict(title='Edit 6 images v4', slug='edit6_images_v4', fps=FPS, width=W, height=H, duration=dur,
                 audio='musique_edit6.m4a', audio_start=round(a0, 4), bpm=bm['bpm'], drop=drop,
                 beats=beats, downbeats=downs, bookmarks=[b for b in beats if b <= dur],
                 grade='punchy', layers=L, fx=fx)
@@ -303,7 +303,7 @@ def main():
         subprocess.run(cmd, check=True)
         return
     subprocess.run([sys.executable, pv, plan, '--media-dir', media, '--final', '--no-frame',
-                    '--out', os.path.join(a.out, 'edit6_v3.mp4')], check=True)
+                    '--out', os.path.join(a.out, os.path.basename(os.path.normpath(a.out)) + '.mp4')], check=True)
     subprocess.run([sys.executable, os.path.join(SKILL, 'scripts', 'build_am_xml.py'), plan,
                     '--out', a.out, '--media-dir', media, '--zip', '--with-audio'], check=True)
 

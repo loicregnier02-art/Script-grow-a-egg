@@ -1,6 +1,14 @@
 # Edit — livrables et import dans Alight Motion (iPhone)
 
-## Edit « 6 images » v3 (le plus récent, fait avec le skill alight-motion-edit)
+## Edit « 6 images » v4 (le plus récent : détourage refait proprement)
+
+- `render/edit6_v4/edit6_v4.mp4` : la vidéo finie (1080 × 1080, 30 i/s, 17,73 s, H.264, AAC).
+- `render/edit6_v4/edit6_images_v4.zip` : le projet Alight Motion (39 calques, 68 effets, médias, `GUIDE_MONTAGE.md`).
+- Ce qui change : `storyboard/edit6-storyboard.md`, section « v4 ».
+
+Import : même méthode que pour la v2 ci-dessous, avec le dossier `Téléchargements/edit6_images_v4/`.
+
+## Edit « 6 images » v3 (fait avec le skill alight-motion-edit)
 
 - `render/edit6_v3/edit6_v3.mp4` : la vidéo finie.
   - 1080 × 1080, 30 i/s, 17,73 s, H.264, AAC.

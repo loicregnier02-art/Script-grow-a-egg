@@ -353,7 +353,14 @@ class LayerSet:
         # décontamination des bords : F = B + (I - B) / alpha
         A = a_char[..., None]
         I, B = rgb.astype(np.float32), self.base.astype(np.float32)
-        F = np.where((A > 0.03) & (A < 0.97), B + (I - B) / np.maximum(A, 0.03), I)
+        # alpha >= 0.5 : on retire le fond (amplification limitée à x2) ; en dessous, la couleur vient de
+        # l'intérieur du personnage (sinon le bruit est amplifié : points bleus / cyan autour du contour)
+        Fd = B + (I - B) / np.maximum(A, 0.5)
+        solid = (A[..., 0] > 0.95).astype(np.float32)
+        sb = cv2.GaussianBlur(solid, (0, 0), 3)[..., None]
+        inside = cv2.GaussianBlur(I * solid[..., None], (0, 0), 3) / np.maximum(sb, 1e-4)
+        inside = np.where(sb > 0.02, inside, Fd)
+        F = np.where(A < 0.97, np.where(A >= 0.5, Fd, inside), I)
         F = np.clip(F, 0, 255).astype(np.uint8)
 
         # poids doux de chaque partie (frontières internes anti-crénelées)

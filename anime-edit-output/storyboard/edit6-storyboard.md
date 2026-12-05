@@ -1,3 +1,34 @@
+# Edit « 6 images » v4 : détourage refait proprement (roto6.py)
+
+Retour sur la v3 : « tu animes mal, tu détoures mal, il y a des bouts… si quand tu crop il y a des
+espaces vides blancs, tu les recomptes ».
+
+## Diagnostic (vu en pleine résolution sur chaque morceau)
+
+- La découpe par watershed coupait les parties le long de traits d'encre au hasard :
+  - E1 : cheveux dans le torse, bout de veste noire dans la main droite, visage réduit à un bout ;
+  - E1 : du bois du décor (vu entre le bras et le torse) collé au bras ;
+  - E3 : le polygone de l'aiguille était décalé, une moitié d'aiguille restait sur le torse (aiguille « fantôme ») ;
+  - E5 : le col blanc en contre-jour manquait (trous dans le corps) ; points cyan dans le décor.
+- Trop de petites parties (bras, avant-bras, main…) : chaque articulation laissait voir une coupure.
+
+## Ce qui est fait
+
+- **Peu de parties, chacune entière**, tracée à la main (polygone) puis aimantée sur le trait d'encre :
+  - E1 : bras gauche entier + journal, bras droit entier, tête (visage + cheveux), onomatopée ス ;
+  - E2 : tête de profil, bras replié (pivot sur la main dans la poche), ゴゴ ;
+  - E3 : tête, aiguille (avance d'un cran sur chaque temps jusqu'à « 60 »), ゴゴ ;
+  - E4 : tête ; E5 : tête, deux bras ; E6 : le personnage de droite entier (balancement), bras sur le revolver, tête, ゴゴゴ.
+- **Manches posées devant** le haut des bras (E1, E2) : l'articulation de l'épaule est cachée, comme un vrai rig.
+- **Aucun vide sous ce qui bouge** : décor reconstruit loin du corps, LaMa pleine résolution (tuiles 512) près du corps.
+- **Décor vu entre deux parties** (entre bras et torse) tracé à la main et rendu au décor.
+- **Zones** : seuls les personnages respirent (plus de poutres ni de poêle qui bougent avec le corps).
+- Recomposition au repos identique à l'image d'origine (écart moyen 0,3 à 2,8 sur 255, seulement le liseré d'un pixel du bord).
+- Cadrage E2 recentré sur le personnage (tête entière).
+- Montage, rythme, transitions et effets : identiques à la v3 (`edit6_v3.py`, drop à 6,300 s).
+
+Rendu : `render/edit6_v4/edit6_v4.mp4` et `render/edit6_v4/edit6_images_v4.zip` (39 calques, 68 effets).
+
 # Edit « 6 images » v3 : refait avec le skill alight-motion-edit (v2 du skill)
 
 Retours sur la v2 :

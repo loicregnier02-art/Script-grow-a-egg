@@ -424,6 +424,22 @@ def _label_exact(rgb, matte, parts, bg_seeds=(), **kw):
         dark = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY) < 80
         sel = np.isin(lab, did) & dark & (d <= gd['radius'])
         lab[sel] = lut[idx[sel]]
+    # bouts détachés : un petit morceau isolé d'une partie revient à la partie qui l'entoure (ou au décor),
+    # sinon il reste « collé » au mauvais calque et flotte quand ce calque bouge
+    for i in range(1, len(parts) + 1):
+        if i in exact_ids:
+            continue
+        n, cc, st, _ = cv2.connectedComponentsWithStats((lab == i).astype(np.uint8), connectivity=8)
+        if n <= 2:
+            continue
+        big = st[1:, cv2.CC_STAT_AREA].max()
+        for j in range(1, n):
+            if st[j, cv2.CC_STAT_AREA] < max(150, 0.06 * big):
+                comp = cc == j
+                ring = cv2.dilate(comp.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) & ~comp
+                vals = lab[ring]
+                vals = vals[vals != i]
+                lab[comp] = np.bincount(vals).argmax() if len(vals) else 0
     # petits trous de fond enfermés dans le personnage (encre sombre que le matte rejette)
     h, w = lab.shape
     n, cc, st, _ = cv2.connectedComponentsWithStats((lab == 0).astype(np.uint8), connectivity=4)
@@ -512,6 +528,33 @@ def lowres_background(rgb, ls, model, H=512):
     return np.clip(rgb * (1 - hf) + up * hf, 0, 255).astype(np.uint8)
 
 
+def lama_underpaint(ls, rgb, model):
+    """Ce qu'il y a SOUS une partie placée devant (bras devant le torse, main devant la hanche…) :
+    repeint par LaMa à partir du dessin autour, au lieu d'étaler les couleurs du bord (Telea),
+    qui faisait des taches et des bavures quand le bras s'écarte."""
+    lab, names = ls.labels, ls.label_names
+    order = {L['p']['name']: L['p']['order'] for L in ls.layers}
+    for L in ls.layers:
+        n = L['p']['name']
+        if n not in names:
+            continue
+        own = lab == names.index(n) + 1
+        ext = (L['alpha'] > 0.01) & ~own
+        if ext.sum() < 40:
+            continue
+        front = np.isin(lab, [names.index(q) + 1 for q in names if order[q] > order[n]])
+        hole = (cv2.dilate(front.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & ~own
+        ys, xs = np.nonzero(ext)
+        pad = 64
+        y0, y1 = max(0, ys.min() - pad), min(rgb.shape[0], ys.max() + pad)
+        x0, x1 = max(0, xs.min() - pad), min(rgb.shape[1], xs.max() + pad)
+        fill = segment.lama_inpaint(rgb[y0:y1, x0:x1], hole[y0:y1, x0:x1].astype(np.uint8) * 255, model)
+        col = L['rgb'].copy()
+        sub = ext[y0:y1, x0:x1]
+        col[y0:y1, x0:x1][sub] = fill[sub]
+        L['rgb'] = col
+
+
 def prepare(src_dir, name, models):
     cfg = PARTS6[name]
     rgb = cv2.cvtColor(cv2.imread(os.path.join(src_dir, cfg['file'])), cv2.COLOR_BGR2RGB)
@@ -537,6 +580,7 @@ def build(src_dir, models, out_root, only=None):
         cv2.imwrite(os.path.join(out_root, f'{name}_source_preparee.png'), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
         matte = segment.character_matte(rgb, os.path.join(models, 'isnet-anime.onnx'))
         ls = layers.LayerSet(name).build(rgb, matte, os.path.join(models, 'lama_fp32.onnx'))
+        lama_underpaint(ls, rgb, os.path.join(models, 'lama_fp32.onnx'))
         if cfg.get('clean_under'):
             # fond sous l'aiguille : image d'origine, seule l'aiguille est repeinte (LaMa sur un cadre serré),
             # pour que la zone découverte quand elle tourne ressemble au dessin autour
