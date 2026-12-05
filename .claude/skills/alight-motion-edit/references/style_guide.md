@@ -33,12 +33,30 @@ Mesures sur les références (coupes et shakes détectés, alignés sur la musiq
   degrés) étalés par le motion blur, puis l'image redevient **nette et presque immobile** jusqu'au
   temps suivant. Pas de flou permanent, pas de shake qui traîne.
 
+### Mesures caméra image par image (`motion_curves.py`, 4 références vs un edit raté)
+| Mesure | Références | Edit raté (v5) |
+|---|---|---|
+| images calmes (quasi immobiles) | **21–39 %** | 51 % |
+| arrivée d'un plan (« atterrissage ») | zoom **140–190 % → 100 %** en 12–18 images (expo out) + rotation **20–32°** qui se pose en 13–21 images | aucun |
+| push-in | +15–20 % en 9–10 images, puis reste | aucun |
+| balancement | rotation ±16–23° et zoom ±20–60 % aller-retour, un sens par temps | aucun |
+| shakes | rafales de 3–9 images, 6–28 % de la largeur / image, **irrégulières** (pas sur tous les temps) | le même punch identique à chaque temps, à-coup médian 2.8 % |
+| sortie de plan | zoom +63–71 % en 14–20 images (expo in) | — |
+
+→ Un plan = une **phrase** : atterrissage → push et/ou balancement → shakes sur quelques temps →
+sortie zoomée. Chaque plan a une recette différente (`auto_plan.py` tire au sort sans répéter, `--seed`).
+
 ## 3. Vocabulaire visuel → technique AM → preset
 
 | Ce qu'on voit | Technique Alight Motion | Preset du plan |
 |---|---|---|
 | Zoom qui « tape » sur le beat | Échelle : 100 → 115-130 % en 1 image, retour 100 % en 0.25-0.4 s (Ease Out fort) + Motion Blur | `zoom_punch` |
-| Impact de beat (le cœur du style) | Keyframes de position ±60-90 px et rotation ±4-6° **à chaque image** pendant 5-6 images, côtés alternés, amplitude qui meurt vite + zoom 105-108 % ; Motion Blur fort | `hit` |
+| Arrivée d'un plan qui « atterrit » | Échelle 160-190 % → 100 % et Rotation ±18-30° → 0 en 0.45-0.6 s (Ease Out expo) ; Motion Blur | `zoom_settle` |
+| Poussée vers le perso | Échelle 100 → 112-120 % en ~0.3 s, puis reste | `push` |
+| Balancement sur les temps | Rotation ±7-11° alternée + échelle +14 % (aller-retour Ease In-Out) à chaque temps | `rock` |
+| Rafale de shake sur une coupe | position ±110-140 px / rotation ±6-8° à chaque image pendant ~6 images | `burst` |
+| Impact de beat | Keyframes de position ±40-90 px et rotation ±3-5° **à chaque image** pendant 4-5 images, côtés alternés, amplitude qui meurt vite ; Motion Blur fort. Sur les temps forts et ~la moitié des autres, PAS tous | `hit` |
+| Bras / tête / perso qui bouge | **Effet Bend (Plier)** sur la partie découpée : côté fixe = articulation, angle 0 → 15-30° → 0 sur un temps. Se plie en arc au lieu de tourner d'un bloc | fx `bend` |
 | Image qui tremble longtemps (grondement) | Keyframes de position ±15-35 px et rotation ±1-3° toutes les 2 images (ou effet Shake) | `shake` / `shake_fx` |
 | Plan qui arrive en zoom / « traverse » l'image | Plan sortant : échelle → 160-180 % (Ease In fort) ; plan entrant : 170 % → 100 % (Ease Out fort) ; Motion Blur fort | `zoom_transition_out` + `zoom_transition_in` |
 | Plan qui glisse (whip pan) | Position : ±largeur → 0 en 0.25-0.3 s (Ease Out fort) ; Motion Blur + Tile miroir | `slide_in` / `slide_out` |
@@ -62,7 +80,10 @@ Mesures sur les références (coupes et shakes détectés, alignés sur la musiq
 | Paramètre | Doux | Normal (références) | Hype |
 |---|---|---|---|
 | zoom punch | 108 % / 0.4 s | 114-122 % / 0.3 s | 130 % / 0.25 s |
-| `hit` amplitude | 35 px, 2.5° | 60 px / 4° (temps), 90 px / 6° (temps fort) | 120 px, 8° |
+| atterrissage `zoom_settle` | 140 %, 12° | 160-190 %, 18-30° | 210 %, 40° |
+| `burst` (coupe) | 70 px, 4° | 110-140 px, 6-8° | 180 px, 10° |
+| `hit` amplitude | 35 px, 2.5° | 40-60 px / 3° (temps), 75-95 px / 5° (temps fort) | 120 px, 8° |
+| `bend` angle | 10° | 20-25° (partie), 10° (perso entier) | 35° |
 | durée `hit` | 0.15 s | 0.17-0.2 s (5-6 images) | 0.25 s |
 | zoom de transition | 140 % | 160-180 % | 220 % |
 | flou directionnel (whip seulement) | 0.1 | 0.18 | 0.25 |
@@ -76,15 +97,18 @@ Mesures sur les références (coupes et shakes détectés, alignés sur la musiq
 1. **Tout sur le beat.** Coupes et impacts sur les temps (`b…`) ou les kicks (`h…`). Une transition
    se *termine* sur le temps (le zoom de sortie finit sur la coupe, le plan entrant démarre dessus).
 2. **Contraste calme / violent.** L'intro est lente et lisible (on doit lire la légende) ; tout explose au drop.
-3. **Net entre les temps.** Le mouvement est concentré sur les impacts ; entre eux, un drift/zoom très
-   lent suffit. Aucun flou ne doit rester affiché (tout effet de flou revient à 0).
+3. **Calme ≠ figé.** ~25-35 % des images sont calmes ; le reste est porté par des mouvements
+   variés (atterrissage, push, balancement, rafales). Jamais le même punch répété mécaniquement.
+   Aucun flou ne doit rester affiché (tout effet de flou revient à 0).
 4. **Pas de bord noir.** Tile avec Miroir ON sur chaque média qui bouge (le plan le met d'office).
 5. **Motion Blur sur tout ce qui bouge vite** (effet en dernier dans la pile).
 6. **Varier les transitions** : zoom → slide → glitch → slide → zoom → spin… jamais 3 fois la même.
 7. **Le meilleur plan sur le drop**, le 2e meilleur à la fin.
 8. **Légende** : courte, en MAJUSCULES, 2 lignes max, visible 3-6 s, disparaît au drop.
 9. **Fin propre** : la dernière image tombe sur un temps fort → flash → extinction TV (0.3 s). Pas de noir qui traîne.
-10. **Signature** discrète (30 px, 50 % d'opacité, bas de l'écran) si l'utilisateur en veut une.
+10. **Découpe seulement si on anime**, et seulement la partie animée ; elle se plie (Bend), le décor
+    derrière est repeint (LaMa). Pas de perso agrandi qui « sort » de l'image.
+11. **Signature** discrète (30 px, 50 % d'opacité, bas de l'écran) si l'utilisateur en veut une.
 
 ## 6. Ordre des effets sur un calque média (comme dans les exports AM réels)
 `Tile (miroir)` → effets de déformation/oscillation (Swing, Oscillate, Wave) → couleur
@@ -101,5 +125,9 @@ Diagnostic d'un edit généré par une ancienne version du skill, comparé aux r
 | Bandes noires sur les côtés | bandes incrustées dans la source, gardées par le cadrage | `framing.py` rogne les bandes |
 | Têtes coupées | recadrage 9:16 centré au lieu de suivre le perso | focus sur le perso (IA) |
 | Perso détouré avec des morceaux de décor, trou vide derrière | détourage grossier, pas de fond repeint | `cutout.py` (fragments supprimés, bord nettoyé, décor repeint) + `--scene` |
+| Zooms/shakes « pas comme les refs » : le même punch à chaque temps | recette unique répétée | phrases de caméra mesurées (`zoom_settle`, `push`, `rock`, `burst`), shakes irréguliers |
+| Découpe qui dépasse, tout le perso découpé pour rien, perso agrandi décalé | rembg sur une case manga chargée + « pop » +12 % | SAM sur une zone précise, `--part` (seulement ce qui bouge), découpe collée au décor (même échelle, même caméra) |
+| Décor repeint « bras arraché » | repeint OpenCV qui étale les couleurs | repeint IA LaMa |
+| Bras qui tourne comme un morceau collé | rotation d'un bloc | effet **Bend** depuis l'articulation |
 | Image molle, délavée | upscale sans netteté, pas d'étalonnage | étalonnage `punchy` (contraste, saturation, netteté, vignette) |
 | 1.5 s de noir à la fin | durée = longueur du son | fin calée sur un temps fort + TV off |

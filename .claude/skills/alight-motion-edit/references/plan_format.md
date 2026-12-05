@@ -31,8 +31,9 @@ défaut = centre), `scale` (nombre ou `[sx, sy]`, 1 = taille de base), `rotation
 `motion_blur` (tune ; défaut 1.5 pour image/vidéo/texte, `null` pour couper),
 `mirror_edges` (Tile miroir ; défaut true pour image/vidéo), `no_camera` (ignore `plan.camera`),
 `learned_fx` (noms de snippets appris dans `assets/effects_library/`), `note` (texte pour le guide),
-`pivot` `[x, y]` (point écran autour duquel les zooms se font ; défaut : centre du calque, ou centre de
-l'écran pour un média cadré automatiquement).
+`pivot` `[x, y]` (point écran autour duquel les zooms ET les rotations se font ; défaut : centre du
+calque, ou centre de l'écran pour un média cadré automatiquement). Deux calques avec le même `pivot`
+et les mêmes `anim` restent collés l'un à l'autre (décor + découpe).
 
 **Cadrage automatique** (image/vidéo en `fit: cover` sans `size`) : bandes noires incrustées rognées,
 fenêtre centrée sur le perso, marge anti-bord (voir `scripts/framing.py`). Champs : `crop`
@@ -63,6 +64,10 @@ ou se **multiplient** (échelle, opacité) : un shake par-dessus un zoom fonctio
 | `velocity_zoom` | start, end, amount=1.35, ease='velocity' | zoom lent-RAPIDE-lent |
 | `shake` | at, dur=0.4, amp=28, rot=2.5, step=None (2 images), decay=True, seed=None | secousse position (px) + rotation (°) |
 | `hit` | at, amp=70, rot=5, dur=0.2, zoom=1.06, seed | **impact de beat des références** : à-coup violent une clé par image (position + rotation alternées), mort en ~6 images, + petit zoom punch. Avec le motion blur → images d'impact floues puis image nette |
+| `burst` | at, amp=120, rot=7, dur=0.2, zoom=1.0, seed | rafale de shake forte (sur une coupe) = `hit` plus fort |
+| `zoom_settle` | at, amount=1.7, deg=0, dur=0.5, ease='expo_out' | **atterrissage** des références : le plan arrive à `amount` incliné de `deg`° et se pose à 100 % / 0° (rotation un peu plus lente) |
+| `push` | at, amount=1.16, dur=0.32, deg=0, ease='expo_out' | poussée : zoom avant qui RESTE (pas de retour) |
+| `rock` | start, end, beats=None, period=0.46, deg=10, zoom=0.14, seed | balancement sur les temps : rotation ±deg alternée + respiration d'échelle, aller-retour Ease In-Out (`beats` = liste de temps, sinon `period`) |
 | `impact` | at, amount=1.22, amp=30, dur=0.4, rot=3 | zoom punch + shake (plus mou que `hit`) |
 | `wiggle` | start, end, amp=6, rot=0.8, step=0.12, seed=1 | caméra à l'épaule continue |
 | `slide_in` | at, dur=0.3, frm='left', dx=None, dy=None, ease='expo_out' | arrive d'un côté (left/right/top/bottom) ou d'un décalage px |
@@ -103,6 +108,13 @@ Globaux (tout l'écran) : `plan.fx`. Effet fixe : `{"effect": "vignette", "stren
 | `stretch` | at, dur=0.3, scale=1.7 | Stretch |
 | `wave` | at, dur=0.4, mag=6 | Wave Warp |
 | `spinblur` | at, dur=0.3, angle=8 | Spin Blur |
+| `bend` | at, angle=25, dur=0.35, back=0.3, start=0.25, origin='bottom', ease='expo_out', back_ease='overshoot' | **Bend (Plier)** : angle 0 → `angle` en `dur` → 0 en `back`. `origin` = côté fixe (`top`/`bottom`/`left`/`right` = l'articulation), `start` = où commence la courbure (0-1) |
+| `bend_keys` | keys `[[t, angle, ease], …]`, start=0.25, origin='bottom' | Bend animé par clés libres |
+
+**Bend dans l'XML** : id `com.alightcreative.effects.bendwarp`, noms de paramètres pas encore vérifiés →
+écrit dans l'XML seulement si un snippet appris (`inspect_am_xml.py export.xml --learn` sur un export
+contenant un Bend) existe dans `assets/effects_library/` ; sinon le guide le donne « à ajouter à la
+main » avec les clés exactes. La preview simule le pliage (arc de cercle depuis le côté fixe).
 
 Effets fixes disponibles (`"effect": nom` + paramètres) : `tile`, `motionblur`, `exposure`, `dblur`,
 `zoomblur`, `gaussianblur`, `rgbsep`, `shake`, `glitch`, `saturation`, `brightcont`, `vignette`,
@@ -121,8 +133,10 @@ première et après la dernière keyframe, et le calque FX GLOBAL dure tout l'ed
 | `dark` | Luminosité −0.06, Contraste +0.2, Saturation −0.15, Netteté, Vignette forte |
 | `bw` | Noir & blanc contrasté + netteté |
 
-## Scène perso (`auto_plan.py --scene`)
-Deux calques générés à partir de `cutout.py` : `SCENE FOND` (image sans le perso, trou repeint,
-`size`/`x`/`y` calculés, `pivot` au centre de l'écran, léger flou + assombri) et `SCENE PERSO`
-(`<nom>_perso.png`, `fit: none`, `size` = taille du PNG × la même échelle, posé exactement sur sa place,
-`no_camera: true`, animé : sortie +12 %, `float`, `squash` + petit `hit` sur les temps).
+## Scène perso / partie (`auto_plan.py --scene`)
+Deux calques générés à partir de `cutout.py` : `SCENE FOND` (image avec la découpe repeinte par LaMa,
+`size`/`x`/`y` calculés, `pivot` au centre de l'écran, NI flou NI assombri) et `SCENE PERSO` /
+`SCENE PARTIE` (`<nom>_perso.png`, `fit: none`, `size` = taille du PNG × la même échelle, posé
+exactement sur sa place, **même pivot et mêmes mouvements de caméra que le fond** → collés, rien ne
+dépasse ; animé par l'effet `bend` sur des temps irréguliers : ±22° pour une partie avec `start` 0,
+±10° pour un perso entier avec `start` 0.35, `origin` = `bend_origin` du json).

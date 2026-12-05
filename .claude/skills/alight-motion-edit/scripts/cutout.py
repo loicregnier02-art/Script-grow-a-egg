@@ -1,15 +1,25 @@
 #!/usr/bin/env python3
-"""Clean character cutout + background with the hole repainted.
+"""Precise cutout of ONLY what will be animated + the picture with that hole repainted.
 
-  python3 cutout.py image.png --out DIR [--model isnet-anime] [--keep 1] [--rect x,y,w,h]
-  python3 cutout.py clip.mp4 --at 5.2 --out DIR          # cut a frame of a video
+  python3 cutout.py image.png --out DIR                     # whole character
+  python3 cutout.py image.png --out DIR --part 410,380,260,330 [--joint 430,400]
+                                                            # ONLY a limb (arm, head, ...)
+  python3 cutout.py clip.mp4 --at 5.2 --out DIR [--model isnet-anime] [--keep 1] [--rect x,y,w,h]
+
+RULE: cut out only what moves. A shot that is not animated is NOT cut out (camera
+moves are done on the whole picture). To move an arm, cut out the arm only (--part,
+coordinates in the picture, use the _source.png / check sheet to read them) and BEND it
+(Bend effect, fixed side = the joint) instead of rotating a piece.
+--part: the cut follows the character's real outline inside the box; the side of the box
+where the limb is attached to the body is detected (or given by --joint) and written in
+the json as "bend_origin" (the side that must stay fixed in Bend).
 
 Writes in DIR:
   <name>_perso.png   character, transparent background, cropped to its bounding box
                      (+ margin). Small detached fragments ("bouts") removed, edges
                      de-haloed (no coloured fringe from the old background).
-  <name>_fond.png    the ORIGINAL picture with the character removed and the hole
-                     repainted (inpainting) -> usable as a parallax background.
+  <name>_fond.png    the ORIGINAL picture with the cut-out part removed and the hole
+                     repainted (LaMa AI inpainting if available, else OpenCV).
   <name>_mask.png    the final mask (white = character).
   <name>_source.png  the picture used (black bars removed) = what the json coordinates refer to.
   <name>_check.png   check sheet: cutout on checkerboard / on magenta / repainted
@@ -20,6 +30,11 @@ Writes in DIR:
 Needs: numpy, Pillow, opencv-python-headless, and for the AI mask `rembg` +
 `onnxruntime` (model isnet-anime for anime/cartoon, isnet-general-use or u2net for
 photos; downloaded once into ~/.u2net). Without rembg: OpenCV GrabCut inside --rect.
+Precise outline: SAM ViT-B ONNX (Segment Anything, vietanhdev/segment-anything-onnx-models on
+Hugging Face, ~375 MB, downloaded once into ~/.cache/am_skill/ or folder in $AM_SAM_DIR),
+prompted by a box (--part / --rect, or the box of the rembg mask). Without it: rembg only.
+Repainting: LaMa ONNX (Carve/LaMa-ONNX on Hugging Face, ~200 MB, downloaded once into
+~/.cache/am_skill/ or path in $AM_LAMA_MODEL). Without it: OpenCV (smeared on big holes).
 """
 import argparse
 import json
@@ -119,12 +134,16 @@ def decontaminate(rgb, alpha):
     return out
 
 
-def inpaint_background(img, mask, grow=0.02):
-    """Repaint the hole left by the character (multi-scale so big holes stay smooth)."""
+def inpaint_background(img, mask, grow=0.012):
+    """Repaint the hole left by the cut-out part: LaMa (AI) if available, else multi-scale
+    OpenCV (smooth but smeared on big holes)."""
     a = np.asarray(img)[:, :, ::-1].copy()
     h, w = a.shape[:2]
     g = max(3, int(min(h, w) * grow))
     hole = cv2.dilate((mask > 0.05).astype(np.uint8) * 255, np.ones((g, g), np.uint8))
+    res = lama_inpaint(a, hole)
+    if res is not None:
+        return Image.fromarray(res[:, :, ::-1]), "lama"
     # 1) coarse fill at 1/4 res (fills large areas with surrounding colours)
     sc = 0.25
     small = cv2.resize(a, (max(8, int(w * sc)), max(8, int(h * sc))), interpolation=cv2.INTER_AREA)
@@ -144,7 +163,170 @@ def inpaint_background(img, mask, grow=0.02):
     noise = np.random.default_rng(0).normal(0, 3.0, out.shape)
     out = np.where(hole[..., None] > 0, out + noise, out)
     out = np.clip(out, 0, 255).astype(np.uint8)
-    return Image.fromarray(out[:, :, ::-1])
+    return Image.fromarray(out[:, :, ::-1]), "opencv"
+
+
+SAM_URL = "https://huggingface.co/vietanhdev/segment-anything-onnx-models/resolve/main/sam_vit_b_01ec64.zip"
+_SAM = None
+
+
+def sam_sessions():
+    global _SAM
+    if _SAM is not None:
+        return _SAM or None
+    _SAM = False
+    try:
+        import onnxruntime as ort
+    except ImportError:
+        return None
+    d = os.environ.get("AM_SAM_DIR") or os.path.expanduser("~/.cache/am_skill/sam_vit_b")
+    enc, dec = os.path.join(d, "sam_vit_b_01ec64.encoder.onnx"), os.path.join(d, "sam_vit_b_01ec64.decoder.onnx")
+    if not (os.path.exists(enc) and os.path.exists(dec)):
+        try:
+            import urllib.request
+            import zipfile
+            os.makedirs(d, exist_ok=True)
+            print("téléchargement de SAM (détourage précis, ~375 Mo, une seule fois)…")
+            z = os.path.join(d, "sam.zip")
+            urllib.request.urlretrieve(SAM_URL, z)
+            with zipfile.ZipFile(z) as zf:
+                for n in zf.namelist():
+                    if n.endswith(".onnx"):
+                        with open(os.path.join(d, os.path.basename(n)), "wb") as fh:
+                            fh.write(zf.read(n))
+            os.remove(z)
+        except Exception as e:
+            print(f"SAM indisponible ({e}) -> détourage rembg seul")
+            return None
+    _SAM = (ort.InferenceSession(enc, providers=["CPUExecutionProvider"]),
+            ort.InferenceSession(dec, providers=["CPUExecutionProvider"]))
+    return _SAM
+
+
+_SAM_EMB = {}
+
+
+def sam_segment(img, box, points=()):
+    """Mask (float 0/1) of the object inside box=(x,y,w,h); points=[(x,y,1|0)] to add/remove."""
+    ss = sam_sessions()
+    if ss is None:
+        return None
+    enc, dec = ss
+    a = np.asarray(img)
+    h, w = a.shape[:2]
+    sc = 1024 / max(h, w)
+    key = (a.shape, int(a[::37, ::37].sum()))
+    if _SAM_EMB.get("key") != key:
+        r = cv2.resize(a, (int(w * sc + 0.5), int(h * sc + 0.5)), interpolation=cv2.INTER_AREA)
+        _SAM_EMB.update(key=key, emb=enc.run(None, {"input_image": r.astype(np.float32)})[0])
+    emb = _SAM_EMB["emb"]
+    x, y, bw, bh = box
+    coords = [[x, y], [x + bw, y + bh]]
+    labels = [2, 3]
+    for px, py, lab in points:
+        coords.append([px, py])
+        labels.append(lab)
+    m, iou, _ = dec.run(None, {"image_embeddings": emb, "point_coords": np.array([coords], np.float32) * sc,
+                               "point_labels": np.array([labels], np.float32),
+                               "mask_input": np.zeros((1, 1, 256, 256), np.float32),
+                               "has_mask_input": np.zeros(1, np.float32),
+                               "orig_im_size": np.array([h, w], np.float32)})
+    mk = (m[0, int(np.argmax(iou[0]))] > 0).astype(np.float32)
+    # crisp outline with a 1-px anti-aliased edge (no semi-transparent areas)
+    return np.clip(cv2.GaussianBlur(mk, (0, 0), 0.8) * 1.4 - 0.2, 0, 1).astype(np.float32)
+
+
+def joint_side(img, part, hard):
+    """Side of the part box where the BODY continues (shoulder, neck, hip...) = the side
+    that must stay fixed in Bend. Segments the whole character around the part with SAM
+    and counts body pixels in a strip just outside each side, next to the part."""
+    W, H = img.size
+    px, py, pw, ph = part
+    big = (max(0, px - pw), max(0, py - ph // 2), min(W, px + 2 * pw) - max(0, px - pw),
+           min(H, py + ph + ph // 2) - max(0, py - ph // 2))
+    ys, xs = np.nonzero(hard)
+    if not len(xs):
+        return None
+    whole = sam_segment(img, big, [(float(xs.mean()), float(ys.mean()), 1)])
+    if whole is None:
+        return None
+    body = (whole > 0.5) & ~hard
+    # principal axis of the limb; its two ends; the end that touches the body = the joint
+    pts = np.stack([xs, ys], 1).astype(np.float32)
+    c = pts.mean(0)
+    u = np.linalg.eigh(np.cov((pts - c).T))[1][:, -1]
+    proj = (pts - c) @ u
+    span = proj.max() - proj.min()
+    sw = max(5, int(0.05 * span))
+    k = np.ones((2 * sw + 1, 2 * sw + 1), np.uint8)
+    score = {}
+    for end in (proj < proj.min() + 0.15 * span, proj > proj.max() - 0.15 * span):
+        em = np.zeros_like(hard, np.uint8)
+        em[ys[end], xs[end]] = 1
+        ring = (cv2.dilate(em, k) > 0) & ~hard
+        v = (pts[end].mean(0) - c)
+        side = ("right" if v[0] > 0 else "left") if abs(v[0]) > abs(v[1]) else ("bottom" if v[1] > 0 else "top")
+        score[side] = (body & ring).sum() / max(1, ring.sum())
+    best = max(score, key=score.get)
+    print("articulation (corps qui continue) :", {k_: round(float(v_), 2) for k_, v_ in score.items()})
+    return best if score[best] > 0.05 else None
+
+
+LAMA_URL = "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
+_LAMA = None
+
+
+def lama_session():
+    global _LAMA
+    if _LAMA is not None:
+        return _LAMA or None
+    _LAMA = False
+    try:
+        import onnxruntime as ort
+    except ImportError:
+        return None
+    path = os.environ.get("AM_LAMA_MODEL") or os.path.expanduser("~/.cache/am_skill/lama_fp32.onnx")
+    if not os.path.exists(path):
+        try:
+            import urllib.request
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            print("téléchargement du modèle LaMa (repeint IA, ~200 Mo, une seule fois)…")
+            urllib.request.urlretrieve(LAMA_URL, path + ".part")
+            os.replace(path + ".part", path)
+        except Exception as e:  # offline / blocked
+            print(f"LaMa indisponible ({e}) -> repeint OpenCV")
+            return None
+    _LAMA = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
+    return _LAMA
+
+
+def lama_inpaint(bgr, hole):
+    """Repaint `hole` (uint8 0/255) with LaMa on a crop around it (keeps full resolution
+    outside the hole). Returns BGR uint8 or None."""
+    sess = lama_session()
+    if sess is None:
+        return None
+    h, w = hole.shape
+    ys, xs = np.nonzero(hole)
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    side = int(max(x1 - x0, y1 - y0) * 2.0) + 32          # context around the hole
+    side = min(side, max(h, w))
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    X0 = int(np.clip(cx - side // 2, 0, max(0, w - side)))
+    Y0 = int(np.clip(cy - side // 2, 0, max(0, h - side)))
+    X1, Y1 = min(w, X0 + side), min(h, Y0 + side)
+    crop = bgr[Y0:Y1, X0:X1]
+    hm = hole[Y0:Y1, X0:X1]
+    im = cv2.resize(crop[:, :, ::-1], (512, 512), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    mk = (cv2.resize(hm, (512, 512), interpolation=cv2.INTER_NEAREST) > 0).astype(np.float32)
+    out = sess.run(None, {"image": im.transpose(2, 0, 1)[None], "mask": mk[None, None]})[0][0]
+    out = np.clip(out.transpose(1, 2, 0), 0, 255).astype(np.uint8)[:, :, ::-1]
+    out = cv2.resize(out, (X1 - X0, Y1 - Y0), interpolation=cv2.INTER_CUBIC)
+    feather = cv2.GaussianBlur(hm.astype(np.float32) / 255, (0, 0), 2)[..., None]
+    feather = np.maximum(feather, (hm > 0)[..., None].astype(np.float32))
+    res = bgr.copy()
+    res[Y0:Y1, X0:X1] = (out * feather + crop * (1 - feather)).astype(np.uint8)
+    return res
 
 
 def checker(w, h, s=24):
@@ -166,7 +348,9 @@ def main():
                     help="isnet-anime (anime/cartoon), isnet-general-use, u2net, u2net_human_seg")
     ap.add_argument("--keep", type=int, default=1, help="number of separate characters/objects to keep")
     ap.add_argument("--rect", help="x,y,w,h zone of the character (GrabCut fallback, or to limit the AI mask)")
-    ap.add_argument("--margin", type=float, default=0.04)
+    ap.add_argument("--part", help="x,y,w,h: cut out ONLY this part (arm, head...) of the character")
+    ap.add_argument("--joint", help="x,y of the joint (shoulder, neck...) = fixed side of the Bend")
+    ap.add_argument("--margin", type=float, default=0.004, help="transparent margin around the PNG")
     ap.add_argument("--no-bg", action="store_true", help="do not repaint the background")
     ap.add_argument("--keep-bars", action="store_true", help="do not remove black bars baked in the picture")
     a = ap.parse_args()
@@ -183,20 +367,56 @@ def main():
     W, H = img.size
     rect = tuple(int(v) for v in a.rect.split(",")) if a.rect else None
 
-    alpha = ai_mask(img, a.model)
-    method = f"rembg/{a.model}"
+    part = tuple(int(v) for v in a.part.split(",")) if a.part else None
+    alpha, method = None, ""
+    box = part or rect
+    if box is None:
+        rough = ai_mask(img, a.model)
+        if rough is not None:
+            rough = clean_mask(rough, a.keep)
+            ys, xs = np.nonzero(rough > 0.5)
+            if len(xs) and (rough > 0.5).mean() < 0.6:
+                box = (int(xs.min()), int(ys.min()), int(xs.max() - xs.min()), int(ys.max() - ys.min()))
+            else:
+                print("⚠ le masque automatique prend presque toute l'image (dessin chargé) : "
+                      "donne la zone du perso avec --rect x,y,w,h")
+            alpha, method = rough, f"rembg/{a.model}"
+    if box is not None:
+        sm = sam_segment(img, box)
+        if sm is not None:
+            alpha, method = sm, "sam" + ("+rembg" if method else "")
     if alpha is None:
-        print("rembg absent -> GrabCut (moins précis). Installe: pip install rembg onnxruntime")
-        alpha = grabcut_mask(img, rect)
-        method = "grabcut"
-    elif rect:
-        x, y, w, h = rect
-        lim = np.zeros_like(alpha)
-        lim[y:y + h, x:x + w] = 1
-        alpha = alpha * lim
-    alpha = clean_mask(alpha, a.keep)
+        alpha = ai_mask(img, a.model)
+        method = f"rembg/{a.model}"
+        if alpha is None:
+            print("rembg absent -> GrabCut (moins précis). Installe: pip install rembg onnxruntime")
+            alpha = grabcut_mask(img, rect)
+            method = "grabcut"
+        if box is not None:
+            x, y, w, h = box
+            lim = np.zeros_like(alpha)
+            lim[y:y + h, x:x + w] = 1
+            alpha = alpha * lim
+    alpha = clean_mask(alpha, 1 if part else a.keep)
     if alpha.max() < 0.5:
-        sys.exit("aucun personnage trouvé (essaie --model u2net ou --rect)")
+        sys.exit("rien trouvé (essaie --rect / --part, ou --model u2net)")
+    origin = None
+    if part:
+        px, py, pw_, ph_ = part
+        hard = alpha > 0.5
+        # side where the limb is attached = the box side the mask touches the most
+        sides = {"top": hard[py, px:px + pw_].sum() if py > 0 else 0,
+                 "bottom": hard[min(H - 1, py + ph_ - 1), px:px + pw_].sum() if py + ph_ < H else 0,
+                 "left": hard[py:py + ph_, px].sum() if px > 0 else 0,
+                 "right": hard[py:py + ph_, min(W - 1, px + pw_ - 1)].sum() if px + pw_ < W else 0}
+        if a.joint:
+            jx, jy = (float(v) for v in a.joint.split(","))
+            dist = {"top": abs(jy - py), "bottom": abs(jy - (py + ph_)), "left": abs(jx - px),
+                    "right": abs(jx - (px + pw_))}
+            origin = min(dist, key=dist.get)
+        else:
+            origin = joint_side(img, part, hard) or max(sides, key=sides.get)
+        print(f"partie découpée : côté fixe (articulation) = {origin}")
 
     rgb = np.asarray(img, dtype=np.float32)
     rgb2 = decontaminate(rgb, alpha)
@@ -212,15 +432,17 @@ def main():
     img.save(os.path.join(a.out, f"{name}_source.png"))
     files = [f"{name}_perso.png", f"{name}_mask.png", f"{name}_source.png"]
     bg = None
+    repaint = None
     if not a.no_bg:
-        bg = inpaint_background(img, alpha)
+        bg, repaint = inpaint_background(img, alpha)
         bg.save(os.path.join(a.out, f"{name}_fond.png"))
         files.append(f"{name}_fond.png")
 
     info = {"source": f"{name}_source.png", "original": a.src, "method": method, "size": [W, H],
             "perso": {"file": f"{name}_perso.png", "x": (x0 + x1) / 2, "y": (y0 + y1) / 2,
                       "w": x1 - x0, "h": y1 - y0},
-            "fond": f"{name}_fond.png" if bg else None,
+            "fond": f"{name}_fond.png" if bg else None, "repaint": repaint,
+            "part": bool(a.part), "bend_origin": origin or "bottom",
             "coverage": round(float((alpha > 0.5).mean()), 3)}
     json.dump(info, open(os.path.join(a.out, f"{name}_cutout.json"), "w"), indent=1)
 

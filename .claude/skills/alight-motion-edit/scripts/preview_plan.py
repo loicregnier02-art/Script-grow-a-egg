@@ -204,8 +204,9 @@ class LayerR:
         v = pr[name]
         return core.eval_track(v, t)[0] if isinstance(v, list) else v
 
-    def matrix(self, t):
-        """2x3 affine matrix source px -> output px, and opacity."""
+    def matrix(self, t, pad=0):
+        """2x3 affine matrix source px -> output px, and opacity (pad = margin added
+        around the source by a deformation such as Bend)."""
         S = self.S
         p = self.val("pos", t)
         s = self.val("scale", t)
@@ -217,29 +218,40 @@ class LayerR:
         th = math.radians(r)
         c, si = math.cos(th), math.sin(th)
         X, Y = p[0] * S, p[1] * S
-        cx, cy = sw / 2, sh / 2
+        cx, cy = sw / 2 + pad, sh / 2 + pad
         M = np.array([[c * kx, -si * ky, 0.0], [si * kx, c * ky, 0.0]])
         M[0, 2] = X - (M[0, 0] * cx + M[0, 1] * cy)
         M[1, 2] = Y - (M[1, 0] * cx + M[1, 1] * cy)
         return M, op, max(abs(kx), abs(ky))
 
-    def _warp(self, M, size, k, fast=False):
+    def _warp(self, M, size, k, fast=False, src=None):
         flags = cv2.INTER_CUBIC if (k > 1.15 and not fast) else cv2.INTER_LINEAR
         border = cv2.BORDER_REFLECT if self.mirror else cv2.BORDER_CONSTANT
-        return cv2.warpAffine(self.src, M, size, flags=flags, borderMode=border, borderValue=(0, 0, 0, 0))
+        return cv2.warpAffine(self.src if src is None else src, M, size, flags=flags, borderMode=border,
+                              borderValue=(0, 0, 0, 0))
+
+    def bent(self, t):
+        """Source deformed by the Bend effect at time t, or (None, 0)."""
+        pr = next((p for k, p in self.fx if k == "bend"), None)
+        if pr is None:
+            return None, 0
+        ang = self.fxval(pr, "angle", t)
+        if abs(ang) < 0.05:
+            return None, 0
+        org = {v: k for k, v in core.BEND_ORIGINS.items()}.get(int(self.fxval(pr, "origin", t)), "bottom")
+        return bend_image(self.src, ang, float(self.fxval(pr, "start", t)), org)
 
     def render(self, t, size):
         """Premultiplied float32 (H, W, 4) of this layer alone at time t."""
-        M, op, k = self.matrix(t)
+        src, pad = self.bent(t)
+        M, op, k = self.matrix(t, pad)
         if op <= 0.001 or k < 1e-4:
             return None
-        if self.kind in ("rect", "adjust") and not self.mirror:
-            pass
         n = 1
         if self.mblur:
             # shutter = tune * half a frame, trailing; sub-frames sized on the real motion
             dt = 0.5 * self.mblur / self.fps
-            M2, _, _ = self.matrix(t - dt)
+            M2, _, _ = self.matrix(t - dt, pad)
             sh, sw = self.src.shape[:2]
             pts = np.array([[0, 0, 1], [sw, 0, 1], [0, sh, 1], [sw, sh, 1], [sw / 2, sh / 2, 1]], float).T
             disp = np.abs((M - M2) @ pts)
@@ -250,15 +262,54 @@ class LayerR:
             if move > 2:
                 n = int(min(cap, math.ceil(move / 2) + 1))
         if n == 1:
-            out = self._warp(M, size, k).astype(np.float32)
+            out = self._warp(M, size, k, src=src).astype(np.float32)
         else:
             acc = np.zeros((size[1], size[0], 4), np.float32)
             for j in range(n):
-                Mj, _, _ = self.matrix(t - dt * j / (n - 1))
-                acc += self._warp(Mj, size, k, fast=True)
+                Mj, _, _ = self.matrix(t - dt * j / (n - 1), pad)
+                acc += self._warp(Mj, size, k, fast=True, src=src)
             out = acc / n
         out *= op / 255.0
         return out
+
+
+def bend_image(src, angle, start=0.25, origin="bottom"):
+    """Alight-Motion-like Bend: the layer is bent along a circular arc, its `origin` side
+    stays fixed, the part before `start` (0-1 of the length from the origin) is frozen.
+    Returns (padded array, pad)."""
+    k = {"bottom": 0, "left": 1, "top": 2, "right": 3}[origin]   # np.rot90 turns: origin -> bottom
+    a = np.rot90(src, k) if k else src
+    flip = angle < 0
+    if flip:
+        a = a[:, ::-1]
+    h, w = a.shape[:2]
+    A = math.radians(min(179.0, abs(angle)))
+    pad = int(max(h, w) * 0.75) + 2
+    a0 = start * h
+    L = max(1.0, h - a0)
+    R = L / A
+    H2, W2 = h + 2 * pad, w + 2 * pad
+    yy, xx = np.mgrid[0:H2, 0:W2].astype(np.float32)
+    p0x, p0y = w / 2 + pad, h - a0 + pad           # where the bend starts (on the axis)
+    cx, cy = p0x + R, p0y                          # centre of curvature (bends to the right)
+    dx, dy = xx - cx, yy - cy
+    r = np.sqrt(dx * dx + dy * dy)
+    th = np.arctan2(-dy, -dx)
+    b = R - r                                      # lateral offset from the axis
+    along = th * R                                 # length along the axis after `start`
+    mapx = (w / 2 + b).astype(np.float32)
+    mapy = (h - a0 - along).astype(np.float32)
+    bent_ok = (th >= 0) & (th <= A) & (yy <= p0y + 0.5)
+    frozen = yy > p0y                               # before start: unchanged
+    mapx = np.where(frozen, xx - pad, np.where(bent_ok, mapx, -10)).astype(np.float32)
+    mapy = np.where(frozen, yy - pad, np.where(bent_ok, mapy, -10)).astype(np.float32)
+    out = cv2.remap(np.ascontiguousarray(a), mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
+                    borderValue=(0, 0, 0, 0))
+    if flip:
+        out = out[:, ::-1]
+    if k:
+        out = np.rot90(out, -k)
+    return np.ascontiguousarray(out), pad
 
 
 def _argb(s):

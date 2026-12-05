@@ -139,6 +139,22 @@ ralentis sur le beat), ou simule-la avec un zoom en easing **Velocity** (0.85, 0
 5. Effets **Swing** (balancement automatique : angles a1/a2, fréquence) ou **Oscillate** pour les
    mouvements en boucle sans keyframes.
 
+**Bend (Plier) — plier un membre au lieu de le tourner** (le plus joli, à préférer à la rotation) :
+1. Mets la partie découpée (bras, tête, perso entier) sur un calque **à sa place exacte** au-dessus du
+   décor repeint (même taille, même position, mêmes mouvements de caméra que le décor).
+2. Sur ce calque : **+ Ajouter un effet → (Déformation / Distorsion) → Bend**.
+3. **Origine** = le côté qui reste fixe = l'articulation : **Haut** pour un bras qui pend de l'épaule,
+   **Bas** pour un perso debout (pieds fixes), **Gauche/Droite** pour un bras tendu sur le côté.
+4. **Début** : où la courbure commence (0 % = dès l'articulation, pour un membre ; 30-40 % pour un
+   corps entier qui se penche à partir des hanches). **Avant le début** : figé.
+5. Anime l'**Angle** (losange de keyframe à côté) : 0° juste avant le temps → **20-25°** en 0.2 s
+   (Ease Out fort) → 0° en 0.3 s (Overshoot léger). Au temps suivant prévu, même chose vers **−20°**.
+   Ne le fais pas sur tous les temps : 2-3 fois par plan, sur des temps irréguliers.
+6. Le membre se plie en **arc** depuis l'articulation : il ne tourne pas d'un bloc, donc on ne voit
+   pas que c'est un morceau découpé. Garde **Motion Blur** en dernier dans la pile d'effets.
+7. Tune Head / Tune Tail (si ta version les a) : affinent la courbure aux deux bouts ; laisse-les au
+   défaut au début.
+
 ## 18. Export
 Exporter → Vidéo → 1080p, 30 ou 60 i/s (même que le projet), débit élevé. Regarde l'aperçu entier
 avant : chaque impact doit tomber sur un repère.
