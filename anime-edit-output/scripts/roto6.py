@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import edit6_layers as E6  # noqa: E402  (préparation des sources, masques couleur)
 import layers  # noqa: E402
 import segment  # noqa: E402
+import superres  # noqa: E402
 from rig import ease_io, sin  # noqa: E402
 
 BEAT = 60 / 130.0            # 130 BPM (beatmap.py du skill)
@@ -89,6 +90,12 @@ def breathe(sq=0.02, br=0.008, rot=0.0):
     """Corps : respiration lente + petit écrasement sur chaque temps (pivot aux pieds)."""
     return lambda t: dict(sx=1 + 0.6 * sq * bounce(t), sy=1 + br * sin(t, 0.8) - sq * bounce(t),
                           rot=rot * sin(t, 0.55))
+
+
+def nod(t, sway, k, dy):
+    """Tête comme l'image 1 : balancement sur 2 temps, hochement sur CHAQUE temps, petit rebond."""
+    return dict(rot=sway * sin(t, SWING, 0.6) + kick(t, [0, B, 2 * B, 3 * B], k),
+                dy=dy * bounce(t, 1.0, dec=0.10))
 
 
 def swing(amp, ph=0.0, kicks=(), kamp=0.0):
@@ -149,17 +156,17 @@ ROTO = {
         ]),
 
     'E2': dict(
-        file='e2_pelle.jpg', r=8,
-        zone=[[(318, 135), (480, 125), (542, 250), (542, 1200), (215, 1200), (190, 900), (170, 800), (165, 700),
-               (185, 620), (235, 560), (255, 470), (270, 330), (290, 300), (335, 298), (338, 255), (318, 238)]],
-        corps=dict(pivot=(300, 1200), anim=breathe(0.018, 0.008), role='corps fixe (respire, s\'écrase sur les temps)'),
+        file='e2_pelle.jpg', r=8, sr=2.4, hole_pad=16,
+        zone=[[(300, 125), (480, 120), (542, 250), (542, 1200), (215, 1200), (190, 900), (170, 800), (165, 700),
+               (185, 620), (235, 560), (255, 470), (270, 330), (290, 300), (335, 298), (330, 262), (303, 245)]],
+        corps=dict(pivot=(330, 400), anim=breathe(0.022, 0.008), role='corps fixe (respire, s\'écrase sur les temps)'),
         parts=[
             dict(name='bras_droit', order=3, parent='corps', pivot=(340, 715),
                  role='bras replié entier (épaule -> main dans la poche), le coude bat la mesure',
                  poly=[(482, 428), (500, 425), (542, 425), (542, 650), (515, 655), (480, 662), (450, 678), (420, 690),
                        (385, 712), (360, 728), (338, 735), (325, 720), (330, 700), (350, 688), (372, 672), (395, 655),
                        (420, 640), (440, 625), (455, 612), (470, 600), (488, 585), (492, 550), (495, 500), (490, 460)],
-                 anim=swing(1.8, 0.2, (B, 3 * B), 1.2)),
+                 anim=swing(3.0, 0.2, (B, 3 * B), 1.6)),
             dict(name='manche_droite', order=5, parent='corps', pivot=(510, 430), over=True,
                  role='manche (fixe, devant le haut du bras)',
                  poly=[(470, 380), (542, 370), (542, 442), (520, 445), (495, 440), (478, 437), (465, 420)], anim=still),
@@ -167,8 +174,8 @@ ROTO = {
                  role='tête de profil (visage + cheveux)',
                  poly=[(318, 195), (325, 180), (345, 160), (370, 150), (400, 143), (430, 145), (452, 155), (466, 172),
                        (472, 195), (468, 210), (440, 215), (410, 220), (398, 228), (390, 250), (380, 265), (360, 282),
-                       (342, 295), (338, 290), (334, 270), (330, 258), (327, 247), (325, 236), (322, 225), (320, 212)], nomatte=True,
-                 anim=lambda t: dict(rot=2.4 * sin(t, 0.6, 0.4) + kick(t, [0, 2 * B], -2.6) + kick(t, [B, 3 * B], -1.2))),
+                       (342, 295), (338, 290), (334, 270), (330, 258), (327, 247), (325, 236), (322, 225), (320, 212)], nomatte=True, smooth_under=True,
+                 anim=lambda t: nod(t, 2.0, -1.6, 4)),
             dict(sfx=True, name='gogo_gauche', order=8, parent=None, pivot=(110, 870), role='ゴゴ gauche (pulse)',
                  box=dict(rect=(0, 740, 215, 1010), hue=(175, 220), sat=60),
                  anim=lambda t: dict(sx=1 + pulse(t, 0.14), sy=1 + pulse(t, 0.14), rot=4 * pulse(t, 1.0))),
@@ -178,8 +185,8 @@ ROTO = {
         ]),
     # e3 : coordonnées de l'image agrandie ×3
     'E3': dict(
-        file='e3_cadran.jpg', r=12, near=40,
-        corps=dict(pivot=(600, 1356), anim=breathe(0.014, 0.008), role='corps, veste, tuyaux, stand (respire)'),
+        file='e3_cadran.jpg', r=12, near=40, sr=4 / 3, sr_from_raw=True, fill_hr=True,
+        corps=dict(pivot=(600, 1356), anim=breathe(0.020, 0.008), role='corps, veste, tuyaux, stand (respire)'),
         parts=[
             dict(name='aiguille', order=3, parent='corps', pivot=(651, 954),
                  role='aiguille du cadran : avance d\'un cran sur chaque temps jusqu\'à midi (60)',
@@ -191,14 +198,14 @@ ROTO = {
                  poly=[(570, 100), (600, 62), (640, 40), (695, 22), (760, 40), (830, 60), (860, 85), (858, 130),
                        (845, 190), (832, 245), (815, 290), (790, 325), (760, 345), (725, 358), (690, 360), (655, 355),
                        (625, 335), (600, 300), (578, 262), (560, 230), (556, 190), (562, 140)],
-                 anim=lambda t: dict(rot=2.2 * sin(t, 0.7) + kick(t, [0, 2 * B], -2.8))),
+                 anim=lambda t: nod(t, 2.0, -1.6, 10)),
             dict(sfx=True, name='gogo', order=8, parent=None, pivot=(600, 1260), role='ゴゴ en bas (pulse)',
                  box=dict(rect=(0, 1140, 1050, 1356), hue=(185, 235), sat=30),
                  anim=lambda t: dict(sx=1 + pulse(t, 0.12), sy=1 + pulse(t, 0.12), rot=3 * pulse(t, 1.0))),
         ]),
     'E4': dict(
-        file='e4_blesse.jpg', r=11,
-        corps=dict(pivot=(650, 1200), anim=breathe(0.016, 0.010), role='corps, tuyaux, stand, jambe (respire)'),
+        file='e4_blesse.jpg', r=11, sr=1.5,
+        corps=dict(pivot=(650, 1200), anim=breathe(0.020, 0.010), role='corps, tuyaux, stand, jambe (respire)'),
         parts=[
             dict(name='tete', order=6, parent='corps', pivot=(720, 420),
                  role='tête (visage + cheveux au vent)',
@@ -206,35 +213,35 @@ ROTO = {
                        (930, 100), (925, 150), (885, 180), (866, 200), (852, 240), (848, 300), (846, 350), (835, 385),
                        (810, 395), (770, 400), (735, 402), (700, 390), (660, 370), (620, 350), (585, 330), (555, 300),
                        (530, 260), (512, 215)],
-                 anim=lambda t: dict(rot=2.4 * sin(t, 0.6, 0.5) + kick(t, [0, 2 * B], 2.6) + kick(t, [B, 3 * B], 1.0))),
+                 anim=lambda t: nod(t, -2.0, 1.6, 8)),
             dict(sfx=True, name='aiguille', order=8, parent=None, pivot=(27, 1022),
                  role='aiguille du cadran (tremble sur les temps)',
                  box=dict(poly=[(22, 447), (33, 447), (44, 1000), (52, 1022), (27, 1048), (3, 1022), (12, 1000)], all=True),
                  anim=lambda t: dict(rot=kick(t, [0, 2 * B], 4.0) + kick(t, [B, 3 * B], -3.0))),
         ]),
     'E5': dict(
-        file='e5_fenetre.jpg', r=11,
+        file='e5_fenetre.jpg', r=11, sr=1.25, beams=True,
         force=[[(512, 292), (560, 268), (600, 252), (650, 236), (704, 224), (760, 214), (800, 212), (850, 222),
                 (900, 240), (920, 252), (915, 272), (930, 300), (952, 340), (976, 404), (968, 470), (940, 560),
                 (520, 560), (472, 470), (468, 420), (480, 380), (500, 340)]],
-        corps=dict(pivot=(680, 1920), anim=breathe(0.016, 0.008), role='corps de dos (respire, s\'écrase sur les temps)'),
+        corps=dict(pivot=(680, 1920), anim=breathe(0.012, 0.006), role='corps de dos (respire, s\'écrase sur les temps)'),
         parts=[
             dict(name='bras_gauche', order=3, parent='corps', pivot=(495, 470), role='bras gauche (côté fenêtre)',
                  poly=[(478, 450), (500, 440), (530, 470), (560, 520), (575, 580), (582, 640), (578, 700), (570, 760),
                        (545, 790), (515, 780), (495, 740), (482, 680), (475, 620), (470, 560), (468, 500)], nomatte=True,
-                 anim=swing(2.2, 0.5, (0, 2 * B), 1.2)),
+                 anim=swing(3.0, 0.5, (0, 2 * B), 1.6)),
             dict(name='bras_droit', order=3, parent='corps', pivot=(925, 450), role='bras droit (main vers le holster)',
                  poly=[(895, 440), (950, 445), (985, 520), (992, 600), (985, 700), (970, 800), (955, 900), (945, 990),
                        (950, 1040), (900, 1050), (880, 1000), (885, 940), (878, 870), (872, 790), (870, 700),
                        (880, 640), (885, 560), (888, 490)], nomatte=True,
-                 anim=swing(-2.2, 0.5, (B, 3 * B), -1.2)),
+                 anim=swing(-3.0, 0.5, (B, 3 * B), -1.6)),
             dict(name='tete', order=6, parent='corps', pivot=(760, 250), role='tête de dos (cheveux)',
                  poly=[(655, 170), (680, 130), (720, 110), (780, 105), (840, 115), (870, 140), (870, 180), (850, 205),
                        (800, 215), (740, 225), (700, 240), (670, 235), (655, 210)], nomatte=True,
-                 anim=lambda t: dict(rot=2.0 * sin(t, 0.9) + kick(t, [0, 2 * B], 1.6))),
+                 anim=lambda t: nod(t, 2.0, 1.6, 4)),
         ]),
     'E6': dict(
-        file='e6_face_a_face.jpg', r=8, near=22,
+        file='e6_face_a_face.jpg', r=8, near=22, sr=1.9,
         zone=[[(110, 260), (140, 200), (200, 170), (240, 150), (250, 105), (335, 100), (345, 190), (400, 200),
                (405, 420), (410, 600), (445, 700), (460, 831), (150, 831), (150, 720), (120, 640), (105, 520),
                (100, 400)],
@@ -242,7 +249,7 @@ ROTO = {
                (640, 420), (690, 470), (720, 470), (720, 560), (700, 620), (680, 700), (640, 720), (600, 760),
                (590, 831), (458, 831), (455, 700), (440, 640), (410, 600), (402, 540), (400, 500), (398, 420),
                (395, 330)]],
-        corps=dict(pivot=(260, 831), anim=breathe(0.016, 0.008), role='personnage de gauche, de dos (respire)'),
+        corps=dict(pivot=(260, 831), anim=breathe(0.022, 0.008), role='personnage de gauche, de dos (respire)'),
         parts=[
             dict(name='gyro', order=3, parent=None, pivot=(520, 831),
                  role='personnage de droite entier (chapeau, cape) : balancement',
@@ -256,11 +263,11 @@ ROTO = {
                  poly=[(345, 200), (372, 195), (388, 230), (392, 290), (398, 350), (400, 410), (398, 470), (400, 520),
                        (402, 590), (380, 600), (355, 590), (345, 530), (350, 480), (352, 420), (348, 350), (342, 290),
                        (338, 240)],
-                 anim=swing(-2.0, 1.2, (0,), -1.5)),
+                 anim=swing(-3.0, 1.2, (0, 2 * B), -1.6)),
             dict(name='tete', order=6, parent='corps', pivot=(295, 200), role='tête (cheveux)',
                  poly=[(245, 150), (260, 118), (290, 108), (320, 115), (335, 140), (335, 175), (320, 195), (290, 200),
                        (262, 195), (248, 178)],
-                 anim=lambda t: dict(rot=2.0 * sin(t, 0.6) + kick(t, [0, 2 * B], -2.2))),
+                 anim=lambda t: nod(t, 2.0, -1.6, 3)),
             dict(sfx=True, name='gogo', order=8, parent=None, pivot=(380, 80), role='ゴゴゴ (pulse)',
                  box=dict(rect=(55, 0, 720, 165), hue=(170, 225), sat=15, val=150, white=True),
                  anim=lambda t: dict(sx=1 + pulse(t, 0.12), sy=1 + pulse(t, 0.12), rot=3 * pulse(t, 1.0))),
@@ -326,7 +333,7 @@ def decontaminate(I, Bg, A):
     sb = cv2.GaussianBlur(solid, (0, 0), 3)[..., None]
     inside = cv2.GaussianBlur(I * solid[..., None], (0, 0), 3) / np.maximum(sb, 1e-4)
     inside = np.where(sb > 0.02, inside, Fd)
-    return np.clip(np.where(A3 < 0.97, np.where(A3 >= 0.5, Fd, inside), I), 0, 255)
+    return np.clip(np.where((A3 < 0.97) & (A3 >= 0.5), Fd, I), 0, 255)   # bord très transparent : pixel d'origine
 
 
 def soft(m, s=0.7):
@@ -371,19 +378,38 @@ def scaled(cfg, k):
     return out
 
 
-def layer_cfg(name):
-    """Config au format layers.PARTS (parties triées, corps compris)."""
-    cfg = ROTO[name]              # coordonnées de l'image préparée (e3 : déjà ×3)
+def layer_cfg(name, hr=True):
+    """Config au format layers.PARTS (parties triées, corps compris).
+    Coordonnées écrites dans l'image préparée (e3 : déjà ×3) ; hr=True : à l'échelle des calques
+    agrandis par Real-ESRGAN (facteur `sr`)."""
+    cfg = ROTO[name]
     parts = [dict(name='corps', order=2, parent=None, pivot=cfg['corps']['pivot'], anim=cfg['corps']['anim'],
                   role=cfg['corps']['role'])]
     for p in cfg['parts']:
         parts.append(p)
-    return dict(cfg, parts=parts)
+    if cfg.get('beams'):
+        parts.append(dict(name='rayons', order=20, parent=None, pivot=(0, 0), anim=still,
+                          role='rayons de lumière (fixes, devant le personnage)'))
+    out = dict(cfg, parts=parts)
+    if hr and cfg.get('sr', 1) != 1:
+        out = dict(out, parts=[scale_part(q, cfg['sr']) for q in parts])
+    return out
+
+
+def scale_part(p, k):
+    """Pivot, contour et décalages d'animation (dx, dy) à l'échelle k (le reste est sans unité)."""
+    q = dict(p)
+    q['pivot'] = tuple(v * k for v in p['pivot'])
+    if 'poly' in q:
+        q['poly'] = [(x * k, y * k) for x, y in q['poly']]
+    a0 = q['anim']
+    q['anim'] = (lambda f: (lambda t: {kk: (vv * k if kk in ('dx', 'dy') else vv) for kk, vv in f(t).items()}))(a0)
+    return q
 
 
 def build_one(name, src_dir, models, out_root, fond_dir):
-    cfg = layer_cfg(name)
-    layers.PARTS[name] = cfg
+    cfg = layer_cfg(name, hr=False)           # découpe à la résolution d'origine (tracés validés)
+    layers.PARTS[name] = layer_cfg(name)      # calques exportés à la résolution agrandie
     rgb = E6.prepare(src_dir, name, models)
     h, w = rgb.shape[:2]
     lama = os.path.join(models, 'lama_fp32.onnx')
@@ -429,7 +455,7 @@ def build_one(name, src_dir, models, out_root, fond_dir):
     # intérieur plein : seul le bord garde un alpha fractionnaire
     matte = np.maximum(matte, (cv2.erode(sil.astype(np.uint8), disk(2)) > 0).astype(np.float32))
     r = cfg['r']
-    parts = cfg['parts'][1:]
+    parts = [q for q in cfg['parts'][1:] if q['name'] != 'rayons']
     masks = {}
     # onomatopées / aiguilles : masque couleur exact
     sfx_all = np.zeros((h, w), bool)
@@ -465,72 +491,178 @@ def build_one(name, src_dir, models, out_root, fond_dir):
         if p.get('claim'):                    # tout ce qui est dans son tracé est à lui ou au décor
             static &= ~(cv2.dilate(poly_mask((h, w), p['poly']), disk(3)) > 0)
 
-    # décor (01_fond) : celui déjà reconstruit, sinon LaMa basse résolution
-    if fond is not None and fond.shape[:2] == (h, w):
-        # points cyan/bleus laissés par l'ancienne reconstruction : remplacés par la médiane locale
-        med = cv2.medianBlur(fond, 5)
-        hs = cv2.cvtColor(fond, cv2.COLOR_RGB2HSV)
-        rec = np.abs(fond.astype(np.int16) - rgb.astype(np.int16)).max(2) > 30
-        spk = rec & (hs[..., 0] > 80) & (hs[..., 0] < 135) & (hs[..., 1] > 60) & \
-            (np.abs(fond.astype(np.int16) - med.astype(np.int16)).max(2) > 35)
-        spk = cv2.dilate(spk.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-        fond = np.where(spk[..., None], cv2.medianBlur(med, 5), fond)
-    if fond is None or fond.shape[:2] != (h, w):
-        hole = cv2.dilate((sil | sfx_all).astype(np.uint8), disk(7))
-        k = 512 / h
-        sm = cv2.resize(rgb, (round(w * k), 512), interpolation=cv2.INTER_AREA)
-        hm = (cv2.resize(hole, (round(w * k), 512), interpolation=cv2.INTER_NEAREST) > 0).astype(np.uint8)
-        up = cv2.resize(segment.lama_inpaint(sm, hm * 255, lama), (w, h), interpolation=cv2.INTER_CUBIC)
-        hf = soft(hole, 2)[..., None]
-        fond = np.clip(rgb * (1 - hf) + up * hf, 0, 255).astype(np.uint8)
-
-    # décor : l'image d'origine partout où il n'y a ni personnage ni onomatopée ; repeint dessous
-    near_sil = cv2.dilate(sil.astype(np.uint8), disk(9)) > 0
-    edge = soft(cv2.dilate((((matte > 0.03) & near_sil) | sfx_all).astype(np.uint8), disk(5)), 1.5)[..., None]
-    fond = np.clip(rgb * (1 - edge) + fond * edge, 0, 255).astype(np.uint8)
+    # décor (01_fond) : personnage retiré, repeint par LaMa à pleine résolution (tuiles), l'image
+    # d'origine partout ailleurs. Il ne se voit qu'au bord quand le corps respire / s'écrase.
+    hole = cv2.dilate((sil | sfx_all).astype(np.uint8), disk(cfg.get('hole_pad', 7))) > 0   # sans la frange (sinon LaMa la recopie)
+    fond = fill_components(rgb, hole, lama)
+    ring = soft(cv2.dilate((sil | sfx_all).astype(np.uint8), disk(2)), 1.0)[..., None]
+    fond = np.clip(rgb * (1 - ring) + fond * ring, 0, 255).astype(np.uint8)   # hors du perso : pixel d'origine
     if sfx_all.any():                         # sous les onomatopées : LaMa pleine résolution (plus de fantôme)
         sh = cv2.dilate(sfx_all.astype(np.uint8), disk(5)) & (cv2.dilate(sil.astype(np.uint8), disk(3)) == 0)
         fond = E6.inpaint_tiles(fond, sh.astype(np.uint8), lama)
 
-    # dessous des parties mobiles : décor loin du corps, LaMa (pleine résolution) près du corps
+    # dessous des parties mobiles : LaMa sur chaque zone, avec l'image d'origine autour comme contexte
     md = cv2.dilate(moving.astype(np.uint8), disk(4)) > 0
     for p in parts:                           # marge plus large (traces d'encre / d'antialias autour de l'aiguille)
         if p.get('pad') and not p.get('over'):
             md |= cv2.dilate(masks[p['name']].astype(np.uint8), disk(p['pad'])) > 0
-    J = rgb.copy()
-    J[md] = fond[md]
+    plate = fill_components(rgb, md, lama)
+    for p in parts:                           # ciel derrière la tête (E2) : LaMa y invente un rocher -> remplissage lisse
+        if p.get('smooth_under'):
+            mm = (cv2.dilate(masks[p['name']].astype(np.uint8), disk(6)) > 0) & md
+            mm &= ~(cv2.dilate(static.astype(np.uint8), disk(10)) > 0)          # près du col : LaMa
+            unk = mm | (cv2.dilate(sil.astype(np.uint8), disk(4)) > 0)       # seulement le décor connu
+            sm = segment.smooth_fill(rgb, unk.astype(np.uint8))
+            k = soft(mm, 2.0)[..., None]
+            plate = np.clip(plate * (1 - k) + sm * k, 0, 255).astype(np.uint8)
+    mdf = soft(md, 1.0)[..., None]
+    fond = np.clip(fond * (1 - mdf) + plate * mdf, 0, 255).astype(np.uint8)   # même dessous côté décor
     near = cv2.dilate(static.astype(np.uint8), disk(cfg.get('near', 28))) > 0
     H = md & near
-    plate = E6.inpaint_tiles(J, H.astype(np.uint8), lama) if H.any() else J
     A = matte.astype(np.float32)
-    corps_a = np.maximum(A * soft(static, 0.7), soft(H, 1.2))
-    corps_a = np.clip(corps_a, 0, 1)
-    corps_rgb = decontaminate(plate.astype(np.float32), fond.astype(np.float32), np.where(H, 1.0, A))
 
-    I = decontaminate(rgb.astype(np.float32), fond.astype(np.float32), A)
-    Ls = [dict(p=cfg['parts'][0], rgb=np.clip(corps_rgb, 0, 255).astype(np.uint8), alpha=corps_a.astype(np.float32))]
+    # rayons de lumière dessinés par-dessus le perso (E5) : calque fixe au-dessus de tout,
+    # effacés des parties qui bougent (sinon ils se cassent quand le bras tourne)
+    beam = np.zeros((h, w), bool)
+    if cfg.get('beams'):
+        beam = beam_mask(rgb) & (cv2.dilate(moving.astype(np.uint8), disk(8)) > 0)
+
+    # ---- haute résolution : Real-ESRGAN anime, puis tout est recomposé à cette taille
+    sr = cfg.get('sr', 1)
+    model = os.path.join(models, 'realesrgan_anime6b.onnx')
+    if sr != 1:
+        W, Hh = round(w * sr), round(h * sr)
+        raw = cv2.cvtColor(cv2.imread(os.path.join(src_dir, cfg['file'])), cv2.COLOR_BGR2RGB)
+        base_sr = raw if cfg.get('sr_from_raw') else rgb
+        rgb_hr = cv2.resize(superres.esrgan4(base_sr, model), (W, Hh), interpolation=cv2.INTER_AREA)
+
+        def up_img(img, mask):
+            """Image qui ne diffère de rgb que dans mask : ESRGAN sur le cadre de mask seulement."""
+            out = rgb_hr.copy()
+            if not mask.any():
+                return out
+            ys, xs = np.nonzero(mask)
+            y0, y1 = max(0, ys.min() - 24), min(h, ys.max() + 25)
+            x0, x1 = max(0, xs.min() - 24), min(w, xs.max() + 25)
+            crop = superres.esrgan4(img[y0:y1, x0:x1], model)
+            Y0, Y1, X0, X1 = round(y0 * sr), round(y1 * sr), round(x0 * sr), round(x1 * sr)
+            crop = cv2.resize(crop, (X1 - X0, Y1 - Y0), interpolation=cv2.INTER_AREA)
+            mk = cv2.resize(soft(cv2.dilate(mask.astype(np.uint8), disk(3)), 1.0), (W, Hh),
+                            interpolation=cv2.INTER_LINEAR)[Y0:Y1, X0:X1, None]
+            out[Y0:Y1, X0:X1] = np.clip(out[Y0:Y1, X0:X1] * (1 - mk) + crop * mk, 0, 255).astype(np.uint8)
+            return out
+
+        diff_f = np.abs(fond.astype(np.int16) - rgb.astype(np.int16)).max(2) > 2
+        if cfg.get('fill_hr'):
+            # trou fin (aiguille) : LaMa directement sur l'image agrandie, plus net que ré-agrandir le remplissage
+            md_hr = cv2.resize(md.astype(np.uint8), (W, Hh), interpolation=cv2.INTER_NEAREST)
+            md_hr = cv2.dilate(md_hr, disk(5))
+            plate_hr = fill_components(rgb_hr, md_hr > 0, lama)
+            fond_hr = up_img(fond, diff_f & ~md)
+            mk = soft(md_hr, 1.0)[..., None]
+            fond_hr = np.clip(fond_hr * (1 - mk) + plate_hr * mk, 0, 255).astype(np.uint8)
+        else:
+            fond_hr = up_img(fond, diff_f)
+            plate_hr = up_img(plate, md)
+        g = 1.6                               # bord net, au niveau des traits agrandis
+
+        def ra(a, sharp=True):
+            a = cv2.resize(a.astype(np.float32), (W, Hh), interpolation=cv2.INTER_CUBIC)
+            if sharp:
+                a = (a - 0.5) * g + 0.5
+            return np.clip(a, 0, 1).astype(np.float32)
+    else:
+        W, Hh = w, h
+        rgb_hr, fond_hr, plate_hr = rgb, fond, plate
+
+        def ra(a, sharp=True):
+            return np.clip(a, 0, 1).astype(np.float32)
+
+    A_hr = ra(A)
+    beam_hr = ra(soft(beam, 0.6), sharp=False) if beam.any() else None
+    corps_a = np.maximum(A_hr * ra(soft(static, 0.7)), ra(soft(H, 1.2), sharp=False))
+    corps_rgb = decontaminate(plate_hr.astype(np.float32), fond_hr.astype(np.float32),
+                              np.maximum(A_hr, ra(H.astype(np.float32), sharp=False)))
+    I = decontaminate(rgb_hr.astype(np.float32), fond_hr.astype(np.float32), A_hr)
+    if beam_hr is not None:
+        bm8 = (cv2.dilate((beam_hr > 0.05).astype(np.uint8), np.ones((3, 3), np.uint8)) * 255).astype(np.uint8)
+        I = cv2.inpaint(np.clip(I, 0, 255).astype(np.uint8), bm8, 4, cv2.INPAINT_TELEA).astype(np.float32)
+        corps_rgb = cv2.inpaint(np.clip(corps_rgb, 0, 255).astype(np.uint8), bm8, 4,
+                                cv2.INPAINT_TELEA).astype(np.float32)
+
+    hrp = {q['name']: q for q in layer_cfg(name, hr=True)['parts']}
+    Ls = [dict(p=hrp['corps'], rgb=np.clip(corps_rgb, 0, 255).astype(np.uint8), alpha=np.clip(corps_a, 0, 1))]
     labels = np.zeros((h, w), np.int32)
     labels[static] = 1
     names = ['corps']
     for p in parts:
         m = masks[p['name']]
         if p.get('sfx'):
-            a = soft(cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)), 0.6)
-            col = rgb
+            a = ra(soft(cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)), 0.6))
+            col = rgb_hr
         else:
-            a = A * soft(m, 0.6)
-            col = I.astype(np.uint8)
-        Ls.append(dict(p=p, rgb=col, alpha=np.clip(a, 0, 1).astype(np.float32)))
+            a = A_hr * ra(soft(m, 0.6))
+            col = np.clip(I, 0, 255).astype(np.uint8)
+        Ls.append(dict(p=hrp[p['name']], rgb=col, alpha=np.clip(a, 0, 1).astype(np.float32)))
         names.append(p['name'])
         labels[m] = len(names)
+    if beam_hr is not None:
+        Ls.append(dict(p=hrp['rayons'], rgb=rgb_hr, alpha=beam_hr))
+        names.append('rayons')
 
     ls = layers.LayerSet(name)
-    ls.rgb, ls.h, ls.w, ls.base = rgb, h, w, fond
+    ls.cfg = layers.PARTS[name]
+    ls.rgb, ls.h, ls.w, ls.base = rgb_hr, Hh, W, fond_hr
     ls.layers = sorted(Ls, key=lambda L: L['p']['order'])
-    ls.labels, ls.label_names = labels, names
+    ls.labels = cv2.resize(labels, (W, Hh), interpolation=cv2.INTER_NEAREST)
+    ls.label_names = names
     os.makedirs(out_root, exist_ok=True)
-    cv2.imwrite(os.path.join(out_root, f'{name}_source_preparee.png'), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+    cv2.imwrite(os.path.join(out_root, f'{name}_source_preparee.png'), cv2.cvtColor(rgb_hr, cv2.COLOR_RGB2BGR))
     return ls.export(os.path.join(out_root, name), dur=4 * BEAT)
+
+
+def fill_components(rgb, mask, lama, tile=512):
+    """LaMa à pleine résolution, par tuiles de 512 qui avancent dans le trou (comme
+    edit6_layers.inpaint_tiles, sans limite du nombre de tuiles) : la zone repeinte garde le
+    grain et la netteté du dessin, au lieu d'une version réduite puis ré-agrandie."""
+    out = rgb.copy()
+    todo = mask.astype(np.uint8).copy()
+    h, w = todo.shape
+    T = min(tile, h, w)
+    for _ in range(400):
+        ys, xs = np.nonzero(todo)
+        if len(xs) == 0:
+            break
+        top = ys.min()
+        cy, cx = top + T // 3, int(np.median(xs[ys < top + 40]))
+        y0 = int(np.clip(cy - T // 2, 0, h - T))
+        x0 = int(np.clip(cx - T // 2, 0, w - T))
+        sm = todo[y0:y0 + T, x0:x0 + T].copy()
+        res = segment.lama_inpaint(out[y0:y0 + T, x0:x0 + T], sm * 255, lama)
+        ys2 = np.nonzero(sm.any(1))[0]
+        if ys2.max() >= T * 2 // 3 and y0 + T < h:   # on ne garde que le haut : contexte pour la suite
+            sm[T * 2 // 3:] = 0
+        if not sm.any():
+            sm = todo[y0:y0 + T, x0:x0 + T].copy()
+        out[y0:y0 + T, x0:x0 + T][sm > 0] = res[sm > 0]
+        todo[y0:y0 + T, x0:x0 + T][sm > 0] = 0
+    return out
+
+
+def beam_mask(rgb):
+    """Traits de lumière : lignes claires fines et longues, en diagonale (haut-gauche -> bas-droite)."""
+    g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    th = cv2.subtract(g, cv2.morphologyEx(g, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))))
+    b = ((th > 22) & (g > 175)).astype(np.uint8)
+    L = cv2.HoughLinesP(b, 1, np.pi / 360, 90, minLineLength=160, maxLineGap=30)
+    draw = np.zeros_like(b)
+    if L is not None:
+        for x0, y0, x1, y1 in np.array(L).reshape(-1, 4):
+            a = math.degrees(math.atan2(y1 - y0, x1 - x0)) % 180
+            if 8 < a < 85:
+                cv2.line(draw, (int(x0), int(y0)), (int(x1), int(y1)), 1, 13)
+    m = cv2.dilate(b & draw, np.ones((3, 3), np.uint8)) & draw
+    return cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) > 0
 
 
 def register():

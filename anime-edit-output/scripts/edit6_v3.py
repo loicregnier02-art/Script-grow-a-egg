@@ -48,7 +48,7 @@ SHOTS = [
     ('E1', (512, 540, 900), (512, 680, 900)),
     ('E4', (660, 400, 780), (650, 410, 730)),
     ('E6', (360, 410, 620), (372, 405, 580)),
-    ('E3', (630, 570, 740), (630, 560, 700)),
+    ('E3', (650, 500, 880), (650, 470, 800)),
     ('E2', (300, 368, 480), (300, 378, 460)),
     ('E5', (590, 450, 920), (580, 440, 870)),
 ]
@@ -214,6 +214,8 @@ def build(src, layers_dir, out, bm_json):
             shutil.copy2(os.path.join(layers_dir, name, '01_fond.png'), os.path.join(media, fond))
             sets[name] = (ls, pieces, fond)
         ls, pieces, fond = sets[name]
+        k_sr = roto6.ROTO.get(name, {}).get('sr', 1)          # calques agrandis par Real-ESRGAN
+        c0, c1 = tuple(v * k_sr for v in c0), tuple(v * k_sr for v in c1)   # cadrage écrit en px d'origine
 
         f0, f1 = core.to_frame(s, FPS), core.to_frame(e, FPS)
         tracks = {'__fond': []}
@@ -268,7 +270,7 @@ def build(src, layers_dir, out, bm_json):
            {'p': 'zoomblur', 'at': drop, 'dur': 0.2, 'strength': 0.06},
            {'p': 'flash', 'at': last, 'dur': 0.1, 'strength': 1.2}]
 
-    plan = dict(title='Edit 6 images v4', slug='edit6_images_v4', fps=FPS, width=W, height=H, duration=dur,
+    plan = dict(title='Edit 6 images v5', slug='edit6_images_v5', fps=FPS, width=W, height=H, duration=dur,
                 audio='musique_edit6.m4a', audio_start=round(a0, 4), bpm=bm['bpm'], drop=drop,
                 beats=beats, downbeats=downs, bookmarks=[b for b in beats if b <= dur],
                 grade='punchy', layers=L, fx=fx)

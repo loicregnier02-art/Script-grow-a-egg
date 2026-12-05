@@ -1,3 +1,32 @@
+# Edit « 6 images » v5 : qualité des images 2 à 6 au niveau de l'image 1
+
+Retour sur la v4 : « la première image est parfaite (animation), les autres beaucoup moins bien :
+améliore bien la qualité, et tu n'as pas bien croppé les dernières images ».
+
+## Diagnostic
+
+- Les sources 2 à 6 sont petites (e3 : 350 × 452 px, e2 : 542 × 1200, e6 : 720 × 831) et la caméra les
+  agrandit ×1,5 à ×3 : traits baveux, image molle, alors que l'image 1 est nette.
+- E5 : les rayons de lumière dessinés par-dessus le dos se cassaient quand les bras bougeaient.
+- E2 : LaMa inventait un rocher dans le ciel derrière la tête ; frange verte autour du personnage.
+- E3 : trace sombre sous l'aiguille quand elle tourne ; cadrage trop serré.
+- Animations des têtes plus molles que sur l'image 1.
+
+## Ce qui est fait
+
+- **Real-ESRGAN x4plus anime 6B** (`superres.py`, modèle ONNX) : chaque calque des images 2 à 6 est
+  agrandi par IA (×2,4 pour E2, ×4 depuis l'original pour E3, ×1,5 E4, ×1,25 E5, ×1,9 E6). La découpe
+  reste celle de la v4 (calculée à la résolution d'origine), seuls les pixels sont refaits en haute résolution.
+- Décor et dessous des parties repeints par LaMa à pleine résolution (tuiles 512), sous l'aiguille de E3
+  directement à la résolution agrandie ; ciel derrière la tête de E2 en remplissage lisse.
+- E5 : calque « rayons » fixe au-dessus du personnage, rayons effacés des parties qui bougent.
+- Bords nets (alpha resserré après agrandissement), plus de liseré clair autour des cheveux.
+- Animations comme l'image 1 : tête qui hoche sur chaque temps + rebond, bras ±3° sur 2 temps,
+  corps qui s'écrase sur chaque temps.
+- Cadrage E3 élargi (tête + cadran entiers).
+
+Rendu : `render/edit6_v5/edit6_v5.mp4`, `render/edit6_v5/edit6_images_v5.zip` (40 calques, 69 effets).
+
 # Edit « 6 images » v4 : détourage refait proprement (roto6.py)
 
 Retour sur la v3 : « tu animes mal, tu détoures mal, il y a des bouts… si quand tu crop il y a des
