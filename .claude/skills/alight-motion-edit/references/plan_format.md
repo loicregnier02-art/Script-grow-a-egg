@@ -36,7 +36,9 @@ calque, ou centre de l'écran pour un média cadré automatiquement). Deux calqu
 et les mêmes `anim` restent collés l'un à l'autre (décor + découpe).
 
 **Cadrage automatique** (image/vidéo en `fit: cover` sans `size`) : bandes noires incrustées rognées,
-fenêtre centrée sur le perso, marge anti-bord (voir `scripts/framing.py`). Champs : `crop`
+fenêtre centrée sur le perso, **haut de la tête gardé dans l'écran** (`head_top` 0–1 dans la source
+pour le forcer), marge anti-bord, et **zooms/rotations autour du perso** (pivot = son visage à
+l'écran ; `pivot` pour le changer) — voir `scripts/framing.py`. Champs : `crop`
 `[x0,y0,x1,y1]` (px source), `focus` `[fx,fy]` (0–1 dans la source), `frame_margin` (1.03 ; 1.06 si
 bandes), `auto_frame: false` pour désactiver. Pour une vidéo, `in` sert aussi à analyser le bon passage.
 
@@ -67,6 +69,7 @@ ou se **multiplient** (échelle, opacité) : un shake par-dessus un zoom fonctio
 | `burst` | at, amp=120, rot=7, dur=0.2, zoom=1.0, seed | rafale de shake forte (sur une coupe) = `hit` plus fort |
 | `zoom_settle` | at, amount=1.7, deg=0, dur=0.5, ease='expo_out' | **atterrissage** des références : le plan arrive à `amount` incliné de `deg`° et se pose à 100 % / 0° (rotation un peu plus lente) |
 | `push` | at, amount=1.16, dur=0.32, deg=0, ease='expo_out' | poussée : zoom avant qui RESTE (pas de retour) |
+| `zoom_steps` | beats (liste de temps ou `"b12"`), step=0.07, snap=2 (images), deg=0, ease='expo_out' | **zoom en paliers** : sur chaque temps l'image avance de `step` en `snap` images et reste (100 → 107 → 114 %) ; `deg` = petite bascule alternée à chaque palier |
 | `rock` | start, end, beats=None, period=0.46, deg=10, zoom=0.14, seed | balancement sur les temps : rotation ±deg alternée + respiration d'échelle, aller-retour Ease In-Out (`beats` = liste de temps, sinon `period`) |
 | `impact` | at, amount=1.22, amp=30, dur=0.4, rot=3 | zoom punch + shake (plus mou que `hit`) |
 | `wiggle` | start, end, amp=6, rot=0.8, step=0.12, seed=1 | caméra à l'épaule continue |
@@ -140,3 +143,9 @@ Deux calques générés à partir de `cutout.py` : `SCENE FOND` (image avec la d
 exactement sur sa place, **même pivot et mêmes mouvements de caméra que le fond** → collés, rien ne
 dépasse ; animé par l'effet `bend` sur des temps irréguliers : ±22° pour une partie avec `start` 0,
 ±10° pour un perso entier avec `start` 0.35, `origin` = `bend_origin` du json).
+
+## Profil des références (`auto_plan.py --profile profile.json`)
+`review_edit.py --refs … --save-profile profile.json` mesure les refs ; `auto_plan.py --profile` en
+déduit : temps par plan (`every`), part des mesures secouées (`shaken`), force des à-coups
+(`amp_scale`) et des rotations (`rot_scale`), étalonnage (saturation/netteté au niveau des refs).
+`plan["_phrases"]` montre les mesures secouées (`#`) et calmes (`.`) choisies.

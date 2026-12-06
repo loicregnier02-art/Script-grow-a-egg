@@ -341,6 +341,30 @@ def _p_rock(c, start, end, beats=None, period=0.46, deg=10, zoom=0.14, seed=None
     return {"rot": rot, "scale": sc}
 
 
+def _p_zoom_steps(c, beats, step=0.07, snap=2, deg=0.0, ease="expo_out"):
+    """Staircase zoom (refs): on each beat the picture jumps in by `step` in `snap` frames
+    and HOLDS until the next beat (100 -> 107 -> 114 -> 122 %...). `deg` adds a small
+    alternating tilt on each step."""
+    ts = sorted(beats or [])
+    if not ts:
+        return {}
+    sc = [(ts[0] - c.F, (1, 1), "linear")]
+    rot = [(ts[0] - c.F, (0,), "linear")]
+    z, sgn = 1.0, 1
+    for t in ts:
+        sc.append((t, (z, z), "linear"))
+        z *= 1 + step
+        sc.append((t + snap * c.F, (z, z), ease))
+        if deg:
+            rot.append((t, (rot[-1][1][0],), "linear"))
+            rot.append((t + snap * c.F, (sgn * deg,), ease))
+            sgn = -sgn
+    r = {"scale": sc}
+    if deg:
+        r["rot"] = rot
+    return r
+
+
 def _p_impact(c, at, amount=1.22, amp=30, dur=0.4, rot=3):
     a = _p_zoom_punch(c, at, amount=amount, dur=dur)
     b = _p_shake(c, at, dur=dur, amp=amp, rot=rot)
@@ -495,7 +519,7 @@ ANIM_PRESETS = {
     "zoom_pulse": _p_zoom_pulse, "zoom_transition_out": _p_zoom_transition_out,
     "zoom_transition_in": _p_zoom_transition_in, "velocity_zoom": _p_velocity_zoom,
     "shake": _p_shake, "impact": _p_impact, "hit": _p_hit, "burst": _p_burst, "wiggle": _p_wiggle,
-    "zoom_settle": _p_zoom_settle, "push": _p_push, "rock": _p_rock,
+    "zoom_settle": _p_zoom_settle, "push": _p_push, "rock": _p_rock, "zoom_steps": _p_zoom_steps,
     "slide_in": _p_slide_in, "slide_out": _p_slide_out, "drift": _p_drift,
     "spin_in": _p_spin_in, "spin_out": _p_spin_out, "tilt": _p_tilt,
     "fade_in": _p_fade_in, "fade_out": _p_fade_out, "flash": _p_flash,
@@ -750,6 +774,8 @@ def compile_layer(plan, layer):
         if name not in ANIM_PRESETS:
             raise ValueError(f"preset d'animation inconnu: {name}")
         a = resolve_args(plan, a)
+        if isinstance(a.get("beats"), list):
+            a["beats"] = [resolve_time(plan, b) for b in a["beats"]]
         if name == "keys":
             a["keys"] = [[resolve_time(plan, k[0])] + list(k[1:]) for k in a["keys"]]
         for prop, tr in ANIM_PRESETS[name](c, **a).items():
@@ -759,7 +785,7 @@ def compile_layer(plan, layer):
     # the layer centre: each scale track gets a matching position track.
     piv = layer.get("pivot")
     if piv is None and layer.get("_framed"):
-        piv = (W / 2, H / 2)
+        piv = layer["_framed"].get("pivot") or (W / 2, H / 2)
     if piv is not None:
         ox, oy = base["pos"][0] - float(piv[0]), base["pos"][1] - float(piv[1])
         if abs(ox) + abs(oy) > 0.5:
@@ -855,9 +881,9 @@ def fmt_time(t, fps):
 # global looks for plan["grade"] (static effects on an adjustment layer under FX GLOBAL)
 GRADES = {
     # crisp, saturated anime look of most "meme intro -> drop" edits
-    "punchy": [{"effect": "brightcont", "brightness": 0.0, "contrast": 0.12},
-               {"effect": "saturation", "saturation": 0.18, "vib": 1.0},
-               {"effect": "sharpen", "radius": 1.2, "strength": 0.18},
+    "punchy": [{"effect": "brightcont", "brightness": 0.0, "contrast": 0.1},
+               {"effect": "saturation", "saturation": 0.1, "vib": 1.0},
+               {"effect": "sharpen", "radius": 1.2, "strength": 0.12},
                {"effect": "vignette", "strength": 0.35, "scale": 1.4, "feather": 1.0}],
     "clean": [{"effect": "sharpen", "radius": 1.2, "strength": 0.12},
               {"effect": "saturation", "saturation": 0.08, "vib": 1.0}],

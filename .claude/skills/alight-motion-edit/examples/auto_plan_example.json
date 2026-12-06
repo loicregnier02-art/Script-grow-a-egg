@@ -184,43 +184,30 @@
    "src": "img4.png",
    "label": "PLAN 1 - img4.png",
    "start": 6.294,
-   "end": 8.15,
+   "end": 7.218,
    "anim": [
     {
      "p": "zoom_settle",
      "at": 6.294,
-     "amount": 1.65,
-     "deg": -25.8,
-     "dur": 0.46
-    },
-    {
-     "p": "push",
-     "at": 7.697,
-     "amount": 1.128,
-     "deg": -4.5
-    },
-    {
-     "p": "drift",
-     "start": 6.294,
-     "end": 8.15,
-     "dx": 0,
-     "dy": -18
+     "amount": 1.62,
+     "deg": -17.3,
+     "dur": 0.58
     },
     {
      "p": "zoom_transition_out",
-     "at": 8.15,
-     "amount": 1.56,
-     "dur": 0.45
+     "at": 7.218,
+     "amount": 1.69,
+     "dur": 0.4
     }
    ],
-   "motion_blur": 1.8
+   "motion_blur": 1.45
   },
   {
    "type": "image",
    "src": "cutarm/cowboys_fond.png",
    "label": "SCENE FOND",
-   "start": 8.15,
-   "end": 9.996,
+   "start": 7.218,
+   "end": 8.15,
    "size": [
     1996.8,
     1996.8
@@ -235,29 +222,17 @@
    "anim": [
     {
      "p": "zoom_settle",
-     "at": 8.15,
-     "amount": 1.73,
-     "deg": 18.8,
-     "dur": 0.46
+     "at": 7.218,
+     "amount": 1.68,
+     "deg": 8.4,
+     "dur": 0.71
     },
     {
-     "p": "rock",
-     "start": 8.603,
-     "end": 9.846,
-     "beats": [
-      8.603,
-      9.065,
-      9.543
-     ],
-     "deg": 7.2,
-     "zoom": 0.14,
-     "seed": 8
-    },
-    {
-     "p": "slide_out",
-     "at": 9.996,
-     "to": "left",
-     "dur": 0.14
+     "p": "drift",
+     "start": 7.218,
+     "end": 8.15,
+     "dx": -14,
+     "dy": -18
     }
    ],
    "note": "image d'origine avec la partie découpée REPEINTE (cutout.py) : quand la partie se plie, on voit le décor repeint derrière, pas un trou"
@@ -266,8 +241,8 @@
    "type": "image",
    "src": "cutarm/cowboys_perso.png",
    "label": "SCENE PARTIE",
-   "start": 8.15,
-   "end": 9.996,
+   "start": 7.218,
+   "end": 8.15,
    "size": [
     319.9,
     1536.4
@@ -282,45 +257,24 @@
    "anim": [
     {
      "p": "zoom_settle",
-     "at": 8.15,
-     "amount": 1.73,
-     "deg": 18.8,
-     "dur": 0.46
+     "at": 7.218,
+     "amount": 1.68,
+     "deg": 8.4,
+     "dur": 0.71
     },
     {
-     "p": "rock",
-     "start": 8.603,
-     "end": 9.846,
-     "beats": [
-      8.603,
-      9.065,
-      9.543
-     ],
-     "deg": 7.2,
-     "zoom": 0.14,
-     "seed": 8
-    },
-    {
-     "p": "slide_out",
-     "at": 9.996,
-     "to": "left",
-     "dur": 0.14
+     "p": "drift",
+     "start": 7.218,
+     "end": 8.15,
+     "dx": -14,
+     "dy": -18
     }
    ],
    "fx": [
     {
      "p": "bend",
-     "at": 8.603,
+     "at": 7.697,
      "angle": 21.8,
-     "dur": 0.22,
-     "back": 0.32,
-     "start": 0.0,
-     "origin": "top"
-    },
-    {
-     "p": "bend",
-     "at": 9.543,
-     "angle": -20.1,
      "dur": 0.22,
      "back": 0.32,
      "start": 0.0,
@@ -335,75 +289,109 @@
    "type": "video",
    "src": "clip6.mp4",
    "label": "PLAN 3 - clip6.mp4",
-   "start": 9.996,
-   "end": 11.836,
+   "start": 8.15,
+   "end": 9.996,
    "anim": [
     {
-     "p": "slide_in",
-     "at": 9.996,
-     "frm": "right",
-     "dur": 0.16
-    },
-    {
-     "p": "zoom_settle",
-     "at": 9.996,
-     "amount": 1.25,
-     "deg": -8.0,
-     "dur": 0.4
-    },
-    {
      "p": "push",
-     "at": 11.389,
-     "amount": 1.13,
-     "deg": -3.2
-    },
-    {
-     "p": "drift",
-     "start": 9.996,
-     "end": 11.836,
-     "dx": 0,
-     "dy": -18
+     "at": 8.200000000000001,
+     "amount": 1.105,
+     "dur": 1.55,
+     "ease": "inout"
     }
    ],
-   "motion_blur": 1.8,
-   "in": 0.5,
-   "fx": [
-    {
-     "p": "dblur",
-     "at": 9.996,
-     "dur": 0.16,
-     "strength": 0.18,
-     "angle": 0
-    }
-   ]
+   "motion_blur": 1.45,
+   "in": 0.5
   },
   {
    "type": "image",
    "src": "img5.png",
    "label": "PLAN 4 - img5.png",
+   "start": 9.996,
+   "end": 10.913,
+   "anim": [
+    {
+     "p": "push",
+     "at": 10.451,
+     "amount": 1.128,
+     "deg": -1.8
+    },
+    {
+     "p": "zoom_transition_out",
+     "at": 10.913,
+     "amount": 1.61,
+     "dur": 0.4
+    }
+   ],
+   "motion_blur": 1.45
+  },
+  {
+   "type": "image",
+   "src": "img2.png",
+   "label": "PLAN 5 - img2.png",
+   "start": 10.913,
+   "end": 11.836,
+   "anim": [
+    {
+     "p": "zoom_settle",
+     "at": 10.913,
+     "amount": 1.47,
+     "deg": -10.1,
+     "dur": 0.57
+    },
+    {
+     "p": "drift",
+     "start": 10.913,
+     "end": 11.836,
+     "dx": 14,
+     "dy": 18
+    }
+   ],
+   "motion_blur": 1.45
+  },
+  {
+   "type": "video",
+   "src": "clip1.mp4",
+   "label": "PLAN 6 - clip1.mp4",
    "start": 11.836,
+   "end": 12.76,
+   "anim": [
+    {
+     "p": "push",
+     "at": 12.298,
+     "amount": 1.14,
+     "deg": -3.4
+    },
+    {
+     "p": "zoom_transition_out",
+     "at": 12.76,
+     "amount": 1.55,
+     "dur": 0.4
+    }
+   ],
+   "motion_blur": 1.45,
+   "in": 2.0
+  },
+  {
+   "type": "video",
+   "src": "clip3.mp4",
+   "label": "PLAN 7 - clip3.mp4",
+   "start": 12.76,
    "end": 14.034,
    "anim": [
     {
      "p": "zoom_settle",
-     "at": 11.836,
-     "amount": 1.35,
-     "deg": 0,
-     "dur": 0.35
+     "at": 12.76,
+     "amount": 1.66,
+     "deg": -17.8,
+     "dur": 0.95
     },
     {
-     "p": "rock",
-     "start": 12.298,
-     "end": 13.884,
-     "beats": [
-      12.298,
-      12.76,
-      13.235,
-      13.684
-     ],
-     "deg": 7.2,
-     "zoom": 0.14,
-     "seed": 10
+     "p": "drift",
+     "start": 12.76,
+     "end": 14.034,
+     "dx": 14,
+     "dy": -18
     },
     {
      "p": "tv_off",
@@ -411,7 +399,8 @@
      "dur": 0.32999999999999996
     }
    ],
-   "motion_blur": 1.8
+   "motion_blur": 1.45,
+   "in": 0.5
   },
   {
    "type": "text",
@@ -461,100 +450,98 @@
   {
    "p": "burst",
    "at": 6.294,
-   "amp": 117,
-   "rot": 7.1,
+   "amp": 114,
+   "rot": 3.5,
    "dur": 0.2
   },
   {
    "p": "hit",
    "at": 6.769,
-   "amp": 48,
-   "rot": 3.0,
-   "dur": 0.13,
-   "zoom": 1.0
-  },
-  {
-   "p": "hit",
-   "at": 7.218,
-   "amp": 51,
-   "rot": 3.0,
+   "amp": 63,
+   "rot": 1.4,
    "dur": 0.13,
    "zoom": 1.0
   },
   {
    "p": "burst",
-   "at": 8.15,
-   "amp": 130,
-   "rot": 6.2,
+   "at": 7.218,
+   "amp": 115,
+   "rot": 3.6,
    "dur": 0.2
   },
   {
    "p": "hit",
-   "at": 9.065,
-   "amp": 42,
-   "rot": 3.0,
+   "at": 7.697,
+   "amp": 49,
+   "rot": 1.4,
    "dur": 0.13,
    "zoom": 1.0
   },
   {
    "p": "burst",
    "at": 9.996,
-   "amp": 127,
-   "rot": 7.2,
+   "amp": 133,
+   "rot": 3.7,
    "dur": 0.2
   },
   {
    "p": "hit",
    "at": 10.451,
-   "amp": 51,
-   "rot": 3.0,
-   "dur": 0.13,
+   "amp": 93,
+   "rot": 2.1,
+   "dur": 0.17,
    "zoom": 1.0
+  },
+  {
+   "p": "burst",
+   "at": 10.913,
+   "amp": 120,
+   "rot": 3.9,
+   "dur": 0.2
   },
   {
    "p": "hit",
    "at": 11.389,
    "amp": 58,
-   "rot": 3.0,
+   "rot": 1.4,
    "dur": 0.13,
    "zoom": 1.0
   },
   {
    "p": "burst",
    "at": 11.836,
-   "amp": 121,
-   "rot": 6.5,
+   "amp": 128,
+   "rot": 3.5,
    "dur": 0.2
   },
   {
    "p": "hit",
    "at": 12.298,
-   "amp": 56,
-   "rot": 3.0,
-   "dur": 0.13,
+   "amp": 92,
+   "rot": 2.1,
+   "dur": 0.17,
    "zoom": 1.0
   },
   {
-   "p": "hit",
+   "p": "burst",
    "at": 12.76,
-   "amp": 46,
-   "rot": 3.0,
-   "dur": 0.13,
-   "zoom": 1.0
+   "amp": 138,
+   "rot": 3.6,
+   "dur": 0.2
   },
   {
    "p": "hit",
    "at": 13.235,
-   "amp": 47,
-   "rot": 3.0,
+   "amp": 58,
+   "rot": 1.4,
    "dur": 0.13,
    "zoom": 1.0
   },
   {
    "p": "hit",
    "at": 13.684,
-   "amp": 84,
-   "rot": 5.0,
+   "amp": 76,
+   "rot": 2.1,
    "dur": 0.17,
    "zoom": 1.0
   }
@@ -573,34 +560,34 @@
    "strength": 0.08
   },
   {
-   "p": "glitch",
-   "at": 11.836,
-   "dur": 0.16,
-   "mag": 220
-  },
-  {
-   "p": "rgb",
-   "at": 11.836,
-   "dur": 0.2,
-   "strength": 0.1
-  },
-  {
    "p": "flash",
-   "at": 8.15,
-   "dur": 0.12,
-   "strength": 0.3
+   "at": 7.218,
+   "dur": 0.1,
+   "strength": 0.35
   },
   {
    "p": "flash",
    "at": 9.996,
-   "dur": 0.12,
-   "strength": 0.3
+   "dur": 0.1,
+   "strength": 0.35
+  },
+  {
+   "p": "flash",
+   "at": 10.913,
+   "dur": 0.1,
+   "strength": 0.35
   },
   {
    "p": "flash",
    "at": 11.836,
-   "dur": 0.12,
-   "strength": 0.3
+   "dur": 0.1,
+   "strength": 0.35
+  },
+  {
+   "p": "flash",
+   "at": 12.76,
+   "dur": 0.1,
+   "strength": 0.35
   },
   {
    "p": "flash",
@@ -627,5 +614,28 @@
    "strength": 1.2
   }
  ],
- "grade": "punchy"
+ "grade": [
+  {
+   "effect": "brightcont",
+   "brightness": 0.0,
+   "contrast": 0.08
+  },
+  {
+   "effect": "saturation",
+   "saturation": 0.0,
+   "vib": 1.0
+  },
+  {
+   "effect": "sharpen",
+   "radius": 1.2,
+   "strength": 0.11
+  },
+  {
+   "effect": "vignette",
+   "strength": 0.3,
+   "scale": 1.4,
+   "feather": 1.0
+  }
+ ],
+ "_phrases": "#.##"
 }

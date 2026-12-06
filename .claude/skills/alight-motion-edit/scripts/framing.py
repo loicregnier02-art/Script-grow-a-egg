@@ -16,7 +16,9 @@ image/video layer with fit "cover" (default). Layer fields to override:
   "crop": [x0, y0, x1, y1]   content box in source pixels
   "focus": [fx, fy]          focus point, 0-1 in the source (0.5,0.3 = centre, upper third)
   "frame_margin": 1.06       extra zoom so shakes never reveal an edge (1 = none)
+  "head_top": 0.12           y (0-1 in the source) of the top of the head: kept on screen
   "auto_frame": false        disable (plain cover, centred)
+Zooms and rotations of a framed layer turn around its subject (pivot = focus on screen).
 Results are cached in <media_dir>/.am_framing.json.
 """
 import argparse
@@ -162,17 +164,25 @@ def _saliency(img):
     return sal * prior
 
 
-def focus_point(frames, box, use_ai=True):
-    """Return (fx, fy) normalised in the source frame: centre of the subject, head-biased."""
+def focus_point(frames, box, use_ai=True, want_top=False):
+    """Return (fx, fy) normalised in the source frame: centre of the subject, head-biased.
+    want_top=True -> (fx, fy, top): top = normalised y of the top of the subject (head), or None."""
     x0, y0, x1, y1 = box
     pts = []
+    tops = []
     for f in frames[:4]:
         crop = f.crop(box)
         m = _ai_mask(crop) if use_ai else None
-        if m is not None and (m > 0.5).mean() > 0.01:
+        # a mask covering most of the picture (busy manga panel) says nothing about the subject
+        if m is not None and 0.01 < (m > 0.5).mean() < 0.6:
             hard = m > 0.5
             ys, xs = np.nonzero(hard)
             top, bot = ys.min(), ys.max()
+            # ignore thin stray bits at the top: first row holding 2 % of the subject's width
+            rows = hard.sum(axis=1)
+            ok = np.nonzero(rows > 0.02 * hard.shape[1])[0]
+            if len(ok):
+                tops.append(ok[0] / m.shape[0])
             # horizontal: mass centre of the upper half of the subject (face/torso)
             upper = ys < top + (bot - top) * 0.5
             cx = xs[upper].mean() if upper.any() else xs.mean()
@@ -185,20 +195,25 @@ def focus_point(frames, box, use_ai=True):
             wts = s[ys, xs]
             pts.append((float((xs * wts).sum() / wts.sum()) / s.shape[1],
                         float((ys * wts).sum() / wts.sum()) / s.shape[0], 1.0))
+    W0, H0 = frames[0].size
     if not pts:
-        return 0.5, 0.45
+        return (0.5, 0.45, None) if want_top else (0.5, 0.45)
     a = np.array(pts)
     fx = float((a[:, 0] * a[:, 2]).sum() / a[:, 2].sum())
     fy = float((a[:, 1] * a[:, 2]).sum() / a[:, 2].sum())
     # back to full-frame normalised coordinates
-    W0, H0 = frames[0].size
-    return (x0 + fx * (x1 - x0)) / W0, (y0 + fy * (y1 - y0)) / H0
+    res = ((x0 + fx * (x1 - x0)) / W0, (y0 + fy * (y1 - y0)) / H0)
+    if not want_top:
+        return res
+    top = (y0 + min(tops) * (y1 - y0)) / H0 if tops else None
+    return res + (top,)
 
 
 # ------------------------------------------------------------------ layout
-def layout(src_wh, box, focus, W, H, margin=1.0):
-    """Scale + offset so the content box covers W x H, focus as central as possible.
-    Returns (half_w, half_h, dx, dy, scale)."""
+def layout(src_wh, box, focus, W, H, margin=1.0, top=None, headroom=0.06):
+    """Scale + offset so the content box covers W x H, focus as central as possible,
+    and the top of the subject (head, normalised `top`) at least `headroom`*H below the
+    top of the screen whenever the picture allows it. Returns (half_w, half_h, dx, dy, scale)."""
     w, h = src_wh
     x0, y0, x1, y1 = box
     cw, ch = x1 - x0, y1 - y0
@@ -213,6 +228,14 @@ def layout(src_wh, box, focus, W, H, margin=1.0):
     # offset of the image centre relative to the screen centre
     dx = -(ccx - w / 2) * s + sx
     dy = -(ccy - h / 2) * s + sy
+    if top is None and ch * s > H * 1.12:
+        # vertical crop without a reliable subject mask: faces are usually in the upper part
+        top = y0 / h + 0.04 * ch / h
+    if top is not None:
+        y_top = H / 2 + dy + (top * h - h / 2) * s          # screen y of the head
+        if y_top < headroom * H:
+            dy_max = -H / 2 - (y0 - h / 2) * s               # box top must stay at/above the screen top
+            dy = min(dy + headroom * H - y_top, dy_max)
     return w * s / 2, h * s / 2, dx, dy, s
 
 
@@ -237,14 +260,15 @@ class Cache:
 
 def analyze(path, t0=None, t1=None, use_ai=True, cache=None):
     k = cache.key(path, t0, t1) if cache else None
-    if cache and k in cache.d:
+    if cache and k in cache.d and "top" in cache.d[k]:
         return cache.d[k]
     frames = sample_frames(path, t0, t1)
     if not frames:
         return None
     box = content_box(frames)
-    focus = focus_point(frames, box, use_ai)
-    res = {"size": list(frames[0].size), "box": list(box), "focus": [round(focus[0], 4), round(focus[1], 4)]}
+    fx, fy, top = focus_point(frames, box, use_ai, want_top=True)
+    res = {"size": list(frames[0].size), "box": list(box), "focus": [round(fx, 4), round(fy, 4)],
+           "top": None if top is None else round(top, 4)}
     if cache:
         cache.d[k] = res
     return res
@@ -278,12 +302,18 @@ def prepare_media(plan, media_dir, use_ai=True, log=print):
         sw, sh = info["size"]
         bars = box != [0, 0, sw, sh] and list(box) != [0, 0, sw, sh]
         margin = L.get("frame_margin", 1.06 if bars else 1.03)
-        hw, hh, dx, dy, s = layout((sw, sh), box, focus, W, H, margin)
+        top = L.get("head_top", info.get("top"))
+        hw, hh, dx, dy, s = layout((sw, sh), box, focus, W, H, margin, top=top)
         L["size"] = [round(2 * hw, 1), round(2 * hh, 1)]
         L["x"] = L.get("x", W / 2) + dx
         L["y"] = L.get("y", H / 2) + dy
+        # zooms / rotations happen around the SUBJECT (its face), not the screen centre:
+        # a push-in goes towards the character instead of cutting its head off
+        px = L["x"] + (focus[0] * sw - sw / 2) * s
+        py = L["y"] + (focus[1] * sh - sh / 2) * s
+        piv = [round(float(np.clip(px, 0.2 * W, 0.8 * W)), 1), round(float(np.clip(py, 0.22 * H, 0.65 * H)), 1)]
         L["_framed"] = {"box": box, "focus": focus, "scale": round(s, 3), "dx": round(dx, 1), "dy": round(dy, 1),
-                        "bars": bars}
+                        "bars": bars, "top": top, "pivot": piv}
         if bars:
             log(f"  cadrage {L.get('label', L['src'])}: bandes détectées {box} sur {sw}x{sh} -> rognées")
     cache.save()
@@ -303,7 +333,8 @@ def main():
             print(p, ": illisible")
             continue
         sw, sh = info["size"]
-        hw, hh, dx, dy, s = layout((sw, sh), info["box"], info["focus"], a.width, a.height, 1.03)
+        hw, hh, dx, dy, s = layout((sw, sh), info["box"], info["focus"], a.width, a.height, 1.03,
+                                   top=info.get("top"))
         print(f"{os.path.basename(p)}: {sw}x{sh} contenu={info['box']} focus={info['focus']} "
               f"-> taille {2 * hw:.0f}x{2 * hh:.0f}, décalage ({dx:+.0f},{dy:+.0f})")
         if a.check:
@@ -318,6 +349,9 @@ def main():
             d.rectangle([cx - vw / 2, cy - vh / 2, cx + vw / 2, cy + vh / 2], outline=(0, 255, 0), width=5)
             fx, fy = info["focus"][0] * sw, info["focus"][1] * sh
             d.ellipse([fx - 12, fy - 12, fx + 12, fy + 12], outline=(255, 255, 0), width=4)
+            if info.get("top") is not None:
+                ty = info["top"] * sh
+                d.line([(0, ty), (sw, ty)], fill=(0, 200, 255), width=3)   # top of the head
             out = os.path.join(a.check, os.path.splitext(os.path.basename(p))[0] + "_cadrage.png")
             f.save(out)
             print("   ", out)

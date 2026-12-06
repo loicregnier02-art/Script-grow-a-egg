@@ -43,6 +43,20 @@ Mesures sur les références (coupes et shakes détectés, alignés sur la musiq
 | shakes | rafales de 3–9 images, 6–28 % de la largeur / image, **irrégulières** (pas sur tous les temps) | le même punch identique à chaque temps, à-coup médian 2.8 % |
 | sortie de plan | zoom +63–71 % en 14–20 images (expo in) | — |
 
+### Grammaire d'ensemble (courbes `motion_curves.py --plot` des 4 refs vs edit v6)
+- **Shakes en phrases** : par temps après le drop (`#` secoué, `.` calme), refs
+  `.#####...######`, `##################`, `...#.#...###############`, `#################` →
+  des blocs continus, chaque temps d'un bloc secoue vraiment ; v6 : `##.###.##.######..##.#.#`
+  (haché, des temps faibles « oubliés » au milieu).
+- **Pas de modèle répété** : v6 = pic de zoom de sortie + atterrissage + shakes identiques à chaque
+  plan, toutes les 1.8 s. Les refs mélangent coupes sèches, atterrissages LONGS (la traîne dure
+  presque tout le plan), paliers de zoom qui tiennent (ref ea27 : +X % à chaque temps), balancement
+  lent et sinusoïdal (ref 23e6), zooms de sortie seulement parfois.
+- **Le perso entier, la tête dans le cadre** : les refs montrent le perso en entier (plan large qui
+  zoome) ; v6 coupait des têtes et zoomait sur une épaule.
+- **Look** (médianes refs) : saturation 72–97, contraste 58–72, netteté 5.5–9.6 → pas de « punchy »
+  sur-saturé / sur-accentué par défaut : `--profile` règle l'étalonnage sur les refs.
+
 → Un plan = une **phrase** : atterrissage → push et/ou balancement → shakes sur quelques temps →
 sortie zoomée. Chaque plan a une recette différente (`auto_plan.py` tire au sort sans répéter, `--seed`).
 
@@ -129,5 +143,9 @@ Diagnostic d'un edit généré par une ancienne version du skill, comparé aux r
 | Découpe qui dépasse, tout le perso découpé pour rien, perso agrandi décalé | rembg sur une case manga chargée + « pop » +12 % | SAM sur une zone précise, `--part` (seulement ce qui bouge), découpe collée au décor (même échelle, même caméra) |
 | Décor repeint « bras arraché » | repeint OpenCV qui étale les couleurs | repeint IA LaMa |
 | Bras qui tourne comme un morceau collé | rotation d'un bloc | effet **Bend** depuis l'articulation |
+| Shakes hachés (un temps sur deux), tous les plans construits pareil | hit au hasard (55 %) par temps, même recette de transition partout | phrases de mesures secouées/calmes selon `beat_busy`, transitions tirées au sort avec ~1/3 de coupes sèches, `zoom_steps`, atterrissages longs |
+| Génériques / sous-titres japonais dans l'intro | passage du clip choisi sans regarder le texte | `quality.text_score` : `best_in` évite les passages avec texte ; `review_edit.py` le signale |
+| Tête coupée, zoom sur une épaule | cadrage centré + zooms autour du centre de l'écran | `framing.py` garde le haut de la tête (`head_top`), zooms et rotations autour du perso (pivot) |
+| Plan final cramé jaune/blanc | étalonnage `punchy` + flash sur une image déjà claire | étalonnage du profil des refs, `punchy` adouci, flashs seulement sur les coupes ; `review_edit.py` mesure l'image cramée |
 | Image molle, délavée | upscale sans netteté, pas d'étalonnage | étalonnage `punchy` (contraste, saturation, netteté, vignette) |
 | 1.5 s de noir à la fin | durée = longueur du son | fin calée sur un temps fort + TV off |
