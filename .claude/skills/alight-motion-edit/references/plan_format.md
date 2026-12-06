@@ -32,7 +32,11 @@ défaut = centre), `scale` (nombre ou `[sx, sy]`, 1 = taille de base), `rotation
 `mirror_edges` (Tile miroir ; défaut true pour image/vidéo), `no_camera` (ignore `plan.camera`),
 `learned_fx` (noms de snippets appris dans `assets/effects_library/`), `note` (texte pour le guide),
 `pivot` `[x, y]` (point écran autour duquel les zooms ET les rotations se font ; défaut : centre du
-calque, ou centre de l'écran pour un média cadré automatiquement). Deux calques avec le même `pivot`
+calque, ou le visage du sujet pour un média cadré automatiquement ; mets-le TOUJOURS sur le visage,
+jamais en bas de l'écran : sinon les zooms vont vers les pieds).
+`transition_in` : `"inset"` (le plan arrive en petit cadre qui grandit au-dessus du plan précédent
+puis remplit l'écran — transition des refs, voir ci-dessous) ou `"strip"` (le plan s'ouvre depuis une
+fine bande verticale ; les calques qui finissent à son début restent visibles 0.2 s de plus). Deux calques avec le même `pivot`
 et les mêmes `anim` restent collés l'un à l'autre (décor + découpe).
 
 **Cadrage automatique** (image/vidéo en `fit: cover` sans `size`) : bandes noires incrustées rognées,
@@ -69,7 +73,7 @@ ou se **multiplient** (échelle, opacité) : un shake par-dessus un zoom fonctio
 | `burst` | at, amp=120, rot=7, dur=0.2, zoom=1.0, seed | rafale de shake forte (sur une coupe) = `hit` plus fort |
 | `zoom_settle` | at, amount=1.7, deg=0, dur=0.5, ease='expo_out' | **atterrissage** des références : le plan arrive à `amount` incliné de `deg`° et se pose à 100 % / 0° (rotation un peu plus lente) |
 | `push` | at, amount=1.16, dur=0.32, deg=0, ease='expo_out' | poussée : zoom avant qui RESTE (pas de retour) |
-| `zoom_steps` | beats (liste de temps ou `"b12"`), step=0.07, snap=2 (images), deg=0, ease='expo_out' | **zoom en paliers** : sur chaque temps l'image avance de `step` en `snap` images et reste (100 → 107 → 114 %) ; `deg` = petite bascule alternée à chaque palier |
+| `zoom_steps` | beats (liste de temps ou `"b12"`), step=0.07, snap=2 (images), deg=0, ease='expo_out', max_zoom=1.3 | **zoom en paliers** : sur chaque temps l'image avance de `step` en `snap` images et reste (100 → 107 → 114 %), sans dépasser `max_zoom` ; `deg` = petite bascule alternée à chaque palier |
 | `rock` | start, end, beats=None, period=0.46, deg=10, zoom=0.14, seed | balancement sur les temps : rotation ±deg alternée + respiration d'échelle, aller-retour Ease In-Out (`beats` = liste de temps, sinon `period`) |
 | `impact` | at, amount=1.22, amp=30, dur=0.4, rot=3 | zoom punch + shake (plus mou que `hit`) |
 | `wiggle` | start, end, amp=6, rot=0.8, step=0.12, seed=1 | caméra à l'épaule continue |
@@ -114,10 +118,19 @@ Globaux (tout l'écran) : `plan.fx`. Effet fixe : `{"effect": "vignette", "stren
 | `bend` | at, angle=25, dur=0.35, back=0.3, start=0.25, origin='bottom', ease='expo_out', back_ease='overshoot' | **Bend (Plier)** : angle 0 → `angle` en `dur` → 0 en `back`. `origin` = côté fixe (`top`/`bottom`/`left`/`right` = l'articulation), `start` = où commence la courbure (0-1) |
 | `bend_keys` | keys `[[t, angle, ease], …]`, start=0.25, origin='bottom' | Bend animé par clés libres |
 
-**Bend dans l'XML** : id `com.alightcreative.effects.bendwarp`, noms de paramètres pas encore vérifiés →
-écrit dans l'XML seulement si un snippet appris (`inspect_am_xml.py export.xml --learn` sur un export
-contenant un Bend) existe dans `assets/effects_library/` ; sinon le guide le donne « à ajouter à la
-main » avec les clés exactes. La preview simule le pliage (arc de cercle depuis le côté fixe).
+**Bend dans l'XML** (écrit directement, syntaxe de la définition de l'effet dans l'app,
+`assets/effects/bend.xml` de l'APK) : id `com.alightcreative.effects.bendwarp`, paramètres
+`originType` (int : 0 gauche, 1 droite, 2 haut, 3 bas — défaut 3), `amount` (float, = Angle −180…180,
+animé), `offset` (float 0–1, = Début), `oppositeType` (int : 0 figé, 1 plie pareil, 2 plie à l'inverse
+= Avant le début), `highLimit` 0.75 / `lowLimit` 0.25 (Tune Head / Tail). Le preset traduit
+`angle` → `amount`, `start` → `offset`, `origin` → `originType`. Effet **Premium** (abonnement AM),
+comme `zoomblur`, `wave`, `spinblur` : le guide donne l'alternative sans abonnement.
+La preview simule le pliage (arc de cercle depuis le côté fixe).
+
+**Interdit sur une partie découpée** (bras, tête…) : `sway`, `tilt`, `spin_in/out`, `wiggle`, `walk`,
+`keys` sur `rot`, ou des `anim` différentes de celles de son fond → la vérification du plan
+(`am_core.lint_plan`, lancée par la preview et le build) les refuse : une partie se plie (`bend`),
+elle ne tourne pas.
 
 Effets fixes disponibles (`"effect": nom` + paramètres) : `tile`, `motionblur`, `exposure`, `dblur`,
 `zoomblur`, `gaussianblur`, `rgbsep`, `shake`, `glitch`, `saturation`, `brightcont`, `vignette`,
@@ -136,9 +149,20 @@ première et après la dernière keyframe, et le calque FX GLOBAL dure tout l'ed
 | `dark` | Luminosité −0.06, Contraste +0.2, Saturation −0.15, Netteté, Vignette forte |
 | `bw` | Noir & blanc contrasté + netteté |
 
+## Transition INSET (`"transition_in": "inset"`)
+Mesurée sur la vidéo de référence des transitions : 0.4 s avant la coupe, le plan suivant apparaît en
+**petit cadre** (26 % de l'écran, centré, un peu plus bas que le milieu, flou 0.12 s), grandit vite
+puis ralentit jusqu'à ~52 % (Ease Out) pendant que le plan actuel **continue derrière**, puis remplit
+l'écran en **3 images** (Ease In expo + flou de mouvement). Le calque cadre (`INSET -> …`) est créé
+automatiquement : même média, même passage vidéo (`in` − 0.4 s), **même cadrage** (`frame_with`),
+pivot au centre de l'écran, `no_camera`, pas de Tile miroir ; il finit pile au début du plan. Pour une
+scène découpée, le cadre montre l'image d'origine (perso compris) et s'arrête avant que la découpe
+n'apparaisse. Ne la fabrique pas avec des rectangles / masques à la main.
+
 ## Scène perso / partie (`auto_plan.py --scene`)
 Deux calques générés à partir de `cutout.py` : `SCENE FOND` (image avec la découpe repeinte par LaMa,
-`size`/`x`/`y` calculés, `pivot` au centre de l'écran, NI flou NI assombri) et `SCENE PERSO` /
+`size`/`x`/`y` calculés pour mettre le visage dans le haut-milieu de l'écran, `pivot` = le
+**visage** du perso (`focus` du json), NI flou NI assombri ; jamais l'image d'origine = fantôme) et `SCENE PERSO` /
 `SCENE PARTIE` (`<nom>_perso.png`, `fit: none`, `size` = taille du PNG × la même échelle, posé
 exactement sur sa place, **même pivot et mêmes mouvements de caméra que le fond** → collés, rien ne
 dépasse ; animé par l'effet `bend` sur des temps irréguliers : ±22° pour une partie avec `start` 0,

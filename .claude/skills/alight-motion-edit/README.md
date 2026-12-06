@@ -56,3 +56,19 @@ Claude livre :
 - cadrage : la tête reste dans l'image, les zooms vont vers le perso ;
 - passages de clips **sans texte incrusté** (génériques, sous-titres) ; flashs seulement sur les coupes ;
 - méthode pour améliorer le skill à chaque retour (section dans SKILL.md).
+
+## Nouveautés v6 (après retour sur la preview + vidéo de référence des transitions)
+- **Bend écrit dans l'XML** avec la vraie syntaxe d'Alight Motion (lue dans la définition de l'effet de
+  l'app) : `bendwarp`, `originType`, `amount`, `offset`… Les parties découpées se plient au lieu de
+  tourner. Bend, Zoom Blur, Wave Warp et Spin Blur sont signalés 💎 Premium avec une alternative.
+- **Plus de personnage « fantôme »** : le décor sous une découpe est toujours le fond repeint (jamais
+  l'original) ; `cutout.py` repeint plus large si le fond ressemble encore au perso.
+- **Vérification du plan** avant chaque preview / build (`am_core.lint_plan`) : fantôme, découpe
+  décollée, partie du corps qu'on fait tourner, zoom trop serré, pivot sur les pieds → bloquant.
+- **Transition « petit cadre qui grandit »** (inset) mesurée sur la vidéo de référence, et transition
+  « bande » (strip) : `"transition_in": "inset"` / `"strip"`, utilisées aussi par `auto_plan.py`.
+- **Zooms vers le visage** : pivot d'une scène = visage du perso (`focus` du json de cutout.py),
+  zoom en paliers plafonné à 130 %.
+- **Qualité** : preview en pleine résolution par défaut, moins de flou de mouvement et de rotation
+  sur les à-coups (mesurés dans la fourchette des références).
+

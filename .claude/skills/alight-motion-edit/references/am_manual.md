@@ -154,6 +154,17 @@ ralentis sur le beat), ou simule-la avec un zoom en easing **Velocity** (0.85, 0
    pas que c'est un morceau découpé. Garde **Motion Blur** en dernier dans la pile d'effets.
 7. Tune Head / Tune Tail (si ta version les a) : affinent la courbure aux deux bouts ; laisse-les au
    défaut au début.
+8. 💎 Bend est un effet **Premium** (abonnement Alight Motion). Sans abonnement : laisse la partie
+   immobile à sa place (elle suit la caméra avec le décor) — ne la fais JAMAIS tourner à la place.
+
+**Transition « petit cadre qui grandit » (inset)** (à la main) :
+1. Duplique le calque du plan SUIVANT et place la copie au-dessus du plan actuel, 12 images (0.4 s)
+   avant la coupe ; elle finit pile sur la coupe. Garde le même cadrage que le plan suivant.
+2. Clé 1 (début de la copie) : Échelle 26 %, Position un peu plus bas que le centre (+12 % de la
+   hauteur), Flou gaussien 30 → 0 en 4 images.
+3. Clé 2 (3 images avant la coupe) : Échelle 52 %, Position +6 %, easing **Ease Out**.
+4. Clé 3 (sur la coupe) : Échelle 100 %, Position 0, easing **Ease In** fort + Motion Blur.
+5. Le plan suivant commence pile sur la coupe : on ne voit aucun saut.
 
 ## 18. Export
 Exporter → Vidéo → 1080p, 30 ou 60 i/s (même que le projet), débit élevé. Regarde l'aperçu entier

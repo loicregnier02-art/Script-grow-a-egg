@@ -2,7 +2,7 @@
  "title": "Edit",
  "fps": 30,
  "width": 1080,
- "height": 1920,
+ "height": 1080,
  "duration": 14.034,
  "audio": "song.mp3",
  "audio_start": 0.0,
@@ -192,15 +192,9 @@
      "amount": 1.62,
      "deg": -17.3,
      "dur": 0.58
-    },
-    {
-     "p": "zoom_transition_out",
-     "at": 7.218,
-     "amount": 1.69,
-     "dur": 0.4
     }
    ],
-   "motion_blur": 1.45
+   "motion_blur": 1.3
   },
   {
    "type": "image",
@@ -209,32 +203,32 @@
    "start": 7.218,
    "end": 8.15,
    "size": [
-    1996.8,
-    1996.8
+    1123.2,
+    1123.2
    ],
-   "x": 518.7,
-   "y": 921.6,
+   "x": 534.6,
+   "y": 533.2,
    "pivot": [
     540.0,
-    960.0
+    410.4
    ],
-   "motion_blur": 1.8,
+   "motion_blur": 1.4,
    "anim": [
-    {
-     "p": "zoom_settle",
-     "at": 7.218,
-     "amount": 1.68,
-     "deg": 8.4,
-     "dur": 0.71
-    },
     {
      "p": "drift",
      "start": 7.218,
      "end": 8.15,
-     "dx": -14,
+     "dx": 14,
      "dy": -18
+    },
+    {
+     "p": "zoom_transition_out",
+     "at": 8.15,
+     "amount": 1.7,
+     "dur": 0.4
     }
    ],
+   "_source": "cutarm/cowboys_source.png",
    "note": "image d'origine avec la partie découpée REPEINTE (cutout.py) : quand la partie se plie, on voit le décor repeint derrière, pas un trou"
   },
   {
@@ -244,30 +238,29 @@
    "start": 7.218,
    "end": 8.15,
    "size": [
-    319.9,
-    1536.4
+    179.9,
+    864.2
    ],
-   "x": 540.0,
-   "y": 1151.8,
+   "x": 546.6,
+   "y": 662.7,
    "fit": "none",
    "pivot": [
     540.0,
-    960.0
+    410.4
    ],
    "anim": [
-    {
-     "p": "zoom_settle",
-     "at": 7.218,
-     "amount": 1.68,
-     "deg": 8.4,
-     "dur": 0.71
-    },
     {
      "p": "drift",
      "start": 7.218,
      "end": 8.15,
-     "dx": -14,
+     "dx": 14,
      "dy": -18
+    },
+    {
+     "p": "zoom_transition_out",
+     "at": 8.15,
+     "amount": 1.7,
+     "dur": 0.4
     }
    ],
    "fx": [
@@ -281,9 +274,90 @@
      "origin": "top"
     }
    ],
-   "motion_blur": 1.6,
+   "motion_blur": 1.4,
    "mirror_edges": false,
    "note": "découpe précise (cutout.py) posée EXACTEMENT sur sa place, même taille, mêmes mouvements de caméra que le décor. Animation = effet BEND (Plier), côté fixe = haut (l'articulation) : elle se plie comme un vrai membre au lieu de tourner comme un morceau collé."
+  },
+  {
+   "type": "image",
+   "label": "INSET -> SCENE FOND",
+   "start": 6.818,
+   "end": 7.218,
+   "pivot": [
+    540.0,
+    540.0
+   ],
+   "mirror_edges": false,
+   "no_camera": true,
+   "motion_blur": 1.6,
+   "anim": [
+    {
+     "p": "keys",
+     "prop": "scale",
+     "keys": [
+      [
+       6.818,
+       0.26
+      ],
+      [
+       7.118,
+       0.52,
+       "out"
+      ],
+      [
+       7.218,
+       1.0,
+       "expo_in"
+      ]
+     ]
+    },
+    {
+     "p": "keys",
+     "prop": "pos",
+     "keys": [
+      [
+       6.818,
+       [
+        0,
+        130
+       ]
+      ],
+      [
+       7.118,
+       [
+        0,
+        65
+       ],
+       "out"
+      ],
+      [
+       7.218,
+       [
+        0,
+        0
+       ],
+       "expo_in"
+      ]
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "p": "blur_in",
+     "at": 6.818,
+     "dur": 0.12,
+     "strength": 0.3
+    }
+   ],
+   "note": "TRANSITION INSET (réf.) : le plan suivant apparaît en petit cadre en bas au centre, grandit vite puis ralentit (~50 % de l'écran) pendant que le plan actuel continue derrière, puis remplit l'écran en 3 images avec flou de mouvement. Même cadrage que le plan suivant.",
+   "src": "cutarm/cowboys_source.png",
+   "size": [
+    1123.2,
+    1123.2
+   ],
+   "x": 534.6,
+   "y": 533.2,
+   "fit": "none"
   },
   {
    "type": "video",
@@ -293,14 +367,26 @@
    "end": 9.996,
    "anim": [
     {
-     "p": "push",
-     "at": 8.200000000000001,
-     "amount": 1.105,
-     "dur": 1.55,
-     "ease": "inout"
+     "p": "zoom_settle",
+     "at": 8.15,
+     "amount": 1.79,
+     "deg": -11.0,
+     "dur": 1.13
+    },
+    {
+     "p": "rock",
+     "start": 8.15,
+     "end": 9.846,
+     "beats": [
+      8.15,
+      9.065
+     ],
+     "deg": 4.4,
+     "zoom": 0.06,
+     "seed": 9
     }
    ],
-   "motion_blur": 1.45,
+   "motion_blur": 1.3,
    "in": 0.5
   },
   {
@@ -323,7 +409,7 @@
      "dur": 0.4
     }
    ],
-   "motion_blur": 1.45
+   "motion_blur": 1.3
   },
   {
    "type": "image",
@@ -347,7 +433,7 @@
      "dy": 18
     }
    ],
-   "motion_blur": 1.45
+   "motion_blur": 1.3
   },
   {
    "type": "video",
@@ -369,7 +455,7 @@
      "dur": 0.4
     }
    ],
-   "motion_blur": 1.45,
+   "motion_blur": 1.3,
    "in": 2.0
   },
   {
@@ -399,39 +485,16 @@
      "dur": 0.32999999999999996
     }
    ],
-   "motion_blur": 1.45,
+   "motion_blur": 1.3,
    "in": 0.5
   },
   {
    "type": "text",
-   "text": "SOUNDMAN BEING A PICKY EATER IN THE ANIME",
-   "label": "CAPTION",
-   "start": 0.0,
-   "end": 6.294,
-   "y": 1229,
-   "size": 60,
-   "weight": 800,
-   "wrap": 885,
-   "font": "Montserrat",
-   "outline": 6,
-   "color": "#ffffffff",
-   "anim": [
-    {
-     "p": "pop_in",
-     "at": 0.12,
-     "dur": 0.3
-    }
-   ],
-   "motion_blur": null,
-   "style_note": "blanc, gras, contour noir 6-8 px + ombre portée douce (Bordure & Ombre)"
-  },
-  {
-   "type": "text",
-   "text": "-PSEUDO-",
+   "text": "-TEST-",
    "label": "SIGNATURE",
    "start": 0,
    "end": 14.034,
-   "y": 1786,
+   "y": 1004,
    "size": 30,
    "weight": 600,
    "opacity": 0.55,
@@ -450,90 +513,90 @@
   {
    "p": "burst",
    "at": 6.294,
-   "amp": 114,
-   "rot": 3.5,
+   "amp": 88,
+   "rot": 2.7,
    "dur": 0.2
   },
   {
    "p": "hit",
    "at": 6.769,
    "amp": 63,
-   "rot": 1.4,
+   "rot": 1.0,
    "dur": 0.13,
    "zoom": 1.0
   },
   {
    "p": "burst",
    "at": 7.218,
-   "amp": 115,
-   "rot": 3.6,
+   "amp": 89,
+   "rot": 2.8,
    "dur": 0.2
   },
   {
    "p": "hit",
    "at": 7.697,
    "amp": 49,
-   "rot": 1.4,
+   "rot": 1.0,
    "dur": 0.13,
    "zoom": 1.0
   },
   {
    "p": "burst",
    "at": 9.996,
-   "amp": 133,
-   "rot": 3.7,
+   "amp": 104,
+   "rot": 2.9,
    "dur": 0.2
   },
   {
    "p": "hit",
    "at": 10.451,
    "amp": 93,
-   "rot": 2.1,
+   "rot": 1.4,
    "dur": 0.17,
    "zoom": 1.0
   },
   {
    "p": "burst",
    "at": 10.913,
-   "amp": 120,
-   "rot": 3.9,
+   "amp": 93,
+   "rot": 3.0,
    "dur": 0.2
   },
   {
    "p": "hit",
    "at": 11.389,
    "amp": 58,
-   "rot": 1.4,
+   "rot": 1.0,
    "dur": 0.13,
    "zoom": 1.0
   },
   {
    "p": "burst",
    "at": 11.836,
-   "amp": 128,
-   "rot": 3.5,
+   "amp": 100,
+   "rot": 2.7,
    "dur": 0.2
   },
   {
    "p": "hit",
    "at": 12.298,
    "amp": 92,
-   "rot": 2.1,
+   "rot": 1.4,
    "dur": 0.17,
    "zoom": 1.0
   },
   {
    "p": "burst",
    "at": 12.76,
-   "amp": 138,
-   "rot": 3.6,
+   "amp": 109,
+   "rot": 2.8,
    "dur": 0.2
   },
   {
    "p": "hit",
    "at": 13.235,
    "amp": 58,
-   "rot": 1.4,
+   "rot": 1.0,
    "dur": 0.13,
    "zoom": 1.0
   },
@@ -541,7 +604,7 @@
    "p": "hit",
    "at": 13.684,
    "amp": 76,
-   "rot": 2.1,
+   "rot": 1.4,
    "dur": 0.17,
    "zoom": 1.0
   }

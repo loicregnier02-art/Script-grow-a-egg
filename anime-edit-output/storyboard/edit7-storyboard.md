@@ -110,3 +110,56 @@ Les anciens effets (whip, spin, zoom-through, glitch, atterrissages) restent sur
 - Calques des images refaits plus grands : image 1 × 3,4, image 2 × 2 (`roto7.py --uhd`).
 - Le projet Alight Motion reste en 1080 (mêmes positions) mais tous les médias sont en 4K : à
   l'export, choisir la résolution 4K (2160p).
+
+## v3 : refait avec le skill alight-motion-edit v6 (`scripts/edit7v3.py`)
+
+Retour sur la v2 : transitions « pas ouf » (cartes, blocs et rideaux faits à la main avec des rectangles),
+parties découpées qu'on faisait tourner, trop de flou. La v3 n'utilise plus que les outils du skill v6.
+
+### Transitions (une par coupe, 23 coupes)
+
+| type | plans | comment |
+|---|---|---|
+| **inset** (la transition de la vidéo de référence) | i02, k01, k06, f01 | 0,4 s avant la coupe le plan suivant apparaît en petit cadre (26 %) en bas au centre, grandit vite puis ralentit (~52 %) pendant que le plan actuel continue derrière, puis remplit l'écran en 3 images (Ease In expo + flou de mouvement). Calque créé par `core.make_inset`, même cadrage que le plan (`frame_with`). Le cadre lit un fichier qui commence 0,47 s plus tôt (`<clip>_pre.mp4`) : il montre la vraie suite du plan, sans avoir à couper le clip dans AM |
+| **strip** | i07, f02 | le plan s'ouvre depuis une fine bande verticale (échelle X 0,04 → 1 en 0,2 s), le plan d'avant reste visible sur les côtés |
+| zoom-through | i05, k05, f04, drop | le plan sortant accélère en zoom, l'entrant atterrit (zoom_settle, 60–85 % du plan) |
+| whip | i04, k03, i13 | glissé + flou directionnel |
+| glitch | i08, k04, K2 | Random Displace + RGB sur la coupe |
+| spin | i09 | |
+| coupe sèche | i03, i06, i10, k02, k07, f03 | ~1/3 des coupes, comme les refs |
+
+### Images 1 et 2 : décor repeint + parties qui se plient
+- Découpe `cutout.py --mask` (contours tracés à la main repris de la v2, SAM corrigé pour les images non carrées),
+  enchaînée de la partie la plus en avant à la plus en arrière : le dernier `_fond.png` a toutes les parties
+  repeintes (LaMa).
+- Image 1 : tête de Kira, bras droit, avant-bras gauche, jambe avant, jambe arrière, tête de Killer Queen.
+  Image 2 : main droite et main gauche de Killer Queen, tête de Kira, tête de Killer Queen.
+- Chaque partie est posée EXACTEMENT sur sa place, même pivot (le visage) et mêmes mouvements que le décor
+  (`lint_plan` : 0 erreur). Elle se **plie** avec l'effet Bend (côté fixe = l'articulation), sur des temps
+  irréguliers ; les deux jambes de l'image 1 plient en alternance (la marche). Aucune rotation de partie.
+- Image 1 : drop = flash 1.0 + RGB + zoom blur + atterrissage 162 % sur 1,3 s, petite montée d'élan puis
+  plongée vers les jambes en Ease « velocity » (lent - très rapide - lent), zoom en paliers sur les temps.
+- Image 2 : zoom en paliers sur Kira (mesure secouée), puis traversée lente de Killer Queen vers Kira en se
+  balançant (mesure calme). Braises / bulles et lueur en Écran par-dessus.
+
+### Shakes et flashs (valeurs du skill, dans `plan["camera"]`)
+- Mesures `..####.####.` (`#` secouée) : burst 85–110 px × 1,3 sur les coupes, hit sur chaque temps (forts
+  75–95 px, faibles 55–70 px, × 1,3 après `review_edit`), petit hit sur la moitié des coupes calmes.
+- Flash 0,35 seulement sur les coupes des mesures secouées ; flash 1,2 + extinction TV à la fin.
+
+### Contrôle qualité
+`review_edit.py` (profil des 4 références) et `motion_curves.py` sur la preview pleine définition, jusqu'à ne
+plus avoir de problème bloquant. Résultats dans `render/edit7v3/review.md` :
+- calme 32 % (réf 22–40), flou 29 % (26–33), force des à-coups 4,58 (4,25–5,41), 3,7 à-coups/s, zooms 3,29,
+  94 % des temps secoués après le drop, 23/23 coupes sur un temps, couleurs dans la plage des refs ;
+- reste « rotation par à-coup » 2,08 (réf 1,5–1,6) : elle vient surtout du contenu des extraits (les
+  rotations des shakes ont été baissées de 40 % sans que la mesure bouge beaucoup) ;
+- « texte incrusté » signalé sur un plan de Bakugo : faux positif vérifié à l'œil (mèches de cheveux et
+  hachures prises pour une ligne de texte ; le plan signalé change d'un rendu à l'autre).
+
+Corrections apportées au skill pendant cette v3 :
+- `cutout.py` : SAM recevait une image non carrée déformée (masques décalés) → l'image est complétée en carré ;
+  nouvelles options `--add` / `--remove` (points pour guider SAM) et `--mask` (contour fourni) ;
+- `am_core.lint_plan` : une partie devait être à moins de 400 px du centre de son fond, ce qui refusait les
+  jambes d'une image 9:16 → la partie doit être posée SUR son fond (dans son rectangle) ;
+- `build_am_xml.py` : le guide plantait sur un easing en courbe (liste de 4 nombres) → affiché « courbe … ».

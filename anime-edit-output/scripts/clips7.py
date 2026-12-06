@@ -64,6 +64,11 @@ CARDS = {'i05_reze_denji_fete': 0.42, 'i09_reze_bleu': 0.45, 'k02_kira_killer_qu
          'k06_killer_queen_rouge': 0.45, 'f04_bakugo_feu': 0.45}
 CARD_LEAD = 0.42
 
+# transition « inset » du skill v6 : le calque cadre montre le plan suivant à partir de `in` - 0,4 s.
+# Ces extraits commencent donc 14 images (0,467 s) AVANT le début du plan ; le plan utilise in = PREROLL.
+PREROLL = 14 / 30
+INSET_KEYS = {'i02_bakugo_poing', 'k01_aura_crane', 'k06_killer_queen_rouge', 'f01_explosion_poing'}
+
 
 def read_frames(path, t0, dur, cx):
     pr = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
@@ -123,12 +128,14 @@ def main():
     model = os.path.join(a.models, 'realesrgan_anime6b.onnx')
     info = {}
     for key, vid, t0, nb, cx in ALL:
-        dur = nb * B + 0.12
-        dst = os.path.join(a.out, key + '.mp4')
-        info[key] = dict(src=vid, t=t0, beats=nb, cx=cx, dur=round(dur, 3), file=key + '.mp4')
+        pre = PREROLL if key in INSET_KEYS else 0.0
+        dur = nb * B + 0.12 + pre
+        name = key + ('_pre' if pre else '') + '.mp4'
+        dst = os.path.join(a.out, name)
+        info[key] = dict(src=vid, t=t0, beats=nb, cx=cx, dur=round(dur, 3), file=name, **{'in': round(pre, 4)})
         if (a.only and key not in a.only.split(',')) or (not a.only and not a.force and os.path.exists(dst)):
             continue
-        fr = read_frames(os.path.join(a.src, vid), t0, dur, cx)
+        fr = read_frames(os.path.join(a.src, vid), t0 - pre, dur, cx)
         out = upscale(fr, a, model)
         encode(out, dst)
         print(key, len(out), 'images', flush=True)

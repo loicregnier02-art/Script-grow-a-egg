@@ -2,7 +2,8 @@
 """Render an MP4 of a plan (the same keyframes that go in the XML).
 
   python3 preview_plan.py plan.json --out preview.mp4            # quick check (scale 0.5)
-  python3 preview_plan.py plan.json --out edit.mp4 --final       # full 1080x1920, all CPU cores
+  python3 preview_plan.py plan.json --out edit.mp4 --final       # full 1080x1920, all CPU cores, best quality
+  (default = full resolution too; --fast = half resolution for quick checks only)
           [--scale 0.5] [--jobs 4] [--media-dir DIR] [--from 4 --to 9] [--frames-sheet sheet.png]
 
 Purpose: check timing on the music, framing, motion and the feel of the hits, and
@@ -235,11 +236,11 @@ class LayerR:
         pr = next((p for k, p in self.fx if k == "bend"), None)
         if pr is None:
             return None, 0
-        ang = self.fxval(pr, "angle", t)
+        ang = self.fxval(pr, "amount", t)
         if abs(ang) < 0.05:
             return None, 0
-        org = {v: k for k, v in core.BEND_ORIGINS.items()}.get(int(self.fxval(pr, "origin", t)), "bottom")
-        return bend_image(self.src, ang, float(self.fxval(pr, "start", t)), org)
+        org = {v: k for k, v in core.BEND_ORIGINS.items()}.get(int(self.fxval(pr, "originType", t)), "bottom")
+        return bend_image(self.src, ang, float(self.fxval(pr, "offset", t)), org)
 
     def render(self, t, size):
         """Premultiplied float32 (H, W, 4) of this layer alone at time t."""
@@ -594,7 +595,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("plan")
     ap.add_argument("--out", default="preview.mp4")
-    ap.add_argument("--scale", type=float, default=0.5)
+    ap.add_argument("--scale", type=float, help="1 = full resolution (default), 0.5 = half")
+    ap.add_argument("--fast", action="store_true", help="half resolution, quick check only (never deliver it)")
+    ap.add_argument("--force", action="store_true", help="render even if the plan check finds blocking errors")
     ap.add_argument("--final", action="store_true", help="full resolution, all cores, high quality")
     ap.add_argument("--jobs", type=int, default=0, help="processes (default: all cores)")
     ap.add_argument("--crf", type=int)
@@ -609,7 +612,10 @@ def main():
     a = ap.parse_args()
     if not shutil.which("ffmpeg"):
         sys.exit("ffmpeg est requis")
-    scale = 1.0 if a.final else a.scale
+    scale = 1.0 if a.final else (a.scale or (0.5 if a.fast else 1.0))
+    plan, md = load(a.plan, a.media_dir, not a.no_frame, not a.no_ai)
+    print("vérification du plan (fantômes, parties qui tournent, zooms) :")
+    core.check_plan(plan, md, force=a.force)
     jobs = a.jobs or os.cpu_count() or 1
     render(a.plan, a.out, scale, a.media_dir, a.t_from, a.t_to, a.frames_sheet, not a.no_audio,
            not a.no_frame, not a.no_ai, jobs, a.crf)

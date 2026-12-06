@@ -1,6 +1,17 @@
 # Edit — livrables et import dans Alight Motion (iPhone)
 
-## Edit 7 « Kira / Killer Queen » (le plus récent)
+## Edit 7 « Kira / Killer Queen » v3 (le plus récent, skill alight-motion-edit v6)
+
+- `render/edit7v3/edit7.mp4` : la vidéo finie en **4K** (2160 × 2160, 30 i/s, 22,5 s, H.264, AAC).
+- `render/edit7v3/edit7_kira_v3.zip` : le projet Alight Motion (XML, extraits 4K, décors repeints et parties
+  découpées des 2 images, musique coupée, `GUIDE_MONTAGE.md`). Projet en 1080, médias en 4K : exporter en 2160p.
+- Ce qui change (transitions inset / strip du skill, parties qui se plient avec Bend, shakes du skill) :
+  `storyboard/edit7-storyboard.md`, section « v3 ».
+- Effets Premium d'AM utilisés : Bend (Plier) et Zoom Blur ; le guide donne l'alternative sans abonnement.
+
+Import : même méthode que pour la v2 ci-dessous, avec le dossier `Téléchargements/edit7_kira_v3/`.
+
+## Edit 7 « Kira / Killer Queen » v2
 
 - `render/edit7/edit7.mp4` : la vidéo finie en **4K** (2160 × 2160, 30 i/s, 22,5 s, H.264, AAC).
 - `render/edit7/edit7_kira.zip` : le projet Alight Motion (78 calques, 99 effets, 49 repères sur les temps,
