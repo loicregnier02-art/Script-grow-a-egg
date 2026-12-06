@@ -57,6 +57,13 @@ END = [
 ]
 ALL = INTRO + KIRA_CLIPS + END
 
+# transition « carte » (comme la référence) : le plan suivant arrive en petite carte 16:9 qui monte,
+# grandit puis remplit l'écran. Il faut 0,42 s d'images AVANT le début du plan : <clé>_carte.mp4.
+# valeur = centre vertical de la bande 16:9 dans le carré (0 = haut, 1 = bas)
+CARDS = {'i05_reze_denji_fete': 0.42, 'i09_reze_bleu': 0.45, 'k02_kira_killer_queen': 0.40,
+         'k06_killer_queen_rouge': 0.45, 'f04_bakugo_feu': 0.45}
+CARD_LEAD = 0.42
+
 
 def read_frames(path, t0, dur, cx):
     pr = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
@@ -72,13 +79,31 @@ def read_frames(path, t0, dur, cx):
 
 
 def encode(frames, dst):
-    enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{S}x{S}',
+    h, w = frames[0].shape[:2]
+    enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}',
                             '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '14', '-preset', 'slow',
                             '-pix_fmt', 'yuv420p', dst], stdin=subprocess.PIPE)
     for f in frames:
         enc.stdin.write(f.tobytes())
     enc.stdin.close()
     enc.wait()
+
+
+def upscale(fr, a, model):
+    if a.fast:
+        return [cv2.resize(f, (S, S), interpolation=cv2.INTER_LANCZOS4) for f in fr]
+    if S > 1080:
+        # 4K : IA x4 sur la source native (360 px -> 1440), puis Lanczos jusqu'à 2160 + netteté légère
+        out = []
+        for f in fr:
+            u = cv2.resize(superres.esrgan4(f, model, tile=max(f.shape[:2])), (S, S), interpolation=cv2.INTER_LANCZOS4)
+            bl = cv2.GaussianBlur(u, (0, 0), 1.2)
+            out.append(cv2.addWeighted(u, 1.35, bl, -0.35, 0))
+        return out
+    # 360 px -> 270 px avant l'IA (x4 = 1080 direct) : 45 % de calcul en moins, même rendu à 1080
+    small = [cv2.resize(f, (270, 270), interpolation=cv2.INTER_AREA) if f.shape[0] > 280 else f for f in fr]
+    return [cv2.resize(superres.esrgan4(f, model, tile=max(f.shape[:2])), (S, S), interpolation=cv2.INTER_AREA)
+            for f in small]
 
 
 def main():
@@ -89,7 +114,11 @@ def main():
     ap.add_argument('--only', default='')
     ap.add_argument('--fast', action='store_true', help='Lanczos + netteté (brouillon rapide), sans IA')
     ap.add_argument('--force', action='store_true')
+    ap.add_argument('--uhd', action='store_true', help='4K : 2160 x 2160 (IA sur la source native, puis x1,5)')
     a = ap.parse_args()
+    global S
+    if a.uhd:
+        S = 2160
     os.makedirs(a.out, exist_ok=True)
     model = os.path.join(a.models, 'realesrgan_anime6b.onnx')
     info = {}
@@ -100,15 +129,23 @@ def main():
         if (a.only and key not in a.only.split(',')) or (not a.only and not a.force and os.path.exists(dst)):
             continue
         fr = read_frames(os.path.join(a.src, vid), t0, dur, cx)
-        if a.fast:
-            out = [cv2.resize(f, (S, S), interpolation=cv2.INTER_LANCZOS4) for f in fr]
-        else:
-            # 360 px -> 270 px avant l'IA (x4 = 1080 direct) : 45 % de calcul en moins, même rendu à 1080
-            small = [cv2.resize(f, (270, 270), interpolation=cv2.INTER_AREA) if f.shape[0] > 280 else f for f in fr]
-            out = [cv2.resize(superres.esrgan4(f, model, tile=max(f.shape[:2])), (S, S), interpolation=cv2.INTER_AREA)
-                   for f in small]
+        out = upscale(fr, a, model)
         encode(out, dst)
         print(key, len(out), 'images', flush=True)
+    for key, vid, t0, nb, cx in ALL:
+        if key not in CARDS:
+            continue
+        dst = os.path.join(a.out, key + '_carte.mp4')
+        info[key]['card'] = key + '_carte.mp4'
+        info[key]['card_lead'] = CARD_LEAD
+        if (a.only and key not in a.only.split(',')) or (not a.only and not a.force and os.path.exists(dst)):
+            continue
+        fr = read_frames(os.path.join(a.src, vid), max(0.0, t0 - CARD_LEAD), CARD_LEAD + 0.04, cx)
+        out = upscale(fr, a, model)
+        bh = int(round(S * 9 / 16)) // 2 * 2
+        y0 = int(np.clip(round(CARDS[key] * S - bh / 2), 0, S - bh))
+        encode([f[y0:y0 + bh] for f in out], dst)
+        print(key, 'carte', len(out), 'images', flush=True)
     with open(os.path.join(a.out, 'clips.json'), 'w') as fh:
         json.dump(info, fh, ensure_ascii=False, indent=1)
 

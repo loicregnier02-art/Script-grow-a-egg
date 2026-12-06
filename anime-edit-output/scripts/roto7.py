@@ -172,6 +172,14 @@ def register():
 
 register()
 
+# 4K : calques agrandis davantage (image 1 : 675 px de large -> x3,4 ; image 2 : 1200 px -> x2)
+SR_UHD = {'K1': 3.4, 'K2': 2.0}
+
+
+def use_uhd():
+    for k, v in SR_UHD.items():
+        roto6.ROTO[k]['sr'] = v
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -179,7 +187,10 @@ def main():
     ap.add_argument('--models', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--only', default='K1,K2')
+    ap.add_argument('--uhd', action='store_true', help='calques pour un rendu 4K (agrandissement plus fort)')
     a = ap.parse_args()
+    if a.uhd:
+        use_uhd()
     man_path = os.path.join(a.out, 'layer-manifest.json')
     manifest = json.load(open(man_path)) if os.path.exists(man_path) else {}
     for name in a.only.split(','):

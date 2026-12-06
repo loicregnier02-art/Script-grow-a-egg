@@ -75,3 +75,38 @@ se resserrent sur les temps), tête de Kira (hoche) ; ambiance = lueur rose + bu
   déjà présent dans les extraits twixtor.
 - L'image 1 est haute (9:16) dans un cadre carré. Les têtes sont tout en haut du dessin, donc
   elles restent près du bord du cadre.
+
+## v2 : mouvements non linéaires, transitions de la référence, 4K
+
+Demande : « quand tu as baissé le truc sur l'animation c'est trop linéaire », « met qualité 4K »,
+« pour les transitions fait des transitions de ce style » (vidéo de référence, non versionnée :
+`assets/source/edit7/ref_transitions.mp4`).
+
+### Descente de caméra sur l'image 1
+Avant : la caméra restait fixe, sautait vers les jambes en 1 image, puis dérivait en ligne droite.
+Maintenant (`FRAMES` / `FOCUS` dans `scripts/edit7.py`) :
+1. push lent avec easing doux (ease in-out) ;
+2. petite montée d'élan juste avant (anticipation) ;
+3. plongée vers les jambes en 0,4 s : départ lent, très rapide au milieu, arrivée amortie
+   (courbe de Bézier 0,66 / 0 / 0,2 / 1), avec flou de mouvement ;
+4. elle dépasse un peu puis revient doucement (ease out), puis dérive en ease in-out.
+Le point autour duquel la caméra zoome glisse avec la même courbe (plus de saut). Le shake du
+temps de la plongée est réduit pour que le mouvement se lise.
+
+### Transitions copiées de la référence (analysées image par image)
+| transition | ce qu'on voit | où |
+|---|---|---|
+| **carte** | le plan suivant arrive en petite carte 16:9 qui surgit du bas avec du flou, ralentit, flotte en grandissant, puis accélère jusqu'à remplir l'écran | intro (Reze et Denji, Reze en bleu), Kira + Killer Queen, Killer Queen rouge, fin (Bakugo dans le feu) |
+| **rideau vertical flou** | l'image monte, la suivante arrive du bas avec un gros flou vertical | Bakugo qui crie, explosion de la fin |
+| **zoom flou + blocs pixel** | zoom flou sur la coupe, petits carrés glitch pendant 2-3 images | sourire rouge, œil vert, sourire de Kira, visage illuminé |
+| **petites cartes** | des vignettes d'autres plans sautent dans les coins sur les temps | les 4 temps calmes de la fin |
+
+Les anciens effets (whip, spin, zoom-through, glitch, atterrissages) restent sur les autres coupes.
+
+### 4K
+- Rendu final en 2160 × 2160.
+- Extraits : Real-ESRGAN anime sur la source native (360 px → 1440), puis agrandissement doux
+  jusqu'à 2160 et netteté légère (`clips7.py --uhd`).
+- Calques des images refaits plus grands : image 1 × 3,4, image 2 × 2 (`roto7.py --uhd`).
+- Le projet Alight Motion reste en 1080 (mêmes positions) mais tous les médias sont en 4K : à
+  l'export, choisir la résolution 4K (2160p).

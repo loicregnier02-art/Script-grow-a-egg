@@ -53,25 +53,36 @@ PRE = 12                     # temps avant le drop
 TAIL = 0.35                  # extinction TV après le dernier temps
 
 # cadrage des images : [(temps du plan, (cx, cy, largeur vue) en px de l'image d'origine, easing)]
+# image 1 : push lent, petite montée d'élan, plongée rapide vers les jambes (départ lent, très rapide
+# au milieu, arrivée amortie, dépasse un peu) puis retour doux. Aucun segment linéaire.
+SWOOP = (0.66, 0.0, 0.2, 1.0)
+CARD_END = 1.15                       # échelle de la carte à la coupe (le plein écran démarre à 115 %)
+CARD_IN = (0.5, 0.0, 0.78, 0.55)      # la carte accélère pour remplir l'écran
 FRAMES = {
-    'K1': [(0, (330, 345, 650), None), (3.9, (330, 360, 640), 'linear'), (4.0, (345, 760, 675), 'expo_out'),
-           (8, (345, 735, 660), 'linear')],
+    'K1': [(0, (330, 345, 650), None), (2.6, (330, 355, 628), 'inout'), (3.4, (326, 318, 606), 'inout'),
+           (4.3, (345, 800, 700), SWOOP), (5.1, (345, 752, 668), 'out'), (8, (345, 728, 640), 'inout')],
     'K2': [(0, (600, 590, 1150), None), (8, (640, 600, 1060), 'inout')],
 }
 
 
 # point (px de l'image d'origine) autour duquel la caméra zoome et tourne : les têtes, puis les jambes
+# (il glisse avec la même courbe que la plongée : pas de saut)
 FOCUS = {
-    'K1': [(0, (300, 150)), (4.0, (340, 720))],
-    'K2': [(0, (650, 430))],
+    'K1': [(0, (300, 150), None), (3.4, (300, 150), None), (4.3, (340, 740), SWOOP)],
+    'K2': [(0, (650, 430), None)],
 }
 
 
 def focus_screen(name, tb, F, k_sr):
-    p = FOCUS[name][0][1]
-    for t0, q in FOCUS[name]:
-        if tb >= t0 - 0.02:
-            p = q
+    keys = FOCUS[name]
+    p = keys[0][1]
+    for (t0, a, _), (t1, b, ez) in zip(keys, keys[1:]):
+        if tb >= t1:
+            p = b
+        elif tb > t0:
+            u = ease(ez, (tb - t0) / max(t1 - t0, 1e-6))
+            p = tuple(x + (y - x) * u for x, y in zip(a, b))
+            break
     x, y, _ = F @ np.array([p[0] * k_sr, p[1] * k_sr, 1.0])
     return np.clip([x, y], [0.15 * W, 0.12 * H], [0.85 * W, 0.88 * H])
 
@@ -211,33 +222,36 @@ def build(src, layers_dir, out, bm_json, clips_dir='clips'):
     # shake  : 'calm' | 'light' (pré-drop) | 'phrase' (chaque temps secoue, force irrégulière)
     R = {
         'i01_reze_cafe': dict(enter='fade', inside=('zoom_in', 1.08), shake='calm'),
-        'i02_bakugo_poing': dict(enter='settle', settle=(1.3, 8, 0.42), shake='light'),
-        'i03_reze_sourire_rouge': dict(enter='dry', inside=('push', 1.12), shake='light'),
-        'i04_bakugo_cri': dict(enter='whip_l', shake='light'),
-        'i05_reze_denji_fete': dict(enter='dry', stab=True, inside=('zoom_in', 1.06), shake='light'),
+        'i02_bakugo_poing': dict(enter='settle', settle=(1.14, 6, 0.4), shake='light'),
+        'i03_reze_sourire_rouge': dict(enter='blocks', inside=('push', 1.12), shake='light'),
+        'i04_bakugo_cri': dict(enter='wipe_up', shake='light'),
+        'i05_reze_denji_fete': dict(enter='card', stab=True, inside=('zoom_in', 1.06), shake='light'),
         'i06_bakugo_oeil': dict(enter='settle', settle=(1.4, -10, 0.42), shake='light'),
-        'i07_reze_oeil_vert': dict(enter='dry', inside=('push', 1.1), shake='light'),
+        'i07_reze_oeil_vert': dict(enter='blocks', inside=('push', 1.1), shake='light'),
         'i08_vilain_bulles': dict(enter='whip_r', shake='light'),
-        'i09_reze_bleu': dict(enter='settle', settle=(1.3, 12, 0.4), shake='light'),
-        'i10_reze_rouge': dict(enter='dry', stab=True, shake='phrase', f=[0.8]),
-        'i13_bakugo_feu': dict(enter='whip_l', shake='phrase', f=[1.0], exit='zoom'),
+        'i09_reze_bleu': dict(enter='card', shake='light'),
+        'i10_reze_rouge': dict(enter='dry', stab=True, shake='light'),
+        'i13_bakugo_feu': dict(enter='whip_l', shake='phrase', f=[0.7], exit='zoom'),
         'K1': dict(enter='drop', settle=(1.8, -14, 1.6), shake='phrase',
-                   f=[1.0, 1.0, 0.7, 1.2, 1.15, 0.8, 1.1, 1.25], exit='zoom', exit_zoom=1.65),
+                   f=[0.95, 0.9, 0.6, 1.1, 0.4, 0.7, 1.0, 1.15], exit='zoom', exit_zoom=1.65),
         'k01_aura_crane': dict(enter='settle', settle=(1.7, 16, 0.75), shake='phrase', f=[1.0, 0.8]),
-        'k02_kira_killer_queen': dict(enter='dry', inside=('push', 1.15, 1), shake='phrase', f=[0.9, 1.1]),
+        'k02_kira_killer_queen': dict(enter='card', inside=('push', 1.15, 1), shake='phrase', f=[0.9, 1.1]),
         'k03_oeil': dict(enter='whip_r', shake='phrase', f=[0.9]),
-        'k04_sourire': dict(enter='dry', shake='phrase', f=[1.2]),
-        'k05_coup_de_poing': dict(enter='spin', shake='phrase', f=[0.8, 1.15], exit='zoom', exit_zoom=1.6),
-        'k06_killer_queen_rouge': dict(enter='zoom', steps=0.07, shake='phrase', f=[1.0, 0.9]),
+        'k04_sourire': dict(enter='blocks', shake='phrase', f=[1.2]),
+        'k05_coup_de_poing': dict(enter='spin', shake='phrase', f=[0.8, 1.15]),
+        'k06_killer_queen_rouge': dict(enter='card', steps=0.07, shake='phrase', f=[1.0, 0.9]),
         'k07_bites_the_dust': dict(enter='dry', inside=('rock', 8), shake='phrase', f=[1.1, 1.25], exit='glitch'),
         'K2': dict(enter='glitch', settle=(1.5, 12, 2.0), steps=0.055, shake='phrase',
                    f=[1.0, 0.75, 1.1, 0.85, 1.2, 0.8, 1.05, 1.25], exit='zoom', exit_zoom=1.7),
         'f01_explosion_poing': dict(enter='zoom', settle=(1.75, -16, 0.8), shake='phrase', f=[1.1, 1.0]),
-        'f02_bakugo_lumiere': dict(enter='dry', shake='phrase', f=[1.2]),
-        'f03_explosion': dict(enter='whip_up', shake='phrase', f=[1.0]),
-        'f04_bakugo_feu': dict(enter='dry', inside=('zoom_in', 1.2), shake='calm', last=True),
+        'f02_bakugo_lumiere': dict(enter='blocks', shake='phrase', f=[1.2]),
+        'f03_explosion': dict(enter='wipe_up', shake='phrase', f=[1.0]),
+        'f04_bakugo_feu': dict(enter='card', inside=('zoom_in', 1.2), shake='calm', last=True,
+                               minis=['k02_kira_killer_queen', 'i09_reze_bleu', 'k06_killer_queen_rouge']),
     }
-    WHIP = {'whip_l': ('right', 0), 'whip_r': ('left', 0), 'whip_up': ('bottom', 90)}
+    # (côté d'où il arrive, angle du flou, durée, force du flou) ; 'wipe_up' = rideau vertical flou de la référence
+    WHIP = {'whip_l': ('right', 0, 0.15, 0.18), 'whip_r': ('left', 0, 0.15, 0.18), 'whip_up': ('bottom', 90, 0.15, 0.18),
+            'wipe_up': ('bottom', 90, 0.22, 0.26)}
     stabs = [T(5), T(10)]                       # coups de basse du pont (40,24 s et 42,55 s de la musique)
 
     def recipe(i, kind, key, s, e, x0, x1):
@@ -250,9 +264,14 @@ def build(src, layers_dir, out, bm_json, clips_dir='clips'):
         if en == 'fade':
             anim.append({'p': 'fade_in', 'at': s + 0.01, 'dur': 0.3})
         if en in WHIP:
-            frm, ang = WHIP[en]
-            anim.append({'p': 'slide_in', 'at': s, 'frm': frm, 'dur': 0.15})
-            lfx.append({'p': 'dblur', 'at': s, 'dur': 0.15, 'strength': 0.18, 'angle': ang})
+            frm, ang, wd, ws = WHIP[en]
+            anim.append({'p': 'slide_in', 'at': s, 'frm': frm, 'dur': wd})
+            lfx.append({'p': 'dblur', 'at': s, 'dur': wd, 'strength': ws, 'angle': ang})
+        if en == 'card':      # le plein écran prend le relais de la carte à 115 % puis se pose
+            anim.append({'p': 'zoom_settle', 'at': s, 'amount': CARD_END, 'deg': 0, 'dur': 0.32})
+        if en == 'blocks':    # arrive dans un zoom flou (les blocs pixel sont des calques à part)
+            anim.append({'p': 'zoom_settle', 'at': s, 'amount': 1.28, 'deg': 0, 'dur': 0.3})
+            fx.append({'p': 'zoomblur', 'at': round(s - 0.08, 3), 'dur': 0.18, 'strength': 0.05})
         if en == 'spin':
             anim.append({'p': 'spin_in', 'at': s, 'dur': 0.3, 'deg': -60, 'amount': 0.55})
             lfx.append({'p': 'spinblur', 'at': s, 'dur': 0.25, 'angle': 10})
@@ -281,7 +300,7 @@ def build(src, layers_dir, out, bm_json, clips_dir='clips'):
                          'dur': 0.23 if (x1 - x0) <= 0.5 else 0.4})
         elif nxt and nxt['enter'] in WHIP:
             to = {'right': 'left', 'left': 'right', 'bottom': 'top'}[WHIP[nxt['enter']][0]]
-            anim.append({'p': 'slide_out', 'at': e, 'to': to, 'dur': 0.13})
+            anim.append({'p': 'slide_out', 'at': e, 'to': to, 'dur': 0.16 if nxt['enter'] == 'wipe_up' else 0.13})
         elif r.get('exit') == 'glitch':
             fx.extend([{'p': 'glitch', 'at': e, 'dur': 0.18, 'mag': 280}, {'p': 'rgb', 'at': e, 'dur': 0.2,
                                                                           'strength': 0.12}])
@@ -292,19 +311,19 @@ def build(src, layers_dir, out, bm_json, clips_dir='clips'):
         stab = r.get('stab')
         if sh == 'light':
             amp = 70 if stab else 38
-            anim.append({'p': 'hit', 'at': s, 'amp': amp, 'rot': 3 if stab else 1.6, 'dur': 0.15, 'zoom': 1.0,
+            anim.append({'p': 'hit', 'at': s, 'amp': amp, 'rot': 2.2 if stab else 1.2, 'dur': 0.15, 'zoom': 1.0,
                          'seed': 400 + i})
         elif sh == 'phrase':
             f = r['f']
-            big = en in ('drop', 'dry', 'glitch', 'settle', 'zoom', 'spin') or stab
+            big = en in ('drop', 'dry', 'glitch', 'settle', 'zoom', 'spin', 'card', 'blocks') or stab
             anim.append({'p': 'burst', 'at': s, 'amp': round(170 * f[0]) if big else round(120 * f[0]),
-                         'rot': round(2.2 * f[0], 1), 'dur': 0.2, 'seed': 100 + i})
+                         'rot': round(1.3 * f[0], 1), 'dur': 0.2, 'seed': 100 + i})
             for j in range(1, len(sb)):
                 fj = f[j % len(f)]
-                anim.append({'p': 'hit', 'at': sb[j], 'amp': round(104 * fj), 'rot': round(1.1 * fj, 1),
-                             'dur': round(0.13 + 0.04 * fj, 3), 'zoom': 1.0, 'seed': 200 + 10 * i + j})
+                anim.append({'p': 'hit', 'at': sb[j], 'amp': round(104 * fj), 'rot': round(0.6 * fj, 1),
+                             'dur': round(0.11 + 0.03 * fj, 3), 'zoom': 1.0, 'seed': 200 + 10 * i + j})
         elif sh == 'calm' and en == 'dry':
-            anim.append({'p': 'hit', 'at': s, 'amp': 55, 'rot': 3, 'dur': 0.15, 'zoom': 1.0, 'seed': 500 + i})
+            anim.append({'p': 'hit', 'at': s, 'amp': 55, 'rot': 2, 'dur': 0.15, 'zoom': 1.0, 'seed': 500 + i})
         # ---- flashs : seulement sur les coupes fortes
         if en in ('dry', 'glitch') and (stab or sh == 'phrase') and i % 2 == 0:
             fx.append({'p': 'flash', 'at': s, 'dur': 0.12, 'strength': 0.3})
@@ -312,17 +331,102 @@ def build(src, layers_dir, out, bm_json, clips_dir='clips'):
             fx.append({'p': 'flash', 'at': s, 'dur': 0.12, 'strength': 0.4})
         return anim, lfx
 
+    # ---------------------------------------------------------------- transitions de la référence
+    CW, CH = W, int(round(W * 9 / 16)) // 2 * 2
+
+    def card_layer(i, key, c, s):
+        """Carte 16:9 du plan suivant : surgit du bas (flou de mouvement), monte vite et ralentit,
+        flotte en grandissant un peu, puis accélère jusqu'à remplir l'écran (aucun segment linéaire)."""
+        shutil.copy2(os.path.join(layers_dir, clips_dir, c['card']), os.path.join(media, c['card']))
+        prev_beats = segs[i][2] - segs[i - 1][2]           # le plan d'avant dure 1 temps : carte plus courte
+        lead = c['card_lead'] - 0.02 if prev_beats >= 2 else 0.3
+        t0 = round(s - lead, 3)
+        band_y = clips7.CARDS[key] * W - W / 2          # centre de la bande par rapport au centre de l'écran
+        keys_pos = [[t0, [0, 360], 'linear'], [round(t0 + 0.09, 3), [0, 30], 'expo_out'],
+                    [round(s - 0.16, 3), [0, -12], 'inout'], [s, [0, round(band_y * CARD_END, 1)], CARD_IN]]
+        keys_sc = [[t0, 0.38, 'linear'], [round(t0 + 0.09, 3), 0.47, 'expo_out'], [round(s - 0.16, 3), 0.6, 'inout'],
+                   [s, CARD_END, CARD_IN]]
+        return dict(type='video', label=f'{i + 1:02d} {key} carte', src=c['card'], start=t0, end=s, **{'in': 0.0},
+                    x=W / 2, y=H / 2, size=[CW, CH], fit='none', auto_frame=False, mirror_edges=False,
+                    motion_blur=1.4,
+                    anim=[{'p': 'keys', 'prop': 'pos', 'keys': keys_pos},
+                          {'p': 'keys', 'prop': 'scale', 'keys': keys_sc}],
+                    note='transition carte : le plan suivant arrive en petite carte qui monte puis remplit l\'écran')
+
+    def frame_of(fn, t):
+        cap = cv2.VideoCapture(os.path.join(layers_dir, clips_dir, fn))
+        cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, t) * 1000)
+        ok, im = cap.read()
+        cap.release()
+        return cv2.cvtColor(im, cv2.COLOR_BGR2RGB) if ok else None
+
+    def block_layers(i, key, c, s, prev):
+        """Petits blocs pixel (2-3 images) autour de la coupe, couleur prise dans l'image."""
+        rng = random.Random(70 + i)
+        out = []
+        ims = [frame_of(cinfo[prev]['file'], cinfo[prev]['dur'] - 0.2) if prev in cinfo else None,
+               frame_of(c['file'], 0.05)]
+        for j in range(5):
+            im = ims[0] if j < 2 else ims[1]
+            x, y = rng.uniform(0.25, 0.75) * W, rng.uniform(0.2, 0.7) * H
+            sz = rng.choice([34, 40, 48, 58, 70])
+            if im is not None:
+                k = im.shape[0] / H
+                px = im[int(y * k), int(x * k)].astype(float)
+                # contraste avec l'endroit où il tombe : sombre sur du clair, clair sur du sombre
+                px = px * 0.25 if px.mean() > 110 else np.minimum(255, px * 1.6 + 90)
+                px = px.astype(int)
+            else:
+                px = np.array([30, 30, 30])
+            col = '#ff%02x%02x%02x' % tuple(int(v) for v in px)
+            a = round(s + (j - 2) * 0.034 - 0.03, 3)
+            out.append(dict(type='rect', label=f'{i + 1:02d} {key} bloc {j + 1}', color=col, w=sz, h=sz,
+                            x=round(x), y=round(y), start=a, end=round(a + rng.choice([0.067, 0.1]), 3),
+                            mirror_edges=False, motion_blur=None, anim=[], fx=[],
+                            note='bloc glitch (2-3 images) de la transition'))
+        return out
+
+    def mini_cards(i, key, names, s, x0, x1):
+        """Petites cartes d'autres plans qui apparaissent dans les coins sur les temps (fin calme)."""
+        spots = [(W - 200, 170), (205, H - 175), (200, 175)]
+        out = []
+        for j, nm in enumerate(names):
+            im = frame_of(cinfo[nm]['file'], 0.3)
+            if im is None:
+                continue
+            hh = im.shape[0]
+            bh = int(hh * 9 / 16)
+            y0 = int(np.clip(clips7.CARDS.get(nm, 0.45) * hh - bh / 2, 0, hh - bh))
+            fn = f'mini_{nm}.png'
+            cv2.imwrite(os.path.join(media, fn), cv2.cvtColor(im[y0:y0 + bh], cv2.COLOR_RGB2BGR))
+            a = T(x0 + 1 + j)
+            out.append(dict(type='image', label=f'{i + 1:02d} {key} mini {j + 1}', src=fn, start=a, end=last,
+                            x=spots[j][0], y=spots[j][1], size=[340, 192], fit='none', mirror_edges=False,
+                            motion_blur=1.5,
+                            anim=[{'p': 'pop_in', 'at': a, 'dur': 0.22},
+                                  {'p': 'keys', 'prop': 'pos', 'keys': [[a, [0, 26], 'linear'],
+                                                                        [round(a + 0.22, 3), [0, 0], 'expo_out'],
+                                                                        [last, [0, -10], 'inout']]}],
+                            note='petite carte qui saute dans le coin sur le temps'))
+        return out
+
     sets = {}
     for i, (kind, key, x0, x1) in enumerate(segs):
         s, e = T(x0), (T(x1) if i + 1 < len(segs) else dur)
         anim, lfx = recipe(i, kind, key, s, e, x0, x1)
         if kind == 'clip':
             c = cinfo[key]
+            if R[key]['enter'] == 'card':
+                L.append(card_layer(i, key, c, s))
             shutil.copy2(os.path.join(layers_dir, clips_dir, c['file']), os.path.join(media, c['file']))
             L.append(dict(type='video', label=f'{i + 1:02d} {key}', src=c['file'], start=s, end=e, **{'in': 0.0},
-                          fit='stretch', auto_frame=False, anim=anim, fx=lfx, motion_blur=1.6,
+                          fit='stretch', auto_frame=False, anim=anim, fx=lfx, motion_blur=1.4,
                           note=f"extrait de {c['src']} à {c['t']:.1f} s, recadré en carré (centre x={c['cx']} px) "
                                f"et agrandi par Real-ESRGAN"))
+            if R[key]['enter'] == 'blocks':       # au-dessus des deux plans
+                L.extend(block_layers(i, key, c, s, segs[i - 1][1]))
+            if R[key].get('minis'):
+                L.extend(mini_cards(i, key, R[key]['minis'], s, x0, x1))
             continue
         # ------------------------------------------------ image découpée : caméra x cadrage x marionnette
         pos, sc, rot = screen_track(stub, s, e, anim)
@@ -357,7 +461,7 @@ def build(src, layers_dir, out, bm_json, clips_dir='clips'):
 
         def layer(label, srcf, size, trk, mirror, note=None):
             d = dict(type='image', label=label, src=srcf, start=s, end=e, x=0, y=0,
-                     size=[int(size[0]), int(size[1])], fit='none', mirror_edges=mirror, motion_blur=1.8,
+                     size=[int(size[0]), int(size[1])], fit='none', mirror_edges=mirror, motion_blur=1.4,
                      anim=[{'p': 'keys', 'prop': 'pos', 'keys': [[tt, [v[0], v[1]], 'linear'] for tt, v in trk]},
                            {'p': 'keys', 'prop': 'rot', 'keys': [[tt, round(v[2], 3), 'linear'] for tt, v in trk]},
                            {'p': 'keys', 'prop': 'scale',
@@ -440,7 +544,10 @@ def main():
     ap.add_argument('--sheet')
     ap.add_argument('--scale', default='0.5')
     ap.add_argument('--clips', default='clips', help='clips (brouillon rapide) ou clips_hd (Real-ESRGAN)')
+    ap.add_argument('--uhd', action='store_true', help='rendu final 4K (2160 x 2160) : calques et extraits 4K')
     a = ap.parse_args()
+    if a.uhd:
+        roto7.use_uhd()
     plan = build(a.src, a.layers, a.out, os.path.join(a.out, 'beats.json'), a.clips)
     media = os.path.dirname(plan)
     pv = os.path.join(SKILL, 'scripts', 'preview_plan.py')
@@ -453,8 +560,9 @@ def main():
             cmd += ['--frames-sheet', a.sheet]
         subprocess.run(cmd, check=True)
         return
-    subprocess.run([sys.executable, pv, plan, '--media-dir', media, '--final', '--no-frame',
-                    '--out', os.path.join(a.out, os.path.basename(os.path.normpath(a.out)) + '.mp4')], check=True)
+    res = ['--scale', '2', '--crf', '15'] if a.uhd else ['--final']
+    subprocess.run([sys.executable, pv, plan, '--media-dir', media, '--no-frame'] + res +
+                   ['--out', os.path.join(a.out, os.path.basename(os.path.normpath(a.out)) + '.mp4')], check=True)
     subprocess.run([sys.executable, os.path.join(SKILL, 'scripts', 'build_am_xml.py'), plan,
                     '--out', a.out, '--media-dir', media, '--zip', '--with-audio'], check=True)
 
