@@ -454,7 +454,8 @@ def make_guide(plan, layers, slug, phone_dir, copied):
             g.append("|---|---|---|")
             for f in sorted(rows):
                 vals = "; ".join(f"{PROP_FR[p]} → {describe_val(p, v)}" for p, v, _ in rows[f])
-                eases = ", ".join(sorted({core.EASE_FR.get(e, str(e)) for _, _, e in rows[f]}))
+                eases = ", ".join(sorted({core.EASE_FR.get(e, str(e)) if isinstance(e, str)
+                                    else "courbe " + " ".join(f"{v:g}" for v in e) for _, _, e in rows[f]}))
                 g.append(f"| {T(f)} | {vals} | {eases} |")
             g.append("")
         if comp["effects"]:

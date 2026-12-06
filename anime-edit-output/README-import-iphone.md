@@ -2,9 +2,10 @@
 
 ## Edit 7 « Kira / Killer Queen » (le plus récent)
 
-- `render/edit7/edit7.mp4` : la vidéo finie (1080 × 1080, 30 i/s, 22,5 s, H.264, AAC).
-- `render/edit7/edit7_kira.zip` : le projet Alight Motion (50 calques, 91 effets, 49 repères sur les temps,
-  extraits vidéo en HD, PNG de chaque morceau des 2 images, musique coupée, `GUIDE_MONTAGE.md`).
+- `render/edit7/edit7.mp4` : la vidéo finie en **4K** (2160 × 2160, 30 i/s, 22,5 s, H.264, AAC).
+- `render/edit7/edit7_kira.zip` : le projet Alight Motion (78 calques, 99 effets, 49 repères sur les temps,
+  extraits vidéo et cartes de transition en 4K, PNG de chaque morceau des 2 images, musique coupée,
+  `GUIDE_MONTAGE.md`). Le projet est en 1080 mais tous les médias sont en 4K : exporter en 2160p.
 - Structure, animations et contrôle qualité : `storyboard/edit7-storyboard.md`.
 
 Import : même méthode que pour la v2 ci-dessous, avec le dossier `Téléchargements/edit7_kira/`.
