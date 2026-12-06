@@ -32,6 +32,8 @@ Tout se dit en français à l'utilisateur (sauf s'il parle une autre langue).
 | `scripts/auto_plan.py` | Brouillon complet d'edit (plan JSON) dans le style « intro meme → drop » (choisit aussi le meilleur passage de chaque clip) |
 | `scripts/cutout.py` | Découpe **précise** (SAM) d'un perso ou d'**une seule partie** (`--part` : bras, tête…) + **décor repeint par IA** (LaMa) + articulation détectée pour Bend + fiche de contrôle |
 | `scripts/motion_curves.py` | Mesure image par image le zoom / la rotation / les à-coups d'un edit : compare TON rendu aux références avec des chiffres |
+| `scripts/review_edit.py` | **Contrôle qualité** : profil de style des références (`--save-profile`) puis verdict sur ta preview : mouvements, phrases de shakes, look, texte incrusté, tête coupée, flashs, noir… avec la correction à faire |
+| `scripts/quality.py` | Détecteurs partagés : texte incrusté (génériques, sous-titres, logos), flashs |
 | `scripts/framing.py` | Cadrage auto : retire les bandes noires incrustées, centre le 9:16 sur le perso (appelé automatiquement) |
 | `scripts/build_am_xml.py` | Plan JSON → projet Alight Motion `.xml` + `GUIDE_MONTAGE.md` + médias + `.zip` |
 | `scripts/preview_plan.py` | Plan JSON → preview MP4 (+ planche d'images) avec la musique ; `--final` = rendu 1080×1920 propre |
@@ -65,8 +67,14 @@ Si des éléments manquent mais que la demande est claire, avance avec des valeu
 
 ### 2. Analyser les références (si l'utilisateur en envoie)
 ```bash
+python3 scripts/review_edit.py --refs ref1.mp4 ref2.mp4 ... --save-profile profile.json   # TOUJOURS
+python3 scripts/motion_curves.py ref1.mp4 --summary --plot ref1_courbes.png              # regarde les courbes
 python3 scripts/analyze_reference.py ref.mp4 --out ana_ref --zoom 4.5-7.5
 ```
+`profile.json` = le style mesuré des refs (durée des plans, part des temps secoués, force des
+à-coups, rotations, saturation, contraste, netteté). Il sert au plan (`--profile`) ET au contrôle
+qualité. Regarde aussi les courbes (`--plot`) : on y voit la « grammaire » de la ref (atterrissages
+longs, paliers de zoom, phrases de shakes, passages calmes).
 Puis **regarde** les planches (`sheet_*.png`, `zoom_*.png`) avec l'outil Read, et lis `report.md`.
 Décris l'edit en tableau : temps | ce qu'on voit | technique AM (preset) | sur quel beat.
 Les détections (coupes, flashs, flous, shakes) sont des indices ; le zoom, la rotation, le glow,
@@ -108,6 +116,7 @@ trouvé correspond à l'oreille (énergie qui explose) ; sinon choisis-le à la 
   ```bash
   python3 scripts/auto_plan.py --audio song.mp3 --media-dir DIR --media c1.mp4 c2.png c3.mp4 ... \
       --caption "TEXTE MEME" --scene cut/img_cutout.json --signature=-PSEUDO- --out plan.json \
+      --profile profile.json \
       [--max-duration 16 --audio-start 0 --intensity 1.0 --style drop|smooth|hype --cut-every 0 \
        --grade punchy|clean|dark|bw|none --character perso.png]
   ```
@@ -119,28 +128,47 @@ trouvé correspond à l'oreille (énergie qui explose) ; sinon choisis-le à la 
 - Règles de style clés (détails dans le style guide) :
   - intro calme 3–6 s (léger push-in, légende meme), puis **montée** 0.3 s avant le drop ;
   - **sur le drop** : flash blanc COURT (5–6 images) + zoom-through + à-coup violent ;
+  - **les shakes viennent en PHRASES qui suivent la musique** : des mesures entières secouées
+    (un à-coup sur CHAQUE temps, aucun temps faible oublié), puis des mesures calmes là où la
+    musique respire (mouvement lent : balancement lent, push lent, dérive). Jamais « un temps sur
+    deux au hasard » (`beatmap.py` donne `beat_busy` = densité de la musique par temps ;
+    `auto_plan.py` secoue les mesures les plus chargées) ;
+  - **les plans ne sont PAS tous construits pareil** (le défaut n°1 des edits ratés : pic de zoom
+    de sortie + atterrissage + shakes à chaque plan = « copier-coller ») : ~1/3 de coupes sèches,
+    des zoom-through, quelques whips / glitch / spin ; plans courts dans les passages secoués,
+    plus longs dans les calmes ;
   - après le drop, **chaque plan a sa propre « phrase » de caméra** (mesurée sur les références,
     voir le style guide) — JAMAIS le même punch identique sur chaque temps (c'est ce qui faisait
     « mécanique ») :
-    - **atterrissage** (`zoom_settle`) : le plan arrive zoomé à 160–190 % et incliné de 18–30°, et se
-      pose à 100 % / 0° en 12–18 images (Ease Out expo) ;
+    - **atterrissage** (`zoom_settle`) : le plan arrive zoomé à 145–185 % et incliné de 8–20°, et se
+      pose à 100 % / 0° sur **60–85 % du plan** (Ease Out expo : rapide puis une longue traîne) ;
+    - **zoom en paliers** (`zoom_steps`) : +5–8 % sur chaque temps, qui reste (100 → 107 → 114 %) ;
     - puis un **`push`** (zoom avant +12–20 % en ~10 images qui reste) et/ou un **`rock`**
       (balancement ±7–11° + respiration d'échelle sur les temps) ;
     - **sortie** : zoom avant rapide +55–70 % (expo in) dans la transition ;
-    - **shakes irréguliers** : `burst` fort (110–140 px, 6–8°) sur les coupes, `hit` moyen sur les temps
-      forts, petits `hit` sur ~la moitié des autres temps seulement ;
+    - **shakes** : `burst` fort (110–140 px) sur les coupes des passages secoués, `hit` sur CHAQUE
+      temps de ces passages (fort sur les temps forts), rien dans les passages calmes ;
     - viser **25–35 % d'images calmes** (mesure-le avec `motion_curves.py`, voir 5) ;
-  - un nouveau plan toutes les ~2 s (3–4 temps), coupe SUR un temps, transitions courtes
-    (0.14–0.25 s) : zoom-through, whip (slide + flou directionnel), glitch RGB, spin ;
-  - petit flash d'exposition (+0.3, 4 images) sur les temps forts, étalonnage `punchy`
-    (contraste, saturation, netteté, vignette) ;
+  - durée des plans = celle des refs (`--profile`) ; coupe SUR un temps ; transitions courtes
+    (0.14–0.25 s) : coupe sèche, zoom-through, whip (slide + flou directionnel), glitch RGB, spin ;
+  - petit flash d'exposition (+0.3) **seulement sur les coupes** (jamais au milieu d'un plan),
+    flash fort sur le drop ; étalonnage = celui du profil des refs (sinon `punchy`, adouci) ;
   - jamais de bandes noires ni de bord vide, jamais de tête coupée (framing.py s'en charge) ;
   - fin **sur un temps fort** : flash, **extinction TV**, pas de noir qui traîne.
 
-### 5. Vérifier avec la preview
+### 5. Vérifier avec la preview — boucle OBLIGATOIRE avant de livrer
 ```bash
 python3 scripts/preview_plan.py plan.json --out preview.mp4 --frames-sheet sheet.png [--from 3 --to 8]
-python3 scripts/preview_plan.py plan.json --out edit_final.mp4 --final      # rendu 1080x1920 à livrer
+python3 scripts/review_edit.py preview.mp4 --profile profile.json --plan plan.json --sheet review.png --out review.md
+```
+`review_edit.py` liste les **problèmes** (bloquant / moyen) avec la correction exacte (preset,
+paramètre). Corrige le plan, re-rends, re-contrôle, **jusqu'à zéro bloquant** et les mesures dans la
+fourchette des références. Puis regarde `review.png` (une image par plan, défauts en rouge) et
+`sheet.png` avec Read. Il détecte : texte incrusté (génériques, sous-titres → autre passage `in`
+ou `crop`), sujet coupé en haut (→ `head_top` / `focus`), image cramée, plan illisible (trop
+flou), flash au milieu d'un plan, noir à la fin, shakes hachés, look trop saturé/accentué.
+```bash
+python3 scripts/preview_plan.py plan.json --out edit_final.mp4 --final      # rendu à livrer (après la boucle)
 ```
 Regarde `sheet.png` (Read), puis zoome sur les passages clés image par image
 (`ffmpeg -ss 6 -t 0.8 -i preview.mp4 -vf "fps=15,scale=180:-1,tile=12x1" -frames:v 1 z.png`) et
@@ -155,7 +183,9 @@ beaucoup plus d'images calmes ou des mouvements tous identiques, varie les recet
 Checklist avant de livrer :
 - [ ] le drop et les impacts tombent sur les temps (entends-le aussi : `--from` autour du drop) ;
 - [ ] entre deux temps l'image est nette (pas de flou permanent, pas de « fantômes ») ;
-- [ ] aucune bande noire, aucun bord vide, aucun visage coupé ;
+- [ ] aucune bande noire, aucun bord vide, aucun visage coupé, aucun texte incrusté (générique,
+      sous-titres) venant des clips sources ;
+- [ ] pas deux plans construits pareil ; shakes en phrases qui suivent la musique ;
 - [ ] découpe seulement là où il y a une animation, contour net, décor derrière repeint naturel ;
 - [ ] les membres se **plient** (Bend) au lieu de tourner comme un morceau collé ;
 - [ ] texte lisible, pas deux textes l'un sur l'autre (attention aux légendes déjà incrustées dans les clips) ;
@@ -227,6 +257,13 @@ ne l'écrit PAS dans l'XML (pour ne pas casser l'import) et le guide le marque �
 avec les clés exactes. Pour l'automatiser : demande à l'utilisateur de mettre un Bend (avec 2 keyframes
 d'angle) sur n'importe quel calque, d'exporter le projet en XML et de te l'envoyer → `inspect_am_xml.py
 export.xml --learn` → les builds suivants l'écrivent dans l'XML avec la vraie syntaxe.
+
+## Améliorer le skill après chaque retour de l'utilisateur
+Quand l'utilisateur renvoie un edit raté fait avec le skill : (1) `review_edit.py edit_rate.mp4
+--profile profile.json --sheet` + `motion_curves.py --plot` sur l'edit ET les refs ; (2) compare les
+courbes et les planches image par image ; (3) note chaque défaut dans la section 7 du style guide
+(défaut → cause → correction) et corrige le script concerné pour que ça ne revienne dans AUCUN
+edit (pas seulement celui-là).
 
 ## Limites (à dire honnêtement)
 - Format XML vérifié sur des exports Android d'Alight Motion 5.0.273. Les images avec chemin

@@ -24,7 +24,7 @@ Claude livre :
 
 ## Contenu
 - `SKILL.md` : la méthode suivie par Claude
-- `scripts/` : mesure des mouvements caméra (`motion_curves.py`), beatmap (BPM/beats/drop), analyse de référence, plan auto, détourage + décor repeint (`cutout.py`),
+- `scripts/` : contrôle qualité (`review_edit.py`, `quality.py`), mesure des mouvements caméra (`motion_curves.py`), beatmap (BPM/beats/drop), analyse de référence, plan auto, détourage + décor repeint (`cutout.py`),
   cadrage auto (`framing.py`), génération XML, rendu preview/final, inspection d'XML
 - `references/` : style des références, techniques manuelles AM, format du plan, format XML AM
 - `examples/` : plan d'edit complet généré, animation de personnage (marionnette)
@@ -45,3 +45,14 @@ Claude livre :
 - la découpe reste collée au décor (même taille, mêmes mouvements) et se **plie avec l'effet Bend**
   depuis son articulation (détectée automatiquement) au lieu de tourner d'un bloc ;
 - le skill doit utiliser beaucoup les effets d'Alight Motion (Bend, Motion Blur, Glitch, Wave…).
+
+## Nouveautés v5 (après retour sur l'edit v6)
+- **contrôle qualité automatique** (`review_edit.py`) : profil de style des références, puis verdict
+  chiffré sur chaque preview + liste des défauts avec la correction ; le skill boucle jusqu'à zéro défaut bloquant ;
+- shakes en **phrases** qui suivent la musique (mesures secouées / calmes selon la densité de la
+  musique), plus de shakes hachés ; plans tous différents (coupes sèches, atterrissages longs,
+  **zoom en paliers**, balancement lent) ;
+- plan réglé sur les références (`--profile`) : durée des plans, force des shakes, étalonnage ;
+- cadrage : la tête reste dans l'image, les zooms vont vers le perso ;
+- passages de clips **sans texte incrusté** (génériques, sous-titres) ; flashs seulement sur les coupes ;
+- méthode pour améliorer le skill à chaque retour (section dans SKILL.md).

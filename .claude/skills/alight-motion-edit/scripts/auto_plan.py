@@ -11,16 +11,20 @@ Structure (measured on the reference edits, see references/style_guide.md):
   INTRO    : 1-2 calm clips + meme caption, fade from black, slow push-in, the last
              beat before the drop accelerates into the cut (zoom-through + blur)
   DROP     : short white flash (5-6 frames) + violent hit + zoom-through landing
-  BODY     : a new shot every ~2 s (3-4 beats), sharp and still between beats;
-             on EVERY beat a "hit" (6-frame jolt: position + rotation, motion blur);
-             transitions on the cut: zoom-through / whip (slide + directional blur) /
-             glitch (RGB split) / spin; small exposure flash on bar starts
-  SCENE    : (--scene, from cutout.py) the character is cut out and pops out of its
-             repainted background: parallax, squash on the beats, darker blurred bg
+  BODY     : shots as long as in the refs (shorter where it shakes, longer where calm);
+             transitions: hard cut / zoom-through / whip (slide + directional blur) /
+             glitch (RGB split) / spin; small exposure flash on the cuts only
+  SCENE    : (--scene, from cutout.py) the cut-out part sits exactly on its repainted
+             background, same camera moves, and BENDS (Bend effect) on some beats
   OUTRO    : ends ON a downbeat: last hit, flash, old-TV switch-off (no black tail)
-  GRADE    : contrast + saturation + sharpen + vignette (adjustment layer)
+  GRADE    : contrast + saturation + sharpen + vignette (adjustment layer), levels from the profile
+  PROFILE  : --profile profile.json (review_edit.py --refs ... --save-profile) sets shot length,
+             share of shaken bars, shake strength and grade from the reference edits;
+             default = assets/profiles/default.json (the user's reference edits)
+  PHRASES  : bars of 4 beats are shaken (a jolt on EVERY beat) or calm (slow move), the busiest
+             bars of the music being shaken; shots differ (hard cuts, long landings, zoom steps)
 Video clips: the most usable segment (sharp, not black/white, moving) is picked
-automatically ("in"). The draft is meant to be refined: edit the JSON (or ask
+automatically ("in"), avoiding burned-in text (credits, subtitles) and passages already used. The draft is meant to be refined: edit the JSON (or ask
 Claude) then run build_am_xml.py and preview_plan.py.
 """
 import argparse
@@ -46,7 +50,29 @@ def media_duration(path):
         return None
 
 
-def best_in(path, need, rate=4):
+def text_track(path, dur):
+    """text_score() of one frame per second (None if the detector is unavailable)."""
+    try:
+        import quality
+    except ImportError:
+        return None
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", "fps=1,scale=640:-2", "-f", "rawvideo",
+                          "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                            "-of", "csv=p=0", path], capture_output=True, text=True).stdout.split(",")
+    try:
+        w0, h0 = int(probe[0]), int(probe[1])
+    except (ValueError, IndexError):
+        return None
+    h = int(round(h0 * 640 / w0 / 2) * 2)
+    n = len(raw) // (640 * h * 3)
+    if not n:
+        return None
+    fr = np.frombuffer(raw[:n * 640 * h * 3], np.uint8).reshape(n, h, 640, 3)
+    return np.array([quality.text_score(f) for f in fr])
+
+
+def best_in(path, need, rate=4, avoid=()):
     """Start time of the best `need`-second window of a video: sharp, colourful,
     not a black/white frame, some motion, avoiding the very start/end."""
     dur = media_duration(path) or 0
@@ -67,6 +93,11 @@ def best_in(path, need, rate=4):
     score = sharp / (sharp.max() + 1e-6) + 0.5 * color / (color.max() + 1e-6) \
         + 0.3 * np.minimum(motion / (np.median(motion) + 1e-6), 2) / 2
     score[(luma < 25) | (luma > 235)] -= 2  # black / white frames
+    # burned-in text (credits, subtitles, logos): avoid those passages
+    txt = text_track(path, dur)
+    if txt is not None:
+        idx = np.minimum((np.arange(n) / rate).astype(int), len(txt) - 1)
+        score -= 1.5 * np.minimum(txt[idx], 2.0)
     win = max(1, int(round(need * rate)))
     best, best_t = -1e9, 0.0
     for i in range(0, n - win + 1):
@@ -74,9 +105,37 @@ def best_in(path, need, rate=4):
         if t < 0.3 and n - win > 2:
             continue
         s = score[i:i + win].mean()
+        if any(t < b_ and t + need > a_ for a_, b_ in avoid):   # passage already used in the edit
+            s -= 3
         if s > best:
             best, best_t = s, t
     return round(min(best_t, max(0.0, dur - need - 0.05)), 2)
+
+
+def load_profile(path, period):
+    """Turn the references' measured profile into planning knobs."""
+    if not path:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "profiles", "default.json")
+        if not os.path.exists(path):
+            return {}
+    m = json.load(open(path)).get("metrics", {})
+    med = lambda k, d: m.get(k, {}).get("median", d)  # noqa: E731
+    out = {}
+    sm = med("shot_median", 0)
+    if sm:
+        # the median shot of the refs mixes shaken (short) and calm (long) shots
+        out["every"] = int(min(8, max(1, round(sm / period / 1.15))))
+    if "shaken" in m:
+        out["shaken"] = float(np.clip(med("shaken", 0.72), 0.4, 0.95))
+    out["amp_scale"] = float(np.clip(med("jolt_median", 4.3) / 4.3, 0.6, 1.5))
+    out["rot_scale"] = float(np.clip(med("rot_median", 1.6) / 1.6, 0.6, 1.5))
+    sat, det = med("sat", 90), med("detail", 7.5)
+    out["grade"] = [{"effect": "brightcont", "brightness": 0.0, "contrast": 0.08},
+                    {"effect": "saturation", "saturation": round(float(np.clip((sat - 90) / 120, -0.25, 0.2)), 2),
+                     "vib": 1.0},
+                    {"effect": "sharpen", "radius": 1.2, "strength": round(float(np.clip(det / 60, 0.06, 0.2)), 2)},
+                    {"effect": "vignette", "strength": 0.3, "scale": 1.4, "feather": 1.0}]
+    return out
 
 
 def scene_layers(info_path, s, e, W, H, beats, k, media_dir, seed=0):
@@ -144,8 +203,10 @@ def main():
     ap.add_argument("--cut-every", type=int, default=0, help="beats per shot after the drop (0 = auto ~2 s)")
     ap.add_argument("--intensity", type=float, default=1.0, help="0.5 soft .. 1.5 very aggressive")
     ap.add_argument("--style", choices=["drop", "smooth", "hype"], default="drop")
-    ap.add_argument("--grade", default="punchy", help="punchy|clean|dark|bw|none")
+    ap.add_argument("--grade", default=None, help="punchy|clean|dark|bw|none (default: from --profile, else punchy)")
     ap.add_argument("--seed", type=int, default=7, help="variation of the camera moves (change it for another draft)")
+    ap.add_argument("--profile", help="profile.json of the reference edits (review_edit.py --refs ... --save-profile): "
+                                      "shot length, share of shaken bars, shake strength and grade follow the refs")
     a = ap.parse_args()
 
     apath = os.path.join(a.media_dir, a.audio)
@@ -172,7 +233,8 @@ def main():
     downs = [d for d in downs if d <= dur]
 
     k = a.intensity
-    every = a.cut_every or int(min(4, max(2, round(2.0 / period))))
+    prof = load_profile(a.profile, period)
+    every = a.cut_every or prof.get("every") or int(min(4, max(2, round(2.0 / period))))
     if a.style == "smooth":
         every *= 2
     if a.style == "hype":
@@ -189,15 +251,20 @@ def main():
             "beats": beats, "hits": hits, "downbeats": downs,
             "bookmarks": [drop] + [b for b in beats if b > drop][::impact_step],
             "layers": [], "camera": [], "fx": []}
-    if a.grade and a.grade != "none":
+    if a.grade is None:
+        plan["grade"] = prof.get("grade") or "punchy"
+    elif a.grade != "none":
         plan["grade"] = a.grade
     L = plan["layers"]
 
-    def add_media(m, s, e, label, anim, mb=1.8):
+    used = {}
+
+    def add_media(m, s, e, label, anim, mb=1.45):
         lay = {"type": kind(m), "src": m, "label": f"{label} - {m}", "start": round(s, 3), "end": round(e, 3),
                "anim": anim, "motion_blur": mb}
         if lay["type"] == "video":
-            lay["in"] = best_in(os.path.join(a.media_dir, m), e - s)
+            lay["in"] = best_in(os.path.join(a.media_dir, m), e - s, avoid=used.get(m, []))
+            used.setdefault(m, []).append((lay["in"], lay["in"] + e - s))
         L.append(lay)
         return lay
 
@@ -236,34 +303,73 @@ def main():
                      "style_note": "blanc, gras, contour noir 6-8 px + ombre portée douce (Bordure & Ombre)"}
 
     # ---------------- BODY (after drop)
-    # Camera vocabulary MEASURED on the reference edits (motion_curves.py):
-    #  * each shot LANDS: starts zoomed 140-190 % + tilted 20-30 deg, settles fast-then-slow
-    #    over ~0.5 s (zoom_settle)          * pushes that stay (+15-20 %, push)
-    #  * rocking between beats (+-10 deg / +-15 % in-out, rock)
-    #  * strong shake BURSTS on the cut and on strong beats, lighter/none elsewhere
-    #  * exit: zoom that accelerates into the cut (+60-70 % over ~0.45 s)
+    # Measured on the reference edits (motion_curves.py / review_edit.py):
+    #  * shakes come in PHRASES: whole bars shaken on every beat, then whole bars calm, the
+    #    busy parts of the music being shaken (never a random beat out of two);
+    #  * calm bars = longer shots with slow moves (long landing, slow rock, slow push);
+    #  * landings are LONG: zoomed 140-190 % + tilted, settling over most of the shot;
+    #  * staircase zooms (one step per beat that holds), pushes, rocking;
+    #  * cuts are often HARD (no zoom spike); zoom-through / whip / glitch / spin only sometimes.
     import random
     rnd = random.Random(a.seed)
     body_beats = [b for b in beats if b >= drop - 0.02]
+    acc = dict(zip(bm["beats"], bm.get("beat_accent") or []))
+    busy = dict(zip(bm["beats"], bm.get("beat_busy") or []))
+    accent = lambda b: acc.get(round(b + a.audio_start, 3), 1.0)  # noqa: E731
+    busyness = lambda b: busy.get(round(b + a.audio_start, 3), 0.5)  # noqa: E731
+    # bars of 4 beats from the drop -> shaken or calm
+    bars = [body_beats[i:i + 4] for i in range(0, len(body_beats), 4)]
+    bars = [br for br in bars if br and br[0] < last - 0.05]
+    target = prof.get("shaken", 0.72)
+    nshake = max(1, int(round(target * len(bars))))
+    score = [np.mean([busyness(b) for b in br]) + rnd.uniform(0, 0.12) for br in bars]
+    order = sorted(range(len(bars)), key=lambda j: -score[j])
+    shaken_bars = set(order[:nshake]) | {0}            # the drop bar always explodes
+    if len(bars) >= 4 and len(shaken_bars) == len(bars):
+        shaken_bars.discard(next(j for j in reversed(order) if j != 0))   # always at least one breath
+    bar_of = {}
+    for j, br in enumerate(bars):
+        for b in br:
+            bar_of[b] = j
+    is_shaken = lambda b: bar_of.get(b, len(bars) - 1) in shaken_bars  # noqa: E731
+    # cuts: dense where it shakes, longer shots where it is calm
     cuts = [drop]
-    for i, b in enumerate(body_beats):
-        if i and i % every == 0 and b < last - 0.9:
-            cuts.append(round(b, 3))
+    i = 0
+    while True:
+        b0 = body_beats[i]
+        step = every if is_shaken(b0) else max(every + 1, int(round(every * 1.75)))
+        i += step
+        if i >= len(body_beats) or body_beats[i] >= last - 0.9:
+            break
+        cuts.append(round(body_beats[i], 3))
     cuts.append(dur)
-    transitions = ["zoom", "whip_left", "glitch", "zoom", "whip_up", "spin", "zoom", "whip_right"]
+    TRANS = [("cut", 0.36), ("zoom", 0.28), ("whip_left", 0.08), ("whip_right", 0.08), ("whip_up", 0.06),
+             ("glitch", 0.09), ("spin", 0.05)]
     if a.style == "smooth":
-        transitions = ["zoom", "whip_left", "zoom", "whip_right"]
+        TRANS = [("cut", 0.3), ("zoom", 0.4), ("whip_left", 0.15), ("whip_right", 0.15)]
+    def pick_transition(prev):
+        opts = [(t, w) for t, w in TRANS if t != prev or t == "cut"]
+        r, acc_w = rnd.random() * sum(w for _, w in opts), 0.0
+        for t, w in opts:
+            acc_w += w
+            if r <= acc_w:
+                return t
+        return opts[-1][0]
+    trans = ["drop"]
+    for _ in range(len(cuts) - 2):
+        trans.append(pick_transition(trans[-1]))
+    trans.append("end")
     WHIP = {"whip_left": ("right", "left", 0), "whip_right": ("left", "right", 0), "whip_up": ("bottom", "top", 90)}
     scenes = list(a.scene)
     scene_shot = 1 if len(cuts) > 2 else 0
-    recipes = ["push", "rock", "push_rock", "rock", "still_push"]
     last_recipe = None
     tilt_sign = 1 if rnd.random() < 0.5 else -1
+    jk, rk = prof.get("amp_scale", 1.0) * k, prof.get("rot_scale", 1.0) * k
     for i in range(len(cuts) - 1):
         s, e = cuts[i], cuts[i + 1]
         sb = [b for b in body_beats if s - 0.02 <= b < e - 0.05]
-        tr = "drop" if i == 0 else transitions[(i - 1) % len(transitions)]
-        nxt = transitions[i % len(transitions)] if i < len(cuts) - 2 else "end"
+        shaken = is_shaken(sb[0]) if sb else True
+        tr, nxt = trans[i], trans[i + 1]
         if scenes and i >= scene_shot:
             shot = scene_layers(scenes.pop(0), s, e, W, H, body_beats, k, a.media_dir, seed=a.seed + i)
             L.extend(shot)
@@ -271,43 +377,58 @@ def main():
             m = media[mi % len(media)]
             mi += 1
             shot = [add_media(m, s, e, f"PLAN {i + 1}", [])]
-        moves = []
-        fxs = []
-        # --- landing (incoming)
+        moves, fxs = [], []
         tilt_sign = -tilt_sign
-        if tr in ("drop", "zoom"):
-            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + rnd.uniform(0.6, 0.9) * k, 2),
-                          "deg": round(tilt_sign * rnd.uniform(18, 30) * k, 1), "dur": round(rnd.uniform(0.45, 0.6), 2)})
+        long_land = round(min(1.6, max(0.5, (e - s) * rnd.uniform(0.6, 0.85))), 2)
+        # --- landing (incoming)
+        if tr == "drop" or tr == "zoom" or (tr == "cut" and rnd.random() < 0.45):
+            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + rnd.uniform(0.45, 0.85) * k, 2),
+                          "deg": round(tilt_sign * rnd.uniform(8, 20) * rk, 1), "dur": long_land})
         elif tr in WHIP:
             frm, _, ang = WHIP[tr]
             moves.append({"p": "slide_in", "at": s, "frm": frm, "dur": 0.16})
-            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + 0.25 * k, 2),
-                          "deg": round(tilt_sign * 8 * k, 1), "dur": 0.4})
             fxs.append({"p": "dblur", "at": s, "dur": 0.16, "strength": 0.18, "angle": ang})
         elif tr == "spin":
-            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + 0.5 * k, 2),
-                          "deg": round(tilt_sign * 70, 1), "dur": 0.5})
+            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + 0.45 * k, 2),
+                          "deg": round(tilt_sign * 70, 1), "dur": min(0.7, long_land)})
         elif tr == "glitch":
-            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + 0.35 * k, 2), "deg": 0, "dur": 0.35})
-        # --- inside the shot (varied, never the same twice in a row)
-        recipe = rnd.choice([r for r in recipes if r != last_recipe])
-        last_recipe = recipe
+            moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + 0.3 * k, 2), "deg": 0, "dur": 0.35})
+        landed = any(mv["p"] == "zoom_settle" for mv in moves)
+        # --- inside the shot: shaken shots get steps / push / rock, calm shots a slow move
         exit_t = e - (0.45 if nxt == "zoom" else 0.15)
-        if len(sb) >= 3 and recipe in ("push", "push_rock", "still_push"):
-            moves.append({"p": "push", "at": sb[2] if recipe != "still_push" else sb[-1],
-                          "amount": round(1.0 + rnd.uniform(0.12, 0.2) * k, 3),
-                          "deg": round(rnd.choice([-1, 1]) * rnd.uniform(0, 5), 1)})
-        if len(sb) >= 2 and recipe in ("rock", "push_rock"):
-            rs = sb[1] if recipe == "rock" else sb[min(3, len(sb) - 1)]
+        if shaken:
+            recipes = ["steps", "push", "rock", "steps_rock", "none"] if len(sb) >= 3 else ["push", "none"]
+        else:
+            recipes = ["slow_rock", "slow_push", "drift"]
+        recipe = rnd.choice([r for r in recipes if r != last_recipe] or recipes)
+        last_recipe = recipe
+        first = 2 if landed else 1          # let a landing finish before stacking moves
+        if recipe in ("steps", "steps_rock") and len(sb) > first:
+            st = [b for b in sb[first:] if b < exit_t - 0.1]
+            if st:
+                moves.append({"p": "zoom_steps", "beats": st, "step": round(rnd.uniform(0.05, 0.08) * k, 3),
+                              "deg": round(rnd.uniform(0, 3) * rk, 1)})
+        if recipe == "push" and len(sb) > first:
+            moves.append({"p": "push", "at": sb[first], "amount": round(1.0 + rnd.uniform(0.12, 0.2) * k, 3),
+                          "deg": round(rnd.choice([-1, 1]) * rnd.uniform(0, 5) * rk, 1)})
+        if recipe in ("rock", "steps_rock") and len(sb) > first:
+            rs = sb[first]
             if exit_t - rs > 0.3:
                 moves.append({"p": "rock", "start": rs, "end": round(exit_t, 3), "beats": [b for b in sb if b >= rs],
-                              "deg": round(rnd.uniform(7, 11) * k, 1), "zoom": round(0.14 * k, 3), "seed": a.seed + i})
-        if recipe == "still_push" or len(sb) < 2:
-            moves.append({"p": "drift", "start": s, "end": e, "dx": 0, "dy": rnd.choice([-1, 1]) * 18})
+                              "deg": round(rnd.uniform(5, 9) * rk, 1), "zoom": round(0.1 * k, 3), "seed": a.seed + i})
+        if recipe == "slow_rock" and exit_t - s > 0.6:
+            moves.append({"p": "rock", "start": s, "end": round(exit_t, 3), "beats": sb[::2] or None,
+                          "deg": round(rnd.uniform(3, 6) * rk, 1), "zoom": round(0.06 * k, 3), "seed": a.seed + i})
+        if recipe == "slow_push":
+            moves.append({"p": "push", "at": s + 0.05, "amount": round(1.0 + rnd.uniform(0.08, 0.14) * k, 3),
+                          "dur": round(max(0.6, e - s - 0.3), 2), "ease": "inout"})
+        if recipe == "drift" or recipe == "none":
+            moves.append({"p": "drift", "start": s, "end": e, "dx": rnd.choice([-1, 1]) * 14,
+                          "dy": rnd.choice([-1, 1]) * 18})
         # --- exit (outgoing)
         if nxt == "zoom":
-            moves.append({"p": "zoom_transition_out", "at": e, "amount": round(1.0 + rnd.uniform(0.55, 0.7) * k, 2),
-                          "dur": 0.45})
+            moves.append({"p": "zoom_transition_out", "at": e, "amount": round(1.0 + rnd.uniform(0.5, 0.7) * k, 2),
+                          "dur": 0.4})
         elif nxt in WHIP:
             _, to, ang = WHIP[nxt]
             moves.append({"p": "slide_out", "at": e, "to": to, "dur": 0.14})
@@ -321,24 +442,31 @@ def main():
             if fxs:
                 lay.setdefault("fx", []).extend(json.loads(json.dumps(fxs)))
 
-    # ---------------- shake bursts (camera = every clip on screen), irregular like the refs
+    # ---------------- shakes: every beat of a shaken bar, strength = the beat's accent
     for b in body_beats[::impact_step]:
         if b > last + 0.01:
             break
         on_cut = any(abs(b - c) < 0.02 for c in cuts[:-1])
-        strong = b in downs or on_cut
-        if on_cut:
-            plan["camera"].append({"p": "burst", "at": b, "amp": round(rnd.uniform(110, 140) * k),
-                                   "rot": round(rnd.uniform(6, 8) * k, 1), "dur": 0.2})
-        elif strong:
-            plan["camera"].append({"p": "hit", "at": b, "amp": round(rnd.uniform(75, 95) * k),
-                                   "rot": round(5 * k, 1), "dur": 0.17, "zoom": 1.0})
-        elif rnd.random() < 0.55:
-            plan["camera"].append({"p": "hit", "at": b, "amp": round(rnd.uniform(40, 60) * k),
-                                   "rot": round(3 * k, 1), "dur": 0.13, "zoom": 1.0})
-    for d in downs:
-        if drop + 0.1 < d < last - 0.1:
-            plan["fx"].append({"p": "flash", "at": d, "dur": 0.12, "strength": round(0.3 * k, 2)})
+        ac = accent(b)
+        if is_shaken(b):
+            if on_cut:
+                plan["camera"].append({"p": "burst", "at": b, "amp": round(rnd.uniform(110, 140) * jk),
+                                       "rot": round(rnd.uniform(3, 4.5) * rk, 1), "dur": 0.2})
+            else:
+                strong = b in downs or ac > 0.8
+                # every beat of a shaken bar must REALLY shake (refs: no weak beat in a run)
+                amp = (rnd.uniform(75, 95) if strong else rnd.uniform(55, 70)) * (0.85 + 0.15 * ac)
+                plan["camera"].append({"p": "hit", "at": b, "amp": round(amp * jk),
+                                       "rot": round((2.2 if strong else 1.5) * rk, 1),
+                                       "dur": 0.17 if strong else 0.13, "zoom": 1.0})
+        elif on_cut and rnd.random() < 0.5:
+            plan["camera"].append({"p": "hit", "at": b, "amp": round(45 * jk), "rot": round(2 * rk, 1),
+                                   "dur": 0.13, "zoom": 1.0})
+    # flashes only on cuts of the shaken parts (a flash in the middle of a shot looks like a bug)
+    for c in cuts[1:-1]:
+        if is_shaken(min(body_beats, key=lambda b: abs(b - c))):
+            plan["fx"].append({"p": "flash", "at": c, "dur": 0.1, "strength": round(0.35 * k, 2)})
+    plan["_phrases"] = "".join("#" if j in shaken_bars else "." for j in range(len(bars)))
 
     # ---------------- DROP
     plan["fx"].append({"p": "flash", "at": drop, "dur": 0.2, "strength": round(1.0 * k, 2)})

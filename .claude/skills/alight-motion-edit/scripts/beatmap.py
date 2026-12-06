@@ -213,10 +213,26 @@ def analyze(path, start=0.0, end=None):
                          "energy": round(float(rms[a:b].mean() / emax), 2)})
         t += bar
 
+    # per beat: ACCENT (how hard the beat itself hits) and BUSYNESS (density of transients
+    # until the next beat: fast hi-hats, vocals, rolls). The edit shakes where the music is busy
+    # and lets the picture breathe where it is sparse, like the reference edits.
+    p95 = np.percentile(combo, 95) + 1e-9
+    acc, busy = [], []
+    for k, f in enumerate(beats_f):
+        i = int(round(f))
+        a, b = max(0, i - 1), min(len(combo), i + 2)
+        acc.append(min(1.0, float(combo[a:b].max() / p95)))
+        nxt = int(round(beats_f[k + 1])) if k + 1 < len(beats_f) else int(i + period)
+        seg = env[i + 2:max(i + 3, nxt - 1)]
+        busy.append(float(seg.mean()) if len(seg) else 0.0)
+    busy = np.array(busy)
+    if len(busy) and busy.max() > 0:
+        busy = np.clip(busy / (np.percentile(busy, 90) + 1e-9), 0, 1)
     r = lambda arr: [round(float(v) + start, 3) for v in arr]  # noqa: E731
     return {"file": path, "duration": round(dur + start, 3), "bpm": round(float(bpm), 1),
             "beat_period": round(60 / bpm, 4), "beats": r(beats), "downbeats": r(downbeats),
-            "hits": r(hits), "drop": None if drop is None else round(drop + start, 3), "sections": sections}
+            "hits": r(hits), "drop": None if drop is None else round(drop + start, 3), "sections": sections,
+            "beat_accent": [round(v, 2) for v in acc], "beat_busy": [round(float(v), 2) for v in busy]}
 
 
 def to_markdown(r, fps):

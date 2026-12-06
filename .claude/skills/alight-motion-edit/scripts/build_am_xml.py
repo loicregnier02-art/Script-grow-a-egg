@@ -502,6 +502,8 @@ ANIM_FR = {
     "zoom_settle": "ATTERRISSAGE : arrive zoomé à {amount:.0%} incliné de {deg}°, se pose à 100% / 0° en {dur}s "
                    "(Ease Out expo)",
     "push": "poussée : zoom avant jusqu'à {amount:.0%} en {dur}s puis reste (Ease Out expo)",
+    "zoom_steps": "ZOOM EN PALIERS : sur chaque temps l'image avance de {step:.0%} en {snap} images et RESTE "
+                  "(100 → 107 → 114 %…, Ease Out expo)",
     "rock": "BALANCEMENT sur les temps : rotation ±{deg}° alternée + respiration d'échelle {zoom:.0%} (Ease In-Out)",
     "bend": "BEND (Plier) : angle 0 → {angle}° en {dur}s puis retour à 0 en {back}s (côté fixe = {origin})",
     "bend_keys": "BEND (Plier) animé par clés (côté fixe = {origin})",
@@ -538,7 +540,9 @@ def describe_anims(plan, items, fps):
                 if v.default is not inspect.Parameter.empty}
         args.update(core.resolve_args(plan, it))
         key = "flash_fx" if name == "flash" and fn is core.FX_PRESETS.get("flash") and "strength" in args else name
-        when = args.get("at", args.get("start"))
+        when = args.get("at", args.get("start", (args.get("beats") or [None])[0]))
+        if isinstance(when, str):
+            when = core.resolve_time(plan, when)
         if name == "keys":
             ks = args.get("keys") or [[0]]
             when = core.resolve_time(plan, ks[0][0])
