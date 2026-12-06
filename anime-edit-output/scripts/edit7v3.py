@@ -47,13 +47,14 @@ SEED = 7
 # ---------------------------------------------------------------- scènes découpées
 # parties du fond vers l'avant ; (nom, angle de pliage max en degrés, temps où elle plie : 'pair'/'impair'/None)
 SCENES = {
-    'K1': dict(dir='k1', original='k1_0.png', fond='kq_tete_fond.png', face=(1000, 360), zoom=1.12,
-               parts=[('kq_tete', 10, None), ('jambe_arriere', 13, 'impair'), ('jambe_avant', 13, 'pair'),
-                      ('avant_bras_gauche', 18, None), ('bras_droit', 18, None), ('tete', 9, None)]),
-    'K2': dict(dir='k2', original='k2_0.png', fond='kq_tete_fond.png', face=(1740, 850), zoom=1.12,
-               parts=[('kq_tete', 9, None), ('tete_kira', 8, None), ('kq_main_gauche', 10, None),
-                      ('kq_main_droite', 12, None)]),
+    'K1': dict(dir='v4k1', original='k1_0.png', fond='fond.png', face=(1000, 360), zoom=1.12,
+               parts=[('kq_tete', 13, None), ('jambe_arriere', 15, 'impair'), ('jambe_avant', 15, 'pair'),
+                      ('avant_bras_gauche', 22, None), ('bras_droit', 22, None), ('tete', 12, None)]),
+    'K2': dict(dir='v4k2', original='k2_0.png', fond='fond.png', face=(1740, 850), zoom=1.12,
+               parts=[('kq_tete', 12, None), ('tete_kira', 10, None), ('kq_main_gauche', 16, None),
+                      ('kq_main_droite', 18, None)]),
 }
+# v4 : parties découpées au contour tracé à la main (edit7_parts_v4.py), exclusives, fond repeint en 2 passes
 
 # ---------------------------------------------------------------- transitions (entrée de chaque plan)
 # inset | strip | dry | whip_left | whip_right | whip_up | zoom | glitch | spin | drop | fade
@@ -350,7 +351,7 @@ def build(src, layers_root, out, clips_dir='clips'):
         for g in grade:              # sources très saturées (rouge, orange, rose) : saturation baissée
             if g.get('effect') == 'saturation':
                 g['saturation'] = -0.36
-    plan = dict(title='Edit 7 Kira Killer Queen v3', slug='edit7_kira_v3', fps=FPS, width=W, height=H, duration=dur,
+    plan = dict(title='Edit 7 Kira Killer Queen v4', slug='edit7_kira_v4', fps=FPS, width=W, height=H, duration=dur,
                 audio='musique_edit7.m4a', audio_start=round(a0, 4), bpm=bm['bpm'], drop=drop, beats=beats,
                 downbeats=[round(b - a0, 4) for b in bm['downbeats'] if b - a0 > -0.01],
                 bookmarks=[b for b in beats if b <= dur], grade=grade, layers=L, camera=cam, fx=fx,

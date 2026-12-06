@@ -163,3 +163,41 @@ Corrections apportées au skill pendant cette v3 :
 - `am_core.lint_plan` : une partie devait être à moins de 400 px du centre de son fond, ce qui refusait les
   jambes d'une image 9:16 → la partie doit être posée SUR son fond (dans son rectangle) ;
 - `build_am_xml.py` : le guide plantait sur un easing en courbe (liste de 4 nombres) → affiché « courbe … ».
+
+## v4 : découpes précises + parties qui se plient (Bend) (`scripts/edit7_parts_v4.py`)
+
+Retour : « quand tu crop quelque chose tu crop que le truc ». En v3 les parties emportaient des morceaux du
+décor et des autres personnages (SAM sur l'image entière, puis LaMa). En v4 chaque partie est refaite :
+
+- **Contour tracé à la main** sur une grille de coordonnées de l'image d'origine (2295×4080 et 2400×2400) :
+  c'est la limite dure, rien ne peut en sortir (`scripts/partcut.py --clip`).
+- **GrabCut dans une bande** le long du contour : il ne peut que resserrer vers le vrai trait noir.
+- **Nettoyage des couleurs du fond collées au bord** : échantillons du décor (`--bgcol`, écart Lab), rose /
+  orange retiré du bord des parties lavande (`--warm`), rose et blanc retirés des gants sombres de Killer Queen
+  (`--redge`, `--rblob`), traits fins qui dépassent (`--open`), col vert de Kira retiré au-dessus de la main.
+- Quand GrabCut cassait la partie (jambe claire, visage très encré, main), contour seul (`--no-grab`) ;
+  l'avant-bras gauche est fait en 3 morceaux (manche, poignet, main) réunis.
+- Les masques sont **exclusifs** : un pixel appartient à la partie la plus en avant, jamais à deux calques.
+- **Fond repeint en 2 passes** (LaMa) : toutes les parties d'un coup (le contexte n'est que du décor), puis
+  chaque partie seule à meilleure résolution. Trou agrandi de 7 px pour effacer le trait noir : quand une
+  partie se plie, on voit du décor, pas un double contour.
+- Planches de contrôle : `assets/layers/edit7_v3/v4k1/planche.png` et `v4k2/planche.png`
+  (fond repeint | parties seules | recomposition identique à l'image d'origine) et un `_check.png` par partie.
+
+Animation : chaque partie se **plie avec l'effet Bend** d'Alight Motion (Premium), côté fixe = l'articulation.
+
+| image | partie | côté fixe | pli max |
+|---|---|---|---|
+| 1 | tête de Killer Queen | bas | 13° |
+| 1 | jambe arrière / jambe avant | haut (hanche) | 15°, en alternance (la marche) |
+| 1 | avant-bras gauche | haut (coude) | 22° |
+| 1 | bras droit | gauche (épaule) | 22° |
+| 1 | tête de Kira | bas (cou) | 12° |
+| 2 | tête de Killer Queen | bas | 12° |
+| 2 | tête de Kira | bas (cou) | 10° |
+| 2 | main gauche / main droite de KQ | poignet | 16° / 18° |
+
+Plis de 0,22 s sur des temps irréguliers, retour en 0,32 s ; les parties ne tournent jamais (elles restent
+collées au décor). Le reste du montage (transitions, shakes, flashs) est celui de la v3.
+`review_edit` : mêmes mesures que la v3 (mêmes remarques, vérifiées : faux positif « texte » sur les hachures
+de Bakugo, rotation venant du contenu des extraits).
