@@ -284,11 +284,13 @@ def bend_image(src, angle, start=0.25, origin="bottom"):
     if flip:
         a = a[:, ::-1]
     h, w = a.shape[:2]
-    A = math.radians(min(179.0, abs(angle)))
-    pad = int(max(h, w) * 0.75) + 2
+    A = math.radians(min(179.0, max(1e-3, abs(angle))))
     a0 = start * h
     L = max(1.0, h - a0)
     R = L / A
+    # marge = ce dont le calque sort vraiment de sa boîte une fois plié (avant : 75 % de la taille à chaque
+    # image, ce qui rendait les persos entiers en 4K extrêmement lents)
+    pad = min(int(max(h, w) * 0.75), int(R * (1 - math.cos(A)) + w / 2 * math.sin(A) + 0.02 * h)) + 4
     H2, W2 = h + 2 * pad, w + 2 * pad
     yy, xx = np.mgrid[0:H2, 0:W2].astype(np.float32)
     p0x, p0y = w / 2 + pad, h - a0 + pad           # where the bend starts (on the axis)
