@@ -3,7 +3,7 @@
 ## Edit 7 « Kira / Killer Queen » v3 (le plus récent, skill alight-motion-edit v6)
 
 - `render/edit7v3/edit7.mp4` : la vidéo finie en **4K** (2160 × 2160, 30 i/s, 22,5 s, H.264, AAC).
-- `render/edit7v3/edit7_kira_v3.zip` : le projet Alight Motion (XML, extraits 4K, décors repeints et parties
+- `render/edit7v3/edit7_kira_v3.zip` : le projet Alight Motion (46 calques, 99 effets, 49 repères ; XML, extraits 4K, décors repeints et parties
   découpées des 2 images, musique coupée, `GUIDE_MONTAGE.md`). Projet en 1080, médias en 4K : exporter en 2160p.
 - Ce qui change (transitions inset / strip du skill, parties qui se plient avec Bend, shakes du skill) :
   `storyboard/edit7-storyboard.md`, section « v3 ».
