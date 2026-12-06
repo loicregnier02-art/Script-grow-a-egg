@@ -1,0 +1,77 @@
+# Edit 7 « Kira / Killer Queen » — storyboard
+
+Fait avec le skill `alight-motion-edit` v5. Le contrôle qualité `review_edit.py` du skill a été lancé
+après chaque rendu, jusqu'à ce qu'il ne reste aucun problème bloquant.
+
+## Sources (non versionnées : `assets/source/edit7/`)
+
+| fichier | contenu | usage |
+|---|---|---|
+| `musique.mov` | même son que l'edit 6 (130 BPM, drop à 43,47 s) | musique de 37,93 s à 60,09 s |
+| `v_csm.mp4` | Chainsaw Man (Reze), 3 min 13, 640 × 266 | intro |
+| `v_mha.mp4` | Boku no Hero (Bakugo), twixtor, 640 × 360 | intro + fin |
+| `v_kira.mov` | Kira twixtor, 640 × 360 ; la 2ᵉ moitié (après « MAIN CC ») est la version étalonnée | milieu |
+| `img1.jpg` | Kira qui marche, Killer Queen derrière, explosions (675 × 1200) | image animée 1 |
+| `img2.jpg` | Killer Queen + Kira, fond rose (1200 × 1200) | image animée 2 |
+
+## Structure (comptée en temps de musique, 1 temps = 0,46 s)
+
+| temps de l'edit | temps | contenu | caméra |
+|---|---|---|---|
+| 0,00 – 5,54 | 12 | intro : 11 extraits, Chainsaw Man et Boku no Hero en alternance (Reze au café, Bakugo poing levé dans la ville, Reze sourire rouge, Bakugo qui crie, Reze et Denji à la fête, œil de Bakugo, œil vert de Reze, le vilain aux bulles, Reze en bleu, Reze en rouge, Bakugo dans le feu), une coupe par temps | fondu depuis le noir, atterrissages, push, whips ; petit à-coup sur chaque coupe ; les 2 coups de basse du pont (2,31 s et 4,62 s) = coupe + flash ; zoom dans le drop |
+| 5,54 – 9,23 | 8 | **image 1 animée** (sur le drop) | flash + atterrissage long (180 %, -20°), un shake sur chaque temps ; au 5ᵉ temps la caméra descend sur les jambes ; sortie en zoom |
+| 9,23 – 14,77 | 12 | 7 extraits Kira (version CC) : aura, Kira + Killer Queen, œil, sourire, coup de poing, Killer Queen rouge, Bites the Dust | coupes sèches, whip, spin, zoom en paliers, balancement ; shake sur chaque temps ; sortie glitch |
+| 14,77 – 18,46 | 8 | **image 2 animée** | atterrissage long, zoom en paliers sur les 4 derniers temps, shake sur chaque temps ; sortie en zoom |
+| 18,46 – 22,16 | 8 | fin Boku no Hero : explosion-poing, visage illuminé, explosion, Bakugo dans le feu | 4 temps secoués puis 4 temps calmes (la musique respire) : zoom lent ; flash + extinction TV sur le dernier temps |
+
+## Animation des images (calques détourés, `scripts/roto7.py`)
+
+**Image 1** : le matte IA prenait les flammes pour Kira (même couleur). La silhouette est donc
+tracée à la main puis aimantée sur l'encre. Le décor (flammes) est repeint par LaMa.
+
+| calque | mouvement |
+|---|---|
+| tête de Killer Queen (le stand, derrière) | se penche et flotte lentement, à-coup menaçant sur les 1ers temps |
+| tête de Kira | balancement sur 2 temps + hochement sur chaque temps |
+| bras droit tendu | balancier de marche + à-coup sur les 1ers temps (épaule fixe devant) |
+| avant-bras gauche + main | balancier de marche en opposition (coude fixe devant) |
+| jambe avant / jambe arrière | pas de marche en opposition, autour des hanches (bande de veste fixe devant) |
+| corps | petit rebond de marche sur chaque temps |
+| onomatopées オ, ハ゛, ア | pulsent sur les temps |
+| ambiance | lueur orange qui vacille + 2 couches de braises qui montent (parallaxe) |
+
+**Image 2** : tête de Killer Queen (penche, fixe Kira), ses deux mains gantées (les doigts
+se resserrent sur les temps), tête de Kira (hoche) ; ambiance = lueur rose + bulles qui montent.
+
+## Contrôle qualité (`review_edit.py`, profil des 4 références)
+
+| mesure | edit 7 | références |
+|---|---|---|
+| images calmes | 29 % | 22 – 40 % |
+| images floues (impacts) | 33 % | 26 – 33 % |
+| force d'un à-coup | 4,6 % | 4,25 – 5,4 % |
+| à-coups par seconde | 4,3 | 3,3 – 6,0 |
+| temps secoués après le drop | 100 % (en phrases, rien de haché) | 71 – 100 % |
+| saturation | 93 | 72 – 97 |
+| rotation par à-coup | 2,2° | 1,5 – 1,6° (un peu fort) |
+| netteté | 6,9 | 5,5 – 9,6 |
+| coupes sur un temps | 23 / 23 | — |
+
+## Qualité d'image
+
+- Extraits : recadrés en carré sur le visage ou l'action, puis agrandis par Real-ESRGAN anime
+  jusqu'en 1080 (les sources ne font que 266 ou 360 px de haut). Script : `scripts/clips7.py`.
+- Images : calques agrandis par Real-ESRGAN (image 1 ×2,4, image 2 ×1,5).
+- Étalonnage : celui du profil des références. La saturation est baissée, car les sources (rouge,
+  orange, rose) sont très saturées.
+
+## Limites
+
+- Les zones repeintes sous les parties qui bougent sont inventées par l'IA. Elles ne se voient
+  qu'au bord des mouvements.
+- Les jambes et les bras tournent autour de l'articulation. L'effet Bend (plier) du skill n'est
+  pas utilisé, car sa syntaxe XML n'est pas encore connue.
+- La rotation par à-coup reste un peu au-dessus des références : une partie vient du mouvement
+  déjà présent dans les extraits twixtor.
+- L'image 1 est haute (9:16) dans un cadre carré. Les têtes sont tout en haut du dessin, donc
+  elles restent près du bord du cadre.

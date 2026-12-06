@@ -1,6 +1,15 @@
 # Edit — livrables et import dans Alight Motion (iPhone)
 
-## Edit « 6 images » v6 (le plus récent : zooms et shakes comme les références)
+## Edit 7 « Kira / Killer Queen » (le plus récent)
+
+- `render/edit7/edit7.mp4` : la vidéo finie (1080 × 1080, 30 i/s, 22,5 s, H.264, AAC).
+- `render/edit7/edit7_kira.zip` : le projet Alight Motion (50 calques, 91 effets, 49 repères sur les temps,
+  extraits vidéo en HD, PNG de chaque morceau des 2 images, musique coupée, `GUIDE_MONTAGE.md`).
+- Structure, animations et contrôle qualité : `storyboard/edit7-storyboard.md`.
+
+Import : même méthode que pour la v2 ci-dessous, avec le dossier `Téléchargements/edit7_kira/`.
+
+## Edit « 6 images » v6 (zooms et shakes comme les références)
 
 - `render/edit6_v6/edit6_v6.mp4` : la vidéo finie (1080 × 1080, 30 i/s, 17,73 s, H.264, AAC).
 - `render/edit6_v6/edit6_images_v6.zip` : le projet Alight Motion (40 calques, 62 effets, médias, `GUIDE_MONTAGE.md`).

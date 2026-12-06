@@ -418,7 +418,15 @@ def build_one(name, src_dir, models, out_root, fond_dir):
         fond = cv2.cvtColor(cv2.imread(fp), cv2.COLOR_BGR2RGB)
     else:
         fond = None
-    matte = segment.character_matte(rgb, os.path.join(models, 'isnet-anime.onnx'))
+    if cfg.get('sil'):
+        # dessin trop chargé pour le matte IA (flammes de la même couleur que le perso) :
+        # silhouette = contours tracés à la main, aimantés sur l'encre
+        sil = np.zeros((h, w), bool)
+        for sp in cfg['sil']:
+            sil |= snap(rgb, poly_mask((h, w), sp), cfg.get('sil_r', 9), np.ones((h, w), bool))
+        matte = soft(sil, 0.6).astype(np.float32)
+    else:
+        matte = segment.character_matte(rgb, os.path.join(models, 'isnet-anime.onnx'))
     sil = matte > 0.5
     # silhouette pleine (le matte rate parfois de l'encre sombre à l'intérieur)
     n, cc, st, _ = cv2.connectedComponentsWithStats((~sil).astype(np.uint8), connectivity=4)
@@ -478,7 +486,12 @@ def build_one(name, src_dir, models, out_root, fond_dir):
         if p.get('circle'):
             cv2.circle(pm, tuple(p['circle'][:2]), p['circle'][2], 1, -1)
         m = snap(rgb, pm, p.get('r', r), solid) & solid
-        m = (m & ~(over_all & ~over_in)) | ((pm > 0) & over_in)       # continue sous la manche
+        if cfg.get('over_full'):
+            # la partie continue sous TOUTE la pièce fixe (bord adouci compris) : pas de fente claire
+            # entre la pièce fixe et la partie qui bouge
+            m = m | ((pm > 0) & (cv2.dilate(over_all.astype(np.uint8), disk(2)) > 0) & solid)
+        else:
+            m = (m & ~(over_all & ~over_in)) | ((pm > 0) & over_in)   # continue sous la manche
         m &= ~taken
         masks[p['name']] = m
         taken |= m
@@ -581,6 +594,11 @@ def build_one(name, src_dir, models, out_root, fond_dir):
     A_hr = ra(A)
     beam_hr = ra(soft(beam, 0.6), sharp=False) if beam.any() else None
     corps_a = np.maximum(A_hr * ra(soft(static, 0.7)), ra(soft(H, 1.2), sharp=False))
+    if cfg.get('corps_under'):
+        # le corps passe quelques px SOUS les parties voisines (couleurs du dessous repeint) : leurs bords
+        # adoucis ne laissent plus voir le décor (fines fentes claires entre deux calques)
+        cu = (cv2.dilate(static.astype(np.uint8), disk(cfg['corps_under'])) > 0) & sil
+        corps_a = np.maximum(corps_a, A_hr * ra(cu.astype(np.float32)))
     corps_rgb = decontaminate(plate_hr.astype(np.float32), fond_hr.astype(np.float32),
                               np.maximum(A_hr, ra(H.astype(np.float32), sharp=False)))
     I = decontaminate(rgb_hr.astype(np.float32), fond_hr.astype(np.float32), A_hr)
