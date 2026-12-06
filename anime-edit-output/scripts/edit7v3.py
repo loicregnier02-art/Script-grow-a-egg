@@ -47,14 +47,12 @@ SEED = 7
 # ---------------------------------------------------------------- scènes découpées
 # parties du fond vers l'avant ; (nom, angle de pliage max en degrés, temps où elle plie : 'pair'/'impair'/None)
 SCENES = {
-    'K1': dict(dir='v4k1', original='k1_0.png', fond='fond.png', face=(1000, 360), zoom=1.12,
-               parts=[('kq_tete', 13, None), ('jambe_arriere', 15, 'impair'), ('jambe_avant', 15, 'pair'),
-                      ('avant_bras_gauche', 22, None), ('bras_droit', 22, None), ('tete', 12, None)]),
-    'K2': dict(dir='v4k2', original='k2_0.png', fond='fond.png', face=(1740, 850), zoom=1.12,
-               parts=[('kq_tete', 12, None), ('tete_kira', 10, None), ('kq_main_gauche', 16, None),
-                      ('kq_main_droite', 18, None)]),
+    'K1': dict(dir='v5k1', original='k1_0.png', fond='fond.png', face=(1000, 360), zoom=1.12,
+               parts=[('kq_tete', 1), ('kira', 0)]),
+    'K2': dict(dir='v5k2', original='k2_0.png', fond='fond.png', face=(1740, 850), zoom=1.12,
+               parts=[('kq', 1), ('kira', 0), ('kq_bras_droit', 1)]),
 }
-# v4 : parties découpées au contour tracé à la main (edit7_parts_v4.py), exclusives, fond repeint en 2 passes
+# v5 : persos ENTIERS (edit7_parts_v5.py) qui se balancent avec Bend ; (calque, décalage en temps du balancement)
 
 # ---------------------------------------------------------------- transitions (entrée de chaque plan)
 # inset | strip | dry | whip_left | whip_right | whip_up | zoom | glitch | spin | drop | fade
@@ -100,35 +98,32 @@ def scene_layers(name, s, e, beats, media, layers_root, seed):
                 pivot=piv, motion_blur=1.4, anim=[], fx=[], _source=source_f,
                 note="image d'origine avec TOUTES les parties découpées repeintes (cutout.py, LaMa) : "
                      "quand une partie se plie on voit le décor repeint derrière, jamais un trou ni un fantôme")]
-    rnd = random.Random(seed)
     inner = [b for b in beats if s + 0.1 < b < e - 0.25]
-    for pi, (part, amp, parity) in enumerate(S['parts']):
+    for part, phase in S['parts']:
         info = json.load(open(os.path.join(d, part + '_cutout.json')))
         P = info['perso']
         pf = pre + part + '_perso.png'
-        if not os.path.exists(os.path.join(media, pf)):
-            shutil.copy2(os.path.join(d, P['file']), os.path.join(media, pf))
+        shutil.copy2(os.path.join(d, P['file']), os.path.join(media, pf))
         js = dict(info, source=source_f, original=source_f, fond=fond_f, part=True,
                   perso=dict(P, file=pf), focus=list(face))
         with open(os.path.join(media, pre + part + '_cutout.json'), 'w') as fh:
             json.dump(js, fh, indent=1)
-        origin = info.get('bend_origin', 'bottom')
-        fxl = []
-        sgn = 1 if rnd.random() < 0.5 else -1
-        for j, b in enumerate(inner):
-            if parity == 'pair' and j % 2 == 1 or parity == 'impair' and j % 2 == 0:
-                continue                                   # les deux jambes plient en alternance (la marche)
-            if parity is None and (j + pi) % 2 == 1 and rnd.random() < 0.6:
-                continue                                   # temps irréguliers, comme un vrai geste
-            fxl.append({'p': 'bend', 'at': round(b, 4), 'angle': round(sgn * amp * rnd.uniform(0.7, 1.0), 1),
-                        'dur': 0.22, 'back': 0.32, 'start': 0.0, 'origin': origin})
+        origin, start, amp = info['bend_origin'], info.get('bend_start', 0.0), info.get('bend_max', 10)
+        # balancement CONTINU comme dans les refs : le perso entier se plie d'un côté puis de l'autre, un aller
+        # tous les 2 temps, en courbe douce (In-Out), le 1er aller plus fort ; retour à 0 avant la fin du plan
+        keys, sgn = [[round(s, 4), 0.0, 'linear']], (1 if phase % 2 == 0 else -1)
+        for j, b in enumerate(inner[phase::2]):
+            keys.append([round(b, 4), round(sgn * amp * (1.0 if j == 0 else 0.8), 1), 'inout'])
             sgn = -sgn
-        out.append(dict(type='image', label=f'{name} SCENE PARTIE {part}', src=pf, start=s, end=e,
+        keys.append([round(e - 0.05, 4), 0.0, 'inout'])
+        fxl = [{'p': 'bend_keys', 'keys': keys, 'start': start, 'origin': origin}]
+        out.append(dict(type='image', label=f'{name} SCENE PERSO {part}', src=pf, start=s, end=e,
                         size=[round(P['w'] * sc, 1), round(P['h'] * sc, 1)],
                         x=round(fx + (P['x'] - sw / 2) * sc, 1), y=round(fy + (P['y'] - sh / 2) * sc, 1),
                         fit='none', pivot=piv, motion_blur=1.4, mirror_edges=False, anim=[], fx=fxl,
-                        note=f"partie découpée ({part}) posée EXACTEMENT sur sa place, mêmes mouvements de caméra "
-                             f"que le décor ; elle se PLIE (effet Bend, côté fixe = {origin}), elle ne tourne pas"))
+                        note=f"perso entier ({part}) posé EXACTEMENT sur sa place, mêmes mouvements de caméra que le "
+                             f"décor ; il se balance avec l'effet Bend (côté fixe = {origin}, début {start:.0%}, "
+                             f"±{amp}° en courbe In-Out), il ne tourne jamais"))
     return out, piv
 
 
@@ -236,20 +231,23 @@ def build(src, layers_root, out, clips_dir='clips'):
         exit_t = e - (0.45 if nxt == 'zoom' else 0.15)
         first = 2 if landed else 1
         if key == 'K1':
-            # petite montée d'élan puis plongée vers les jambes (lent - TRÈS rapide - lent), puis remontée douce
+            # caméra « velocity » (lent - TRÈS rapide - lent, jamais linéaire) : zoom sur le visage au temps 3,
+            # plongée vers les jambes au temps 5 en dézoomant, puis la caméra se pose en douceur
             dy = -round(shot[0]['y'] + shot[0]['size'][1] / 2 - H - 10, 1)
+            moves.append({'p': 'keys', 'prop': 'scale', 'keys': [
+                [T(x0 + 2.6), 1.0], [T(x0 + 3.6), 1.24, 'expo_inout'], [T(x0 + 4.6), 1.24, 'linear'],
+                [T(x0 + 6.0), 1.0, 'expo_inout'], [round(e, 3), 1.06, 'sine']]})
             moves.append({'p': 'keys', 'prop': 'pos', 'keys': [
-                [s, [0, 0]], [T(x0 + 2.6), [0, 34], 'inout'], [T(x0 + 4.0), [0, dy], 'velocity'],
-                [round(e, 3), [0, round(dy + 40, 1)], 'inout']]})
-            moves.append({'p': 'zoom_steps', 'beats': [T(x0 + k) for k in (4, 5, 6, 7)], 'step': 0.06, 'deg': 1})
+                [s, [0, 0]], [T(x0 + 4.6), [0, 0]], [T(x0 + 6.0), [0, dy], 'expo_inout'],
+                [round(e, 3), [0, round(dy + 30, 1)], 'sine']]})
         elif key == 'K2':
-            # mesure secouée : zoom en paliers sur Kira ; mesure calme : on traverse lentement la scène
-            # (Killer Queen -> Kira) en se balançant, la scène respire
-            moves.append({'p': 'zoom_steps', 'beats': [T(x0 + k) for k in (2, 3)], 'step': 0.07, 'deg': 1.5})
-            moves.append({'p': 'keys', 'prop': 'pos', 'keys': [[s, [60, 0]], [T(x0 + 4), [10, 0], 'inout'],
-                                                              [round(e, 3), [-60, -20], 'inout']]})
-            moves.append({'p': 'rock', 'start': T(x0 + 4), 'end': round(e - 0.15, 3),
-                          'beats': [T(x0 + k) for k in (4, 6)], 'deg': 3, 'zoom': 0.07, 'seed': SEED + i})
+            # zoom velocity sur Kira au temps 3, traversée douce de Killer Queen vers Kira, dernier zoom velocity
+            moves.append({'p': 'keys', 'prop': 'scale', 'keys': [
+                [T(x0 + 2.4), 1.0], [T(x0 + 3.4), 1.2, 'expo_inout'], [T(x0 + 5.6), 1.14, 'sine'],
+                [T(x0 + 6.6), 1.32, 'expo_inout'], [round(e, 3), 1.36, 'sine']]})
+            moves.append({'p': 'keys', 'prop': 'pos', 'keys': [[s, [70, 0]], [T(x0 + 3.4), [20, 0], 'sine'],
+                                                              [T(x0 + 5.6), [-40, -10], 'sine'],
+                                                              [round(e, 3), [-70, -20], 'sine']]})
         elif sh_:
             rec = rnd.choice(['steps', 'push', 'rock']) if len(sb) >= 3 else rnd.choice(['push', 'none'])
             if len(sb) > first and rec == 'push':
@@ -351,7 +349,7 @@ def build(src, layers_root, out, clips_dir='clips'):
         for g in grade:              # sources très saturées (rouge, orange, rose) : saturation baissée
             if g.get('effect') == 'saturation':
                 g['saturation'] = -0.36
-    plan = dict(title='Edit 7 Kira Killer Queen v4', slug='edit7_kira_v4', fps=FPS, width=W, height=H, duration=dur,
+    plan = dict(title='Edit 7 Kira Killer Queen v5', slug='edit7_kira_v5', fps=FPS, width=W, height=H, duration=dur,
                 audio='musique_edit7.m4a', audio_start=round(a0, 4), bpm=bm['bpm'], drop=drop, beats=beats,
                 downbeats=[round(b - a0, 4) for b in bm['downbeats'] if b - a0 > -0.01],
                 bookmarks=[b for b in beats if b <= dur], grade=grade, layers=L, camera=cam, fx=fx,

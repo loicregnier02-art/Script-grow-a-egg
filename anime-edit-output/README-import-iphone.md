@@ -1,6 +1,13 @@
 # Edit — livrables et import dans Alight Motion (iPhone)
 
-## Edit 7 « Kira / Killer Queen » v4 (le plus récent : découpes précises + Bend)
+## Edit 7 « Kira / Killer Queen » v5 (le plus récent : persos entiers qui se balancent + zoom fluide)
+
+- `render/edit7v5/edit7.mp4` : la vidéo finie en **4K** (2160 × 2160, 30 i/s, 22,5 s, H.264, AAC).
+- `render/edit7v5/edit7_kira_v5.zip` : le projet Alight Motion. Dossier du téléphone : `Téléchargements/edit7_kira_v5/`.
+- Ce qui change : persos détourés en entier (mains avec les bras), rien du dessin d'origine derrière,
+  balancement Bend continu, zooms en courbe velocity : `storyboard/edit7-storyboard.md`, section « v5 ».
+
+## Edit 7 « Kira / Killer Queen » v4 (découpes précises + Bend)
 
 - `render/edit7v4/edit7.mp4` : la vidéo finie en **4K** (2160 × 2160, 30 i/s, 22,5 s, H.264, AAC).
 - `render/edit7v4/edit7_kira_v4.zip` : le projet Alight Motion (XML, extraits 4K, décors repeints, parties

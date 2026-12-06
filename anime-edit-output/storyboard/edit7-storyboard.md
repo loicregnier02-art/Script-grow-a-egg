@@ -201,3 +201,25 @@ Plis de 0,22 s sur des temps irréguliers, retour en 0,32 s ; les parties ne tou
 collées au décor). Le reste du montage (transitions, shakes, flashs) est celui de la v3.
 `review_edit` : mêmes mesures que la v3 (mêmes remarques, vérifiées : faux positif « texte » sur les hachures
 de Bakugo, rotation venant du contenu des extraits).
+
+## v5 : persos entiers qui se balancent (Bend) + zoom « velocity » (`scripts/edit7_parts_v5.py`)
+
+Retour sur la v4 : « on voit le dessin derrière », zoom pas fluide / linéaire, Bend pas visible, les mains
+peuvent rester avec les bras. 4 nouvelles références analysées image par image : sur les images fixes, le
+perso est détouré **en entier** et se plie d'un bloc (Bend) devant le décor, la caméra zoome en courbe
+lent - rapide - lent. La v5 fait pareil :
+
+- **Calques = persos entiers** (masques v4 réunis + torse / veste découpés au contour tracé) :
+  - image 1 : Kira entier (tête, torse, manteau, deux bras AVEC les mains, deux jambes) ; tête de Killer Queen ;
+  - image 2 : Killer Queen (tête + main gauche) ; Kira (tête + veste + col) ; bras droit de KQ (main + poignet).
+- **Plus de dessin derrière** : ce qu'un calque de devant cache est repeint DANS le calque de derrière (la
+  veste de Kira sous la main de KQ) ; le décor est repeint sous tous les persos (trou agrandi de 15 px pour
+  effacer tout le trait noir), d'abord globalement puis par fenêtres de 1024 px le long du bord (net là où
+  le balancement le découvre).
+- **Bend visible** : chaque perso se balance en continu, un aller tous les 2 temps, courbe In-Out, ±8 à 14°
+  (Kira image 1 : plié à partir de 42 % de sa hauteur, les jambes restent plantées ; bras de KQ : depuis le
+  poignet). Les calques sont décalés d'un temps (KQ et Kira ne se plient pas ensemble).
+- **Zoom fluide** : plus de zoom en paliers. Image 1 : zoom sur le visage (100 → 124 %) en Ease In-Out fort
+  (expo) au temps 3, plongée vers les jambes en dézoomant au temps 5, puis la caméra se pose (Sinus).
+  Image 2 : zoom velocity sur Kira (100 → 120 %), traversée douce de KQ vers Kira, dernier zoom velocity
+  (→ 132 %).
