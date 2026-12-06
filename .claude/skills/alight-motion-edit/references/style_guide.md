@@ -68,9 +68,11 @@ sortie zoomée. Chaque plan a une recette différente (`auto_plan.py` tire au so
 | Arrivée d'un plan qui « atterrit » | Échelle 160-190 % → 100 % et Rotation ±18-30° → 0 en 0.45-0.6 s (Ease Out expo) ; Motion Blur | `zoom_settle` |
 | Poussée vers le perso | Échelle 100 → 112-120 % en ~0.3 s, puis reste | `push` |
 | Balancement sur les temps | Rotation ±7-11° alternée + échelle +14 % (aller-retour Ease In-Out) à chaque temps | `rock` |
-| Rafale de shake sur une coupe | position ±110-140 px / rotation ±6-8° à chaque image pendant ~6 images | `burst` |
+| Rafale de shake sur une coupe | position ±85-110 px / rotation ±2,5-3,5° à chaque image pendant ~6 images | `burst` |
 | Impact de beat | Keyframes de position ±40-90 px et rotation ±3-5° **à chaque image** pendant 4-5 images, côtés alternés, amplitude qui meurt vite ; Motion Blur fort. Sur les temps forts et ~la moitié des autres, PAS tous | `hit` |
 | Bras / tête / perso qui bouge | **Effet Bend (Plier)** sur la partie découpée : côté fixe = articulation, angle 0 → 15-30° → 0 sur un temps. Se plie en arc au lieu de tourner d'un bloc | fx `bend` |
+| Le plan suivant arrive en **petit cadre qui grandit** (vidéo de réf. des transitions) | Copie du plan suivant au-dessus : 0.4 s avant la coupe, échelle 26 % → 52 % (Ease Out, plan actuel visible derrière, léger flou à l'apparition) → 100 % en 3 images sur la coupe (Ease In expo + Motion Blur), même cadrage que le plan suivant | `"transition_in": "inset"` |
+| Le plan s'ouvre depuis une **bande verticale** au centre | Échelle X 4 % → 100 % en 0.2 s (Ease Out expo) + flou directionnel horizontal ; plan précédent visible sur les côtés | `"transition_in": "strip"` |
 | Image qui tremble longtemps (grondement) | Keyframes de position ±15-35 px et rotation ±1-3° toutes les 2 images (ou effet Shake) | `shake` / `shake_fx` |
 | Plan qui arrive en zoom / « traverse » l'image | Plan sortant : échelle → 160-180 % (Ease In fort) ; plan entrant : 170 % → 100 % (Ease Out fort) ; Motion Blur fort | `zoom_transition_out` + `zoom_transition_in` |
 | Plan qui glisse (whip pan) | Position : ±largeur → 0 en 0.25-0.3 s (Ease Out fort) ; Motion Blur + Tile miroir | `slide_in` / `slide_out` |
@@ -149,3 +151,8 @@ Diagnostic d'un edit généré par une ancienne version du skill, comparé aux r
 | Plan final cramé jaune/blanc | étalonnage `punchy` + flash sur une image déjà claire | étalonnage du profil des refs, `punchy` adouci, flashs seulement sur les coupes ; `review_edit.py` mesure l'image cramée |
 | Image molle, délavée | upscale sans netteté, pas d'étalonnage | étalonnage `punchy` (contraste, saturation, netteté, vignette) |
 | 1.5 s de noir à la fin | durée = longueur du son | fin calée sur un temps fort + TV off |
+| Personnage « laissé derrière » (fantôme) quand la découpe bouge | image d'origine (ou fond mal repeint) sous la découpe | décor = `_fond.png` repeint, jamais l'original ; `cutout.py` repeint plus large si le fond ressemble encore au perso ; `lint_plan` bloque un plan avec l'original sous la découpe |
+| Parties du corps qui tournent, « on dirait qu'on les arrache » | `sway`/`tilt`/rotation sur un bras découpé ; Bend jamais écrit dans l'XML | Bend écrit dans l'XML avec la vraie syntaxe (`bendwarp`, `originType`/`amount`/`offset`) ; `lint_plan` interdit toute rotation propre d'une partie |
+| Transitions « petit cadre » ratées (cadre vide jaune, mauvaise image, pas de croissance) | fabriquées à la main avec des rectangles | `"transition_in": "inset"` : calque cadre automatique, même média, même cadrage, croissance mesurée sur la ref |
+| Zoom sur les pieds du perso | zooms d'une scène autour du centre de l'écran + zooms empilés qui tiennent | pivot = visage (`focus` de cutout.py), `zoom_steps` plafonné (`max_zoom` 1.3), `lint_plan` signale zoom tenu > 145 % et pivot bas |
+| Qualité « pas ouf » | preview livrée en demi-résolution, trop de flou de mouvement (36 % d'images floues), rotations des à-coups trop fortes | preview pleine résolution par défaut (`--fast` = brouillon), motion blur 1.3–1.4, `burst` 85–110 px / ≤3,4°, `hit` ≤1,5° |

@@ -166,6 +166,27 @@ def inpaint_background(img, mask, grow=0.012):
     return Image.fromarray(out[:, :, ::-1]), "opencv"
 
 
+def face_focus(img, alpha, part):
+    """Where the character's face is (px). Whole character: top of its mask. Part (arm,
+    head...): the whole character is found again (AI mask of the picture) because the part
+    alone says nothing about where the face is."""
+    W, H = img.size
+    hard = alpha > 0.5
+    if not part and hard.any():
+        ys, xs = np.nonzero(hard)
+        top, bot = ys.min(), ys.max()
+        upper = ys < top + (bot - top) * 0.3
+        return float(xs[upper].mean()), float(top + (bot - top) * 0.18)
+    try:
+        import framing
+        fx, fy, top = framing.focus_point([img], (0, 0, W, H), use_ai=True, want_top=True)
+        if top is not None:
+            fy = min(fy, top + 0.12)
+        return fx * W, fy * H
+    except Exception:  # noqa: BLE001
+        return W / 2, H * 0.35
+
+
 SAM_URL = "https://huggingface.co/vietanhdev/segment-anything-onnx-models/resolve/main/sam_vit_b_01ec64.zip"
 _SAM = None
 
@@ -434,16 +455,32 @@ def main():
     bg = None
     repaint = None
     if not a.no_bg:
-        bg, repaint = inpaint_background(img, alpha)
+        bg, repaint = inpaint_background(img, alpha, grow=0.02 if a.part else 0.012)
+        # ghost check: if the repainted hole still looks like the character, it would stay
+        # visible BEHIND the cut-out when it moves -> repaint again with a wider hole
+        inside = alpha > 0.5
+        if inside.any():
+            diff = np.abs(np.asarray(bg, np.float32) - np.asarray(img, np.float32)).mean(axis=2)[inside].mean()
+            if diff < 14:
+                print(f"  ⚠ fond repeint trop proche de l'original (écart {diff:.1f}) : on repeint plus large")
+                bg, repaint = inpaint_background(img, alpha, grow=0.045)
+                diff = np.abs(np.asarray(bg, np.float32) - np.asarray(img, np.float32)).mean(axis=2)[inside].mean()
+                if diff < 14:
+                    print("  ⚠ le personnage se devine encore dans le fond repeint : vérifie *_check.png "
+                          "(sinon : ne fais pas bouger la découpe hors de sa place)")
         bg.save(os.path.join(a.out, f"{name}_fond.png"))
         files.append(f"{name}_fond.png")
 
+    focus = face_focus(img, alpha, bool(a.part))
     info = {"source": f"{name}_source.png", "original": a.src, "method": method, "size": [W, H],
             "perso": {"file": f"{name}_perso.png", "x": (x0 + x1) / 2, "y": (y0 + y1) / 2,
                       "w": x1 - x0, "h": y1 - y0},
             "fond": f"{name}_fond.png" if bg else None, "repaint": repaint,
             "part": bool(a.part), "bend_origin": origin or "bottom",
-            "coverage": round(float((alpha > 0.5).mean()), 3)}
+            "coverage": round(float((alpha > 0.5).mean()), 3),
+            # face of the WHOLE character (px in the source): zooms / rotations of the scene
+            # turn around it, never around the screen centre (which zoomed into the feet)
+            "focus": [round(focus[0], 1), round(focus[1], 1)]}
     json.dump(info, open(os.path.join(a.out, f"{name}_cutout.json"), "w"), indent=1)
 
     # check sheet

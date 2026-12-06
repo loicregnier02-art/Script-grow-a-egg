@@ -146,17 +146,33 @@ trouvé correspond à l'oreille (énergie qui explose) ; sinon choisis-le à la 
     - puis un **`push`** (zoom avant +12–20 % en ~10 images qui reste) et/ou un **`rock`**
       (balancement ±7–11° + respiration d'échelle sur les temps) ;
     - **sortie** : zoom avant rapide +55–70 % (expo in) dans la transition ;
-    - **shakes** : `burst` fort (110–140 px) sur les coupes des passages secoués, `hit` sur CHAQUE
+    - **shakes** : `burst` fort (85–110 px, rotation ≤ 3,5°) sur les coupes des passages secoués, `hit` sur CHAQUE
       temps de ces passages (fort sur les temps forts), rien dans les passages calmes ;
     - viser **25–35 % d'images calmes** (mesure-le avec `motion_curves.py`, voir 5) ;
   - durée des plans = celle des refs (`--profile`) ; coupe SUR un temps ; transitions courtes
-    (0.14–0.25 s) : coupe sèche, zoom-through, whip (slide + flou directionnel), glitch RGB, spin ;
+    (0.14–0.25 s) : coupe sèche, zoom-through, **inset**, strip, whip (slide + flou directionnel), glitch RGB, spin ;
+  - **transition INSET** (celle des refs « petit cadre qui grandit ») : le plan suivant apparaît en
+    petit cadre (~25 % de l'écran, en bas au centre, un peu flou) 0,4 s AVANT la coupe, grandit vite
+    puis ralentit jusqu'à ~50 % pendant que le plan actuel continue derrière, puis remplit l'écran en
+    3 images avec flou de mouvement, et tombe EXACTEMENT sur le cadrage du plan suivant. Ne la
+    fabrique jamais à la main avec des calques/formes : mets `"transition_in": "inset"` sur le calque
+    du plan suivant (le calque cadre est créé tout seul, même média, même cadrage, même passage
+    vidéo). `"transition_in": "strip"` = le plan s'ouvre depuis une fine bande verticale au centre ;
+  - **zooms** : ils tournent autour du **visage** du sujet (pivot auto ; pour une scène découpée =
+    `focus` du json de cutout.py), jamais autour du centre de l'écran (ça zoomait sur les pieds).
+    Un zoom qui **tient** reste ≤ ~130 % (`zoom_steps` plafonné par `max_zoom`) ; les gros zooms
+    (150–190 %) seulement en atterrissage qui revient à 100 % ;
   - petit flash d'exposition (+0.3) **seulement sur les coupes** (jamais au milieu d'un plan),
     flash fort sur le drop ; étalonnage = celui du profil des refs (sinon `punchy`, adouci) ;
   - jamais de bandes noires ni de bord vide, jamais de tête coupée (framing.py s'en charge) ;
   - fin **sur un temps fort** : flash, **extinction TV**, pas de noir qui traîne.
 
 ### 5. Vérifier avec la preview — boucle OBLIGATOIRE avant de livrer
+Avant chaque rendu / build, le plan est **vérifié** (`am_core.lint_plan`) : découpe affichée
+sur l'image d'origine (= personnage « fantôme » laissé derrière), découpe sans son fond repeint ou
+décollée de lui, **partie du corps qu'on fait tourner** au lieu de la plier, zoom qui reste trop
+serré, pivot de zoom sur les pieds. Ce sont des erreurs **bloquantes** : corrige le plan (ne passe
+`--force` que si tu sais pourquoi).
 ```bash
 python3 scripts/preview_plan.py plan.json --out preview.mp4 --frames-sheet sheet.png [--from 3 --to 8]
 python3 scripts/review_edit.py preview.mp4 --profile profile.json --plan plan.json --sheet review.png --out review.md
@@ -170,6 +186,8 @@ flou), flash au milieu d'un plan, noir à la fin, shakes hachés, look trop satu
 ```bash
 python3 scripts/preview_plan.py plan.json --out edit_final.mp4 --final      # rendu à livrer (après la boucle)
 ```
+La preview est en **pleine résolution par défaut** (`--fast` = demi-résolution, seulement pour un
+contrôle rapide : ne livre JAMAIS une preview `--fast`, elle paraît floue / de mauvaise qualité).
 Regarde `sheet.png` (Read), puis zoome sur les passages clés image par image
 (`ffmpeg -ss 6 -t 0.8 -i preview.mp4 -vf "fps=15,scale=180:-1,tile=12x1" -frames:v 1 z.png`) et
 **compare avec les mêmes passages des références** (même méthode). Puis compare les mouvements
@@ -206,18 +224,26 @@ Explique l'import (section 1 du guide) :
 
 ### 7. Instructions manuelles
 Si l'utilisateur préfère tout faire à la main, ou pour un effet que le XML ne porte pas (glow, contour,
-halftone, police exacte, ombre du texte, masques, **Bend tant que sa syntaxe n'est pas apprise**) :
+halftone, police exacte, ombre du texte, masques) :
 explique avec `references/am_manual.md`, en donnant **temps exacts, valeurs et easing** (pris dans le
 guide généré ou le plan).
 
 ### Utilise les effets d'Alight Motion (beaucoup)
 AM a des dizaines d'effets : sers-t'en au lieu de tout faire avec Position/Échelle/Rotation.
 Surtout **Bend (Plier)** pour tout ce qui est découpé : un bras, une tête, un perso qui se penche
-se **plie** en arc depuis son articulation, au lieu de tourner d'un bloc (qui fait « morceau collé »).
+se **plie** en arc depuis son articulation, au lieu de tourner d'un bloc (qui fait « morceau collé »,
+« membre arraché »). **RÈGLE ABSOLUE : une partie découpée (bras, tête, buste…) ne reçoit JAMAIS
+`sway`, `tilt`, `spin_*`, `wiggle`, `walk` ni de rotation propre : elle se plie avec `bend` /
+`bend_keys`, et ne suit sinon que les mouvements de caméra communs avec son fond.**
 Réglages Bend : *Origine* = côté fixe (l'articulation : Haut pour un bras qui pend de l'épaule, Bas
 pour un perso debout), *Angle* −180…180 (animé : 0 → 15–30° → 0 sur un temps), *Début* 0–100 %
 (où commence la courbure ; 0 % pour un membre, 30–40 % pour un corps entier), *Avant le début* =
-figé. Autres effets utiles : Motion Blur (toujours sur ce qui bouge), Directional Blur (whip),
+figé. Dans l'XML : `com.alightcreative.effects.bendwarp` avec `originType` (0 gauche, 1 droite,
+2 haut, 3 bas), `amount` (= Angle, animé), `offset` (= Début, 0–1), `oppositeType` (0 = figé),
+`highLimit` 0,75 / `lowLimit` 0,25 — **syntaxe tirée de la définition de l'effet dans l'app**,
+`build_am_xml.py` l'écrit directement. 💎 Bend, Zoom Blur, Wave Warp et Spin Blur sont des effets
+**Premium** d'AM (abonnement) : dis-le à l'utilisateur ; le guide donne pour chacun l'alternative
+sans abonnement (Bend → la partie reste immobile, jamais tournée). Autres effets utiles : Motion Blur (toujours sur ce qui bouge), Directional Blur (whip),
 Wave/Swirl warp (transitions), RGB split/Glitch, Shake (effet), Glow, Halftone, Tile miroir,
 Exposure (flash), Color Tune. Preset plan : `"fx": [{"p": "bend", "at": "b12", "angle": 25,
 "dur": 0.22, "back": 0.32, "start": 0, "origin": "top"}]` (ou `bend_keys` pour des clés libres).
@@ -227,11 +253,16 @@ Exposure (flash), Color Tune. Preset plan : `"fx": [{"p": "bend", "at": "b12", "
   vérifie `_check.png`. Ne livre jamais un détourage avec des morceaux de décor autour.
 - **Scène perso / partie (le plus beau rendu)** : `auto_plan.py --scene cut/<nom>_cutout.json` met le
   décor repeint + la découpe posée **exactement** à sa place, **même taille, mêmes mouvements de
-  caméra** (pivot commun au centre de l'écran → ils restent collés, rien ne dépasse), et la découpe
+  caméra** (pivot commun = le **visage** du perso, `focus` du json → ils restent collés, les zooms
+  vont vers le visage, jamais vers les pieds), et la découpe
   se **plie avec Bend** sur des temps irréguliers (côté fixe = `bend_origin` du json). Pas d'agrandissement
   du perso, pas de flou du décor : on ne doit pas voir que c'est découpé.
-  À la main : calque décor (`size`, `x`, `y`, `"pivot": [540, 960]`) + calque découpe (`size` = taille du
-  PNG × même échelle, `"fit": "none"`, même `pivot`, mêmes `anim`, + `fx` bend).
+  À la main : calque décor = **`<nom>_fond.png` (JAMAIS l'image d'origine : sinon le perso reste
+  visible derrière la découpe = fantôme)** (`size`, `x`, `y`, `"pivot"` = position du visage à l'écran)
+  + calque découpe (`size` = taille du PNG × même échelle, `"fit": "none"`, même `pivot`, mêmes
+  `anim`, même `start`, + `fx` bend). L'image d'origine ne doit jamais être affichée en même temps
+  que la découpe. `cutout.py` vérifie que le fond repeint ne ressemble plus au perso (sinon il
+  repeint plus large) : regarde quand même `_check.png`.
 - Presets : `pop_in`, `pop_out`, `squash`, `jump`, `walk`, `breathe`, `float`, `sway`, `tilt`,
   `spin_in`, `slide_in`, `shake`. Combine-les (ils s'additionnent) : ex. `float` + `breathe` en continu
   et `squash` sur chaque impact.
@@ -251,12 +282,8 @@ Tu verras la syntaxe exacte de sa version (ids d'effets, paramètres, attributs 
 appris sont dans `assets/effects_library/` et s'utilisent dans un calque avec `"learned_fx": ["glow"]`.
 Ne copie jamais le contenu créatif d'un preset d'un autre créateur : seule la syntaxe sert.
 
-**Bend en particulier** : l'id interne est `com.alightcreative.effects.bendwarp`, mais les noms exacts
-de ses paramètres dans l'XML ne sont pas encore vérifiés. Tant qu'il n'est pas appris, `build_am_xml.py`
-ne l'écrit PAS dans l'XML (pour ne pas casser l'import) et le guide le marque « ⚠ à ajouter à la main »
-avec les clés exactes. Pour l'automatiser : demande à l'utilisateur de mettre un Bend (avec 2 keyframes
-d'angle) sur n'importe quel calque, d'exporter le projet en XML et de te l'envoyer → `inspect_am_xml.py
-export.xml --learn` → les builds suivants l'écrivent dans l'XML avec la vraie syntaxe.
+**Bend** : sa syntaxe XML est connue (voir plus haut) ; s'il ne s'importe pas dans la version de
+l'utilisateur, demande-lui un export contenant un Bend → `inspect_am_xml.py export.xml --learn`.
 
 ## Améliorer le skill après chaque retour de l'utilisateur
 Quand l'utilisateur renvoie un edit raté fait avec le skill : (1) `review_edit.py edit_rate.mp4
@@ -273,6 +300,7 @@ edit (pas seulement celui-là).
 - iPhone : les chemins Android ne s'appliquent pas ; l'import XML peut marcher mais il faudra
   remplacer chaque média dans l'app. Le guide manuel marche partout.
 - Le glow/contour lumineux, le halftone, l'ombre du texte et les polices non Google se règlent dans l'app.
-- Bend : à ajouter à la main (guide) tant que sa syntaxe XML n'a pas été apprise d'un export de l'utilisateur.
+- Bend, Zoom Blur, Wave Warp, Spin Blur sont **Premium** dans AM : sans abonnement ils ne s'exportent
+  pas (alternatives dans le guide).
 - La preview est une approximation (effets simulés). Le timing et les mouvements, eux, sont exacts.
 - N'utilise que les médias de l'utilisateur ; ne télécharge pas de contenu protégé à sa place.

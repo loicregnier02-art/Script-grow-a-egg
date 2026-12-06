@@ -13,7 +13,9 @@
 The plan format is documented in references/plan_format.md.
 Pure Python, no dependency.
 """
+import json
 import math
+import os
 import random
 
 # --------------------------------------------------------------------------
@@ -341,10 +343,11 @@ def _p_rock(c, start, end, beats=None, period=0.46, deg=10, zoom=0.14, seed=None
     return {"rot": rot, "scale": sc}
 
 
-def _p_zoom_steps(c, beats, step=0.07, snap=2, deg=0.0, ease="expo_out"):
+def _p_zoom_steps(c, beats, step=0.07, snap=2, deg=0.0, ease="expo_out", max_zoom=1.3):
     """Staircase zoom (refs): on each beat the picture jumps in by `step` in `snap` frames
     and HOLDS until the next beat (100 -> 107 -> 114 -> 122 %...). `deg` adds a small
-    alternating tilt on each step."""
+    alternating tilt on each step. Never climbs above `max_zoom` (a staircase that keeps
+    climbing ends up framing a hand or the feet)."""
     ts = sorted(beats or [])
     if not ts:
         return {}
@@ -352,6 +355,8 @@ def _p_zoom_steps(c, beats, step=0.07, snap=2, deg=0.0, ease="expo_out"):
     rot = [(ts[0] - c.F, (0,), "linear")]
     z, sgn = 1.0, 1
     for t in ts:
+        if z * (1 + step) > max_zoom + 1e-6:
+            break
         sc.append((t, (z, z), "linear"))
         z *= 1 + step
         sc.append((t + snap * c.F, (z, z), ease))
@@ -567,18 +572,30 @@ EFFECTS = {
     "spinblur": (P + "spinblur2", [("angle", "float", 0.0)]),
     "hueshift": (P + "hueshift", [("hue", "float", 0.0)]),
     "sharpen": (P + "sharpen", [("radius", "float", 1.5), ("strength", "float", 0.2)]),
-    # Bend (Plier): bends the layer along an arc from its fixed side (origin). UI params:
-    # Origin (fixed side, default bottom), Angle (-180..180), Start (0-100 %, where the
-    # bend begins), Before Start, Tune Head/Tail. The id "bendwarp" is seen in real exports
-    # but the XML property names are NOT verified: see UNVERIFIED_EFFECTS.
-    "bend": (P + "bendwarp", [("angle", "float", 0.0), ("start", "float", 0.0), ("origin", "int", 0)]),
+    # Bend (Plier): bends the layer along an arc from its fixed side. Parameter ids from the
+    # app's own effect definition (assets/effects/bend.xml): originType 0 left / 1 right /
+    # 2 top / 3 bottom, amount = Angle (-180..180), offset = Start (0-1), oppositeType =
+    # Before Start (0 freeze), highLimit / lowLimit = Tune Head / Tail. PREMIUM effect.
+    "bend": (P + "bendwarp", [("originType", "int", 3), ("amount", "float", 0.0), ("offset", "float", 0.0),
+                              ("oppositeType", "int", 0), ("highLimit", "float", 0.75),
+                              ("lowLimit", "float", 0.25)]),
 }
 
 # effects whose XML property names are not verified on a real export: build_am_xml.py
 # writes them only through a learned snippet (inspect_am_xml.py --learn on an export of
 # the user's app containing the effect), otherwise the guide says to add them by hand.
-UNVERIFIED_EFFECTS = {"bend"}
-BEND_ORIGINS = {"bottom": 0, "top": 1, "left": 2, "right": 3}
+UNVERIFIED_EFFECTS = set()
+BEND_ORIGINS = {"left": 0, "right": 1, "top": 2, "bottom": 3}
+# effects reserved to Alight Motion members (tag "membersOnly" in the app's definitions):
+# without the subscription the app shows them but they do not render on export
+PREMIUM_EFFECTS = {"bend", "zoomblur", "wave", "spinblur"}
+PREMIUM_FALLBACK = {
+    "bend": "sans abonnement : supprime l'effet — la partie reste à sa place et suit la caméra "
+            "(ne la fais JAMAIS tourner à la place : ça donne un membre arraché)",
+    "zoomblur": "sans abonnement : remplace-le par Flou directionnel (Directional Blur), même timing",
+    "spinblur": "sans abonnement : remplace-le par Flou directionnel (Directional Blur), même timing",
+    "wave": "sans abonnement : supprime-le (ou Décalage RVB court au même moment)",
+}
 
 # FX presets: animate effect parameters. RULE: an FX track must start AND end at
 # its neutral value (0), because values are held before the first / after the
@@ -649,15 +666,15 @@ def _fx_bend(c, at, angle=25, dur=0.35, back=0.3, start=0.25, origin="bottom", e
              back_ease="overshoot"):
     """Bend a (cut-out) limb or character on the beat: 0 -> angle -> 0. Bending looks
     natural (like a real arm/body) where a rotation looks like a cut-out piece."""
-    r = {("bend", "angle"): [(at - c.F, (0,), "linear"), (at + dur, (angle,), ease)]}
+    r = {("bend", "amount"): [(at - c.F, (0,), "linear"), (at + dur, (angle,), ease)]}
     if back:
-        r[("bend", "angle")].append((at + dur + back, (0,), back_ease))
+        r[("bend", "amount")].append((at + dur + back, (0,), back_ease))
     return r
 
 
 def _fx_bend_keys(c, keys, start=0.25, origin="bottom"):
     """Free bend keyframes: keys = [[t, angle, ease], ...] (start with 0, end with 0)."""
-    return {("bend", "angle"): [(k[0], (k[1],), k[2] if len(k) > 2 else "inout") for k in keys]}
+    return {("bend", "amount"): [(k[0], (k[1],), k[2] if len(k) > 2 else "inout") for k in keys]}
 
 
 def _fx_spinblur(c, at, dur=0.3, angle=8, ease="snap"):
@@ -671,8 +688,8 @@ FX_PRESETS = {
     "bend": _fx_bend, "bend_keys": _fx_bend_keys,
 }
 # fx presets whose extra args are static params of the effect (not keyframed)
-FX_STATIC_ARGS = {"bend": {"start": ("bend", "start"), "origin": ("bend", "origin")},
-                  "bend_keys": {"start": ("bend", "start"), "origin": ("bend", "origin")}}
+FX_STATIC_ARGS = {"bend": {"start": ("bend", "offset"), "origin": ("bend", "originType")},
+                  "bend_keys": {"start": ("bend", "offset"), "origin": ("bend", "originType")}}
 
 # what the editor sees in the app (French UI names may vary a bit by version)
 EFFECT_UI = {
@@ -842,7 +859,7 @@ def compile_effects(plan, layer, c, start, end):
         for arg, (skey, sparam) in FX_STATIC_ARGS.get(name, {}).items():
             use(skey)
             val = fx.get(arg, {"start": 0.25, "origin": "bottom"}.get(arg))
-            static[skey][sparam] = BEND_ORIGINS.get(val, val) if sparam == "origin" else val
+            static[skey][sparam] = BEND_ORIGINS.get(val, val) if sparam == "originType" else val
         for (key, param), tr in FX_PRESETS[name](c, **fx).items():
             use(key)
             tracks.setdefault((key, param), []).append(tr)
@@ -897,6 +914,199 @@ GRADES = {
 }
 
 
+ROTATING_PRESETS = {"spin_in", "spin_out", "tilt", "sway", "wiggle", "walk", "rock", "shake", "hit", "burst",
+                    "impact", "zoom_settle", "zoom_steps", "push"}
+
+
+def _anim_sig(layer):
+    """Moves of a layer, used to check that the parts of a scene stay glued."""
+    return json.dumps([a for a in layer.get("anim", [])], sort_keys=True)
+
+
+def lint_plan(plan, media_dir="."):
+    """Mistakes that make an edit look amateur, found BEFORE building / rendering.
+    Returns (errors, warnings): lists of French messages.
+      * cut-out character / part shown over the ORIGINAL picture (the original stays
+        visible behind -> "ghost", a second copy of the character),
+      * cut-out part without its repainted background, or not glued to it (different
+        position, size, pivot or moves -> it comes apart from the picture),
+      * a body part ROTATED (looks torn off) instead of bent with the Bend effect,
+      * zooms that end up too far in (feet / hands framed instead of the face)."""
+    errors, warns = [], []
+    W, H = plan.get("width", 1080), plan.get("height", 1920)
+    layers = [L for L in plan.get("layers", []) if L.get("type") in ("image", "video")]
+
+    def t(L):
+        try:
+            return layer_times(plan, L)
+        except Exception:
+            return (0.0, 0.0)
+
+    def overlap(a, b):
+        (s0, e0), (s1, e1) = t(a), t(b)
+        return min(e0, e1) - max(s0, s1) > 1.0 / plan.get("fps", 30)
+
+    cut_infos = {}
+    for L in layers:
+        src = L.get("src", "")
+        if not src.endswith("_perso.png"):
+            continue
+        name = src[:-len("_perso.png")]
+        jp = os.path.join(media_dir, name + "_cutout.json")
+        info = None
+        if os.path.exists(jp):
+            try:
+                info = json.load(open(jp))
+            except Exception:
+                info = None
+        d = os.path.dirname(src)
+        rel = (lambda f: os.path.join(d, f) if d else f)  # noqa: E731
+        fond = rel(info["fond"]) if info and info.get("fond") else name + "_fond.png"
+        originals = {name + "_source.png"}
+        if info:
+            originals |= {rel(info.get("source", "")), info.get("original", ""), rel(os.path.basename(info.get("original", "")))}
+        cut_infos[src] = info
+        lab = L.get("label", src)
+        mates = [M for M in layers if M is not L and overlap(L, M)]
+        ghosts = [M for M in mates if M.get("src") in originals]
+        if ghosts:
+            errors.append(f"FANTÔME : « {lab} » (découpe) est affiché par-dessus l'image D'ORIGINE "
+                          f"« {ghosts[0].get('label', ghosts[0].get('src'))} » : le personnage reste visible derrière. "
+                          f"Mets le fond repeint {fond} sous la découpe (jamais l'original).")
+        bg = [M for M in mates if M.get("src") == fond]
+        is_part = bool(info and info.get("part")) or "PARTIE" in str(lab).upper()
+        moving = bool(L.get("fx")) or bool(L.get("anim"))
+        if not bg and (info is None or info.get("fond") or is_part):
+            if is_part or not L.get("no_camera"):
+                errors.append(f"« {lab} » : pas de fond repeint ({fond}) en dessous pendant qu'elle est affichée : "
+                              "quand elle bouge on voit un trou ou le personnage d'origine. "
+                              "Relance cutout.py sans --no-bg et pose le fond au même endroit.")
+        for M in bg:
+            same = all(abs(float(M.get(k, W / 2 if k == "x" else H / 2)) - float(L.get(k, W / 2 if k == "x" else H / 2))) < 400
+                       for k in ("x", "y"))
+            if (M.get("pivot") != L.get("pivot")) or _anim_sig(M) != _anim_sig(L) or not same \
+                    or abs(t(M)[0] - t(L)[0]) > 1e-3:
+                errors.append(f"« {lab} » et son fond « {M.get('label', fond)} » n'ont pas le même pivot / les mêmes "
+                              "mouvements / le même début : la découpe va se décoller de l'image. Donne-leur "
+                              "exactement les mêmes 'anim', 'pivot' et 'start'.")
+        if is_part:
+            own = [a.get("p") for a in L.get("anim", [])]
+            fond_moves = {a.get("p") for M in bg for a in M.get("anim", [])}
+            rot = [p for p in own if p in ROTATING_PRESETS - fond_moves or p in ("spin_in", "spin_out", "tilt",
+                                                                                  "sway", "wiggle", "walk")]
+            if any(a.get("p") == "keys" and a.get("prop") == "rot" for a in L.get("anim", [])) or rot:
+                errors.append(f"« {lab} » est une PARTIE du corps qu'on fait TOURNER ({', '.join(rot) or 'keys rot'}) : "
+                              "ça donne l'impression qu'on lui arrache le membre. Une partie se PLIE avec l'effet "
+                              "Bend (fx 'bend' / 'bend_keys', côté fixe = l'articulation), elle ne tourne jamais.")
+            if moving and not any(f.get("p") in ("bend", "bend_keys") for f in L.get("fx", [])):
+                warns.append(f"« {lab} » : partie découpée sans effet Bend : elle ne fait que suivre la caméra.")
+    # zooms
+    for L in plan.get("layers", []):
+        if L.get("type") not in ("image", "video") or L.get("no_camera"):
+            continue
+        try:
+            c = compile_layer(plan, L)
+        except Exception as ex:  # noqa: BLE001
+            errors.append(f"« {L.get('label')} » : {ex}")
+            continue
+        sc = c["props"]["scale"]
+        if isinstance(sc, list) and sc:
+            s0, s1 = c["times"]
+            hold = []
+            fps_ = plan.get("fps", 30)
+            base_sc = L.get("scale", 1.0)
+            base_sc = float(base_sc if isinstance(base_sc, (int, float)) else base_sc[0]) or 1.0
+            for i, (f, v, _) in enumerate(sc):
+                # a HOLD = the value stays (almost) the same until the next key / the end
+                nf, nv = (sc[i + 1][0], sc[i + 1][1][0]) if i + 1 < len(sc) else (int(s1 * fps_), v[0])
+                if (nf - f) / fps_ > 0.35 and abs(nv - v[0]) < 0.03 * v[0]:
+                    hold.append(v[0] / base_sc)
+            if hold and max(hold) > 1.45:
+                warns.append(f"« {L.get('label')} » reste zoomé à {max(hold) * 100:.0f} % pendant plus de 0,35 s : "
+                             "trop serré (on risque de cadrer les pieds / une main). Garde les zooms qui TIENNENT "
+                             "sous ~130 % ; les gros zooms (150-190 %) seulement en atterrissage qui revient à 100 %.")
+        piv = L.get("pivot") or (L.get("_framed") or {}).get("pivot")
+        if piv and float(piv[1]) > 0.7 * H:
+            warns.append(f"« {L.get('label')} » : pivot des zooms très bas ({piv[1]:.0f}/{H}) : les zooms "
+                         "partent vers le bas du personnage (pieds). Mets le pivot sur son VISAGE.")
+    return errors, warns
+
+
+def check_plan(plan, media_dir=".", force=False, log=print):
+    """Prints the lint and stops (SystemExit) on errors unless force=True."""
+    errors, warns = lint_plan(plan, media_dir)
+    for w in warns:
+        log("  ⚠ " + w)
+    for e in errors:
+        log("  ✗ " + e)
+    if errors and not force:
+        raise SystemExit(f"{len(errors)} erreur(s) bloquante(s) dans le plan (corrige-les, ou --force pour passer outre).")
+    return errors, warns
+
+
+INSET_LEAD = 0.4     # the box appears this long before the cut (refs: ~12 frames)
+STRIP_DUR = 0.2
+
+
+def make_inset(shot, s, W, H, F):
+    """Reference transition: the NEXT shot appears small (about a quarter of the screen,
+    lower-middle, a bit blurred), grows fast then slower to about half the screen while the
+    current shot keeps playing behind, and on the cut fills the screen in 3 frames with
+    motion blur. It ends EXACTLY framed like the next shot, so the hand-over is invisible."""
+    main = shot[0]
+    lay = {"type": main["type"], "label": f"INSET -> {main['label']}", "start": round(s - INSET_LEAD, 3),
+           "end": round(s, 3), "pivot": [W / 2, H / 2], "mirror_edges": False, "no_camera": True,
+           "motion_blur": 1.6,
+           "anim": [{"p": "keys", "prop": "scale", "keys": [[s - INSET_LEAD, 0.26], [s - 3 * F, 0.52, "out"],
+                                                            [s, 1.0, "expo_in"]]},
+                    {"p": "keys", "prop": "pos", "keys": [[s - INSET_LEAD, [0, round(0.12 * H)]],
+                                                          [s - 3 * F, [0, round(0.06 * H)], "out"],
+                                                          [s, [0, 0], "expo_in"]]}],
+           "fx": [{"p": "blur_in", "at": s - INSET_LEAD, "dur": 0.12, "strength": 0.3}],
+           "note": "TRANSITION INSET (réf.) : le plan suivant apparaît en petit cadre en bas au centre, "
+                   "grandit vite puis ralentit (~50 % de l'écran) pendant que le plan actuel continue derrière, "
+                   "puis remplit l'écran en 3 images avec flou de mouvement. Même cadrage que le plan suivant."}
+    if main.get("_source"):          # scene: the inset shows the ORIGINAL picture (character included)
+        lay["src"] = main["_source"]
+        for k in ("size", "x", "y"):
+            lay[k] = main[k]
+        lay["fit"] = "none"
+    else:
+        lay["src"] = main["src"]
+        lay["frame_with"] = main["label"]
+        if main.get("in") is not None:
+            lay["in"] = round(max(0.0, main["in"] - INSET_LEAD), 3)
+    return lay
+
+
+def _apply_transitions(p):
+    """Layer shortcut "transition_in": "inset" | "strip" (hand-written plans get exactly
+    the same transitions as auto_plan.py): inset = an extra layer of this shot, small box
+    that grows over the previous shot; strip = this shot opens from a thin vertical strip
+    while the shots ending at its start stay visible STRIP_DUR longer."""
+    W, H, F = p["width"], p["height"], 1.0 / p["fps"]
+    out = []
+    layers = p["layers"]
+    for L in layers:
+        tr = L.get("transition_in")
+        if tr and L.get("type") in ("image", "video"):
+            s = layer_times(p, L)[0]
+            if tr == "inset":
+                L.setdefault("label", L.get("src", "plan"))
+                out.append(make_inset([L], s, W, H, F))
+            elif tr == "strip":
+                L.setdefault("anim", []).append({"p": "keys", "prop": "scale",
+                                                 "keys": [[s, [0.04, 1.0]], [s + STRIP_DUR, [1.0, 1.0], "expo_out"]]})
+                for M in layers:
+                    if M is not L and M.get("type") in ("image", "video") and abs(layer_times(p, M)[1] - s) < F / 2:
+                        M["end"] = round(layer_times(p, M)[1] + STRIP_DUR, 3)
+            else:
+                raise ValueError(f"transition_in inconnue: {tr} (choix: inset, strip)")
+            L.pop("transition_in", None)
+        out.append(L)
+    p["layers"] = out
+
+
 def expand_plan(plan):
     """Returns a copy of the plan where:
     * plan["camera"] presets are added to every image/video layer visible at that time
@@ -908,7 +1118,9 @@ def expand_plan(plan):
     p.setdefault("fps", 30)
     p.setdefault("width", 1080)
     p.setdefault("height", 1920)
-    layers = p.setdefault("layers", [])
+    p.setdefault("layers", [])
+    _apply_transitions(p)
+    layers = p["layers"]
     for cam in p.get("camera", []):
         a = resolve_args(p, {k: v for k, v in cam.items()})
         t0 = a.get("at", a.get("start"))

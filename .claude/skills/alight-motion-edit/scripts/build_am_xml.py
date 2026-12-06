@@ -230,7 +230,7 @@ def slugify(s):
 
 # ----------------------------------------------------------------- main build
 def build(plan_path, out_dir, media_dir=None, make_zip=False, library_dir=None, with_audio=False,
-          auto_frame=True, ai_framing=True):
+          auto_frame=True, ai_framing=True, force=False):
     plan = json.load(open(plan_path, encoding="utf-8"))
     plan = core.expand_plan(plan)
     fps, W, H = plan["fps"], plan["width"], plan["height"]
@@ -240,6 +240,8 @@ def build(plan_path, out_dir, media_dir=None, make_zip=False, library_dir=None, 
     media_dir = media_dir or os.path.dirname(os.path.abspath(plan_path))
     if auto_frame:
         framing.prepare_media(plan, media_dir, use_ai=ai_framing)
+    print("vérification du plan (fantômes, parties qui tournent, zooms) :")
+    core.check_plan(plan, media_dir, force=force)
     pkg = os.path.join(out_dir, slug)
     os.makedirs(pkg, exist_ok=True)
     library = load_library(library_dir or os.path.join(os.path.dirname(__file__), "..", "assets", "effects_library"))
@@ -466,9 +468,13 @@ def make_guide(plan, layers, slug, phone_dir, copied):
                     manual = (" — ⚠ **à ajouter à la main** (pas dans l'XML : sa syntaxe n'est pas encore "
                               "apprise, voir « Apprendre » dans le SKILL)")
                 if key == "bend":
-                    org = {v: k for k, v in core.BEND_ORIGINS.items()}.get(params.get("origin"), "bottom")
+                    org = {v: k for k, v in core.BEND_ORIGINS.items()}.get(params.get("originType"), "bottom")
                     fixed = (f"Origine (côté fixe) = {dict(bottom='Bas', top='Haut', left='Gauche', right='Droite')[org]}, "
-                             f"Début = {float(params.get('start', 0)) * 100:.0f} %, Avant le début = figé")
+                             f"Début = {float(params.get('offset', 0)) * 100:.0f} %, Avant le début = figé "
+                             f"(l'Angle est animé ci-dessous)")
+                if key in core.PREMIUM_EFFECTS:
+                    manual += (" — 💎 effet **Premium** d'Alight Motion (abonnement nécessaire pour l'export ; "
+                               + core.PREMIUM_FALLBACK.get(key, "sans abonnement : supprime-le") + ")")
                 g.append(f"  - **{core.EFFECT_UI.get(key, key)}** — {fixed}{manual}")
                 for n, v in params.items():
                     if isinstance(v, list):
@@ -584,8 +590,9 @@ def main():
     ap.add_argument("--no-frame", action="store_true",
                     help="no smart framing (bars removal + subject focus) for cover media")
     ap.add_argument("--no-ai", action="store_true", help="framing without the AI mask (saliency only, faster)")
+    ap.add_argument("--force", action="store_true", help="build even if the plan check finds blocking errors")
     a = ap.parse_args()
-    build(a.plan, a.out, a.media_dir, a.zip, a.library, a.with_audio, not a.no_frame, not a.no_ai)
+    build(a.plan, a.out, a.media_dir, a.zip, a.library, a.with_audio, not a.no_frame, not a.no_ai, a.force)
 
 
 if __name__ == "__main__":

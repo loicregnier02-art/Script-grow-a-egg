@@ -279,7 +279,7 @@ def prepare_media(plan, media_dir, use_ai=True, log=print):
     W, H = plan["width"], plan["height"]
     cache = Cache(media_dir)
     for L in plan.get("layers", []):
-        if L.get("type") not in ("image", "video") or L.get("_framed"):
+        if L.get("type") not in ("image", "video") or L.get("_framed") or L.get("frame_with"):
             continue
         if L.get("size") or L.get("fit", "cover") != "cover" or L.get("auto_frame") is False:
             continue
@@ -316,6 +316,16 @@ def prepare_media(plan, media_dir, use_ai=True, log=print):
                         "bars": bars, "top": top, "pivot": piv}
         if bars:
             log(f"  cadrage {L.get('label', L['src'])}: bandes détectées {box} sur {sw}x{sh} -> rognées")
+    # layers that must show EXACTLY the same framing as another one (inset transitions:
+    # the small box that grows becomes the next shot without any jump)
+    by_label = {L.get("label"): L for L in plan.get("layers", [])}
+    for L in plan.get("layers", []):
+        ref = by_label.get(L.get("frame_with"))
+        if not ref or L.get("_framed"):
+            continue
+        for k in ("size", "x", "y", "crop", "_framed"):
+            if k in ref:
+                L[k] = json.loads(json.dumps(ref[k]))
     cache.save()
 
 

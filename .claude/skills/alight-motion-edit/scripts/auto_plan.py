@@ -37,6 +37,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import beatmap  # noqa: E402
+import am_core as core  # noqa: E402
 
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".webm", ".mkv", ".3gp")
 
@@ -140,8 +141,9 @@ def load_profile(path, period):
 
 def scene_layers(info_path, s, e, W, H, beats, k, media_dir, seed=0):
     """Picture with the cut-out part repainted + the part on top at EXACTLY its place.
-    Both get the same camera moves (pivot = screen centre) so they never come apart;
-    the part is animated with BEND (it bends like a real limb/body) on some beats."""
+    Both get the same camera moves around the same pivot = the character's FACE (never
+    the screen centre, which zoomed into the feet) so they never come apart; the part is
+    animated with BEND (it bends like a real limb/body), never rotated."""
     import random
     rnd = random.Random(seed)
     info = json.load(open(info_path))
@@ -149,17 +151,24 @@ def scene_layers(info_path, s, e, W, H, beats, k, media_dir, seed=0):
     rel = (lambda f: f if base == "." else os.path.join(base, f))  # noqa: E731
     sw, sh = info["size"]
     P = info["perso"]
+    if not info.get("fond"):
+        raise SystemExit(f"{info_path}: pas de fond repeint (cutout.py --no-bg ?) -> la découpe laisserait le "
+                         "personnage d'origine visible derrière (fantôme). Relance cutout.py sans --no-bg.")
+    face = info.get("focus") or [P["x"], P["y"] - 0.3 * P["h"]]
     sc = max(W / sw, H / sh) * 1.04
     rx, ry = max(0, sw * sc / 2 - W / 2), max(0, sh * sc / 2 - H / 2)
-    dx = float(np.clip((sw / 2 - P["x"]) * sc, -rx, rx))
-    dy = float(np.clip((sh / 2 - P["y"]) * sc, -ry, ry))
+    # the face goes to the upper-middle of the screen (where the refs keep it)
+    dx = float(np.clip((sw / 2 - face[0]) * sc, -rx, rx))
+    dy = float(np.clip(0.38 * H - H / 2 + (sh / 2 - face[1]) * sc, -ry, ry))
     fx, fy = W / 2 + dx, H / 2 + dy
+    piv = [round(float(np.clip(fx + (face[0] - sw / 2) * sc, 0.2 * W, 0.8 * W)), 1),
+           round(float(np.clip(fy + (face[1] - sh / 2) * sc, 0.2 * H, 0.6 * H)), 1)]
     px, py = fx + (P["x"] - sw / 2) * sc, fy + (P["y"] - sh / 2) * sc
     is_part = info.get("part", False)
     origin = info.get("bend_origin", "bottom")
-    fond = {"type": "image", "src": rel(info["fond"] or info["source"]), "label": "SCENE FOND",
+    fond = {"type": "image", "src": rel(info["fond"]), "label": "SCENE FOND",
             "start": s, "end": e, "size": [round(sw * sc, 1), round(sh * sc, 1)], "x": round(fx, 1),
-            "y": round(fy, 1), "pivot": [W / 2, H / 2], "motion_blur": 1.8, "anim": [],
+            "y": round(fy, 1), "pivot": piv, "motion_blur": 1.4, "anim": [], "_source": rel(info["source"]),
             "note": "image d'origine avec la partie découpée REPEINTE (cutout.py) : quand la partie se plie, "
                     "on voit le décor repeint derrière, pas un trou"}
     fx_list = []
@@ -174,13 +183,18 @@ def scene_layers(info_path, s, e, W, H, beats, k, media_dir, seed=0):
         sgn = -sgn
     perso = {"type": "image", "src": rel(P["file"]), "label": "SCENE " + ("PARTIE" if is_part else "PERSO"),
              "start": s, "end": e, "size": [round(P["w"] * sc, 1), round(P["h"] * sc, 1)], "x": round(px, 1),
-             "y": round(py, 1), "fit": "none", "pivot": [W / 2, H / 2], "anim": [], "fx": fx_list,
-             "motion_blur": 1.6, "mirror_edges": False,
+             "y": round(py, 1), "fit": "none", "pivot": piv, "anim": [], "fx": fx_list,
+             "motion_blur": 1.4, "mirror_edges": False,
              "note": "découpe précise (cutout.py) posée EXACTEMENT sur sa place, même taille, mêmes mouvements de "
                      "caméra que le décor. Animation = effet BEND (Plier), côté fixe = "
                      f"{dict(bottom='bas', top='haut', left='gauche', right='droite')[origin]} (l'articulation) : "
                      "elle se plie comme un vrai membre au lieu de tourner comme un morceau collé."}
     return [fond, perso]
+
+
+INSET_LEAD = core.INSET_LEAD
+STRIP_DUR = core.STRIP_DUR
+inset_layer = core.make_inset
 
 
 def main():
@@ -259,7 +273,7 @@ def main():
 
     used = {}
 
-    def add_media(m, s, e, label, anim, mb=1.45):
+    def add_media(m, s, e, label, anim, mb=1.3):
         lay = {"type": kind(m), "src": m, "label": f"{label} - {m}", "start": round(s, 3), "end": round(e, 3),
                "anim": anim, "motion_blur": mb}
         if lay["type"] == "video":
@@ -343,8 +357,10 @@ def main():
             break
         cuts.append(round(body_beats[i], 3))
     cuts.append(dur)
-    TRANS = [("cut", 0.36), ("zoom", 0.28), ("whip_left", 0.08), ("whip_right", 0.08), ("whip_up", 0.06),
-             ("glitch", 0.09), ("spin", 0.05)]
+    # inset = the next shot appears as a small box that grows then fills the screen (refs);
+    # strip = the next shot opens from a thin vertical strip in the middle
+    TRANS = [("cut", 0.30), ("zoom", 0.22), ("inset", 0.16), ("strip", 0.06), ("whip_left", 0.07),
+             ("whip_right", 0.07), ("whip_up", 0.05), ("glitch", 0.05), ("spin", 0.03)]
     if a.style == "smooth":
         TRANS = [("cut", 0.3), ("zoom", 0.4), ("whip_left", 0.15), ("whip_right", 0.15)]
     def pick_transition(prev):
@@ -356,9 +372,14 @@ def main():
                 return t
         return opts[-1][0]
     trans = ["drop"]
-    for _ in range(len(cuts) - 2):
-        trans.append(pick_transition(trans[-1]))
+    for j in range(len(cuts) - 2):
+        t_ = pick_transition(trans[-1])
+        if t_ == "inset" and cuts[j + 1] - cuts[j] < INSET_LEAD + 0.35:
+            t_ = "cut"          # the box needs time to grow over the previous shot
+        trans.append(t_)
     trans.append("end")
+    F = 1.0 / plan["fps"]
+    prev_shot = []
     WHIP = {"whip_left": ("right", "left", 0), "whip_right": ("left", "right", 0), "whip_up": ("bottom", "top", 90)}
     scenes = list(a.scene)
     scene_shot = 1 if len(cuts) > 2 else 0
@@ -377,13 +398,19 @@ def main():
             m = media[mi % len(media)]
             mi += 1
             shot = [add_media(m, s, e, f"PLAN {i + 1}", [])]
+        if tr == "inset":
+            L.append(inset_layer(shot, s, W, H, F))
+        elif tr == "strip":
+            for lay in prev_shot:          # the previous shot stays visible at the sides
+                lay["end"] = round(lay["end"] + STRIP_DUR, 3)
+        prev_shot = shot
         moves, fxs = [], []
         tilt_sign = -tilt_sign
         long_land = round(min(1.6, max(0.5, (e - s) * rnd.uniform(0.6, 0.85))), 2)
         # --- landing (incoming)
         if tr == "drop" or tr == "zoom" or (tr == "cut" and rnd.random() < 0.45):
             moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + rnd.uniform(0.45, 0.85) * k, 2),
-                          "deg": round(tilt_sign * rnd.uniform(8, 20) * rk, 1), "dur": long_land})
+                          "deg": round(tilt_sign * rnd.uniform(6, 13) * rk, 1), "dur": long_land})
         elif tr in WHIP:
             frm, _, ang = WHIP[tr]
             moves.append({"p": "slide_in", "at": s, "frm": frm, "dur": 0.16})
@@ -393,6 +420,9 @@ def main():
                           "deg": round(tilt_sign * 70, 1), "dur": min(0.7, long_land)})
         elif tr == "glitch":
             moves.append({"p": "zoom_settle", "at": s, "amount": round(1.0 + 0.3 * k, 2), "deg": 0, "dur": 0.35})
+        elif tr == "strip":
+            moves.append({"p": "keys", "prop": "scale", "keys": [[s, [0.04, 1.0]], [s + STRIP_DUR, [1.0, 1.0], "expo_out"]]})
+            fxs.append({"p": "dblur", "at": s, "dur": STRIP_DUR, "strength": 0.14, "angle": 0})
         landed = any(mv["p"] == "zoom_settle" for mv in moves)
         # --- inside the shot: shaken shots get steps / push / rock, calm shots a slow move
         exit_t = e - (0.45 if nxt == "zoom" else 0.15)
@@ -415,7 +445,7 @@ def main():
             rs = sb[first]
             if exit_t - rs > 0.3:
                 moves.append({"p": "rock", "start": rs, "end": round(exit_t, 3), "beats": [b for b in sb if b >= rs],
-                              "deg": round(rnd.uniform(5, 9) * rk, 1), "zoom": round(0.1 * k, 3), "seed": a.seed + i})
+                              "deg": round(rnd.uniform(4, 7) * rk, 1), "zoom": round(0.1 * k, 3), "seed": a.seed + i})
         if recipe == "slow_rock" and exit_t - s > 0.6:
             moves.append({"p": "rock", "start": s, "end": round(exit_t, 3), "beats": sb[::2] or None,
                           "deg": round(rnd.uniform(3, 6) * rk, 1), "zoom": round(0.06 * k, 3), "seed": a.seed + i})
@@ -434,6 +464,8 @@ def main():
             moves.append({"p": "slide_out", "at": e, "to": to, "dur": 0.14})
         elif nxt == "spin":
             moves.append({"p": "spin_out", "at": e, "deg": 60, "amount": 1.3, "dur": 0.16})
+        elif nxt == "inset":
+            pass                           # the outgoing shot keeps playing under the growing box
         elif nxt == "glitch":
             plan["fx"].append({"p": "glitch", "at": e, "dur": 0.16, "mag": round(220 * k)})
             plan["fx"].append({"p": "rgb", "at": e, "dur": 0.2, "strength": round(0.1 * k, 3)})
@@ -450,14 +482,14 @@ def main():
         ac = accent(b)
         if is_shaken(b):
             if on_cut:
-                plan["camera"].append({"p": "burst", "at": b, "amp": round(rnd.uniform(110, 140) * jk),
-                                       "rot": round(rnd.uniform(3, 4.5) * rk, 1), "dur": 0.2})
+                plan["camera"].append({"p": "burst", "at": b, "amp": round(rnd.uniform(85, 110) * jk),
+                                       "rot": round(rnd.uniform(2.4, 3.4) * rk, 1), "dur": 0.2})
             else:
                 strong = b in downs or ac > 0.8
                 # every beat of a shaken bar must REALLY shake (refs: no weak beat in a run)
                 amp = (rnd.uniform(75, 95) if strong else rnd.uniform(55, 70)) * (0.85 + 0.15 * ac)
                 plan["camera"].append({"p": "hit", "at": b, "amp": round(amp * jk),
-                                       "rot": round((2.2 if strong else 1.5) * rk, 1),
+                                       "rot": round((1.5 if strong else 1.0) * rk, 1),
                                        "dur": 0.17 if strong else 0.13, "zoom": 1.0})
         elif on_cut and rnd.random() < 0.5:
             plan["camera"].append({"p": "hit", "at": b, "amp": round(45 * jk), "rot": round(2 * rk, 1),
