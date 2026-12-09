@@ -1,0 +1,11 @@
+{
+  "name": "HeavyPunch", "rig": "R6", "loop": false, "priority": "Action",
+  "keyframes": [
+    {"t": 0.00, "ease": "Cubic/Out", "pose": {"Torso": [0, 0, 0], "Right Arm": [0, 0, 0], "Left Arm": [0, 0, 0], "Right Leg": [0, 0, 0], "Left Leg": [0, 0, 0]}},
+    {"t": 0.18, "ease": "Cubic/In", "pose": {"Torso": {"rot": [5, -35, 0], "pos": [0, -0.3, 0.3]}, "Right Arm": [-35, 0, 20], "Left Arm": [70, 0, -10], "Right Leg": [-20, 0, 0], "Left Leg": [25, 0, 0]}},
+    {"t": 0.26, "ease": "Cubic/Out", "pose": {"Torso": {"rot": [-12, 40, 0], "pos": [0, -0.3, -0.6]}, "Right Arm": [95, 35, 0], "Left Arm": [20, 0, -15]}},
+    {"t": 0.55, "ease": "Cubic/InOut", "pose": {"Torso": {"rot": [-8, 30, 0], "pos": [0, -0.2, -0.4]}, "Right Arm": [85, 30, 0]}},
+    {"t": 0.85, "pose": {"Torso": [0, 0, 0], "Right Arm": [0, 0, 0], "Left Arm": [0, 0, 0], "Right Leg": [0, 0, 0], "Left Leg": [0, 0, 0]}}
+  ],
+  "markers": [{"t": 0.26, "name": "Hit"}]
+}
