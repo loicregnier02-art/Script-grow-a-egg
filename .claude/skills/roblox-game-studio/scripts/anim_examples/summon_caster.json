@@ -1,0 +1,13 @@
+{
+  "name": "SummonCaster", "rig": "R6", "priority": "Action2",
+  "keyframes": [
+    {"t": 0.00, "use": "Idle", "ease": "Cubic/InOut"},
+    {"t": 0.35, "use": "SummonRaise", "ease": "Cubic/Out"},
+    {"t": 1.20, "use": "SummonRaise", "pose": {"Right Arm": {"rot": [175, 0, 12], "pos": [0.1, 0.55, 0]}, "Head": [24, 0, 0]}, "ease": "Cubic/In"},
+    {"t": 1.40, "use": "CommandForward", "pose": {"Torso": {"rot": [-10, 26, 0], "pos": [0, 0.19, -0.2]}}, "ease": "Constant"},
+    {"t": 1.48, "use": "CommandForward", "ease": "Cubic/Out"},
+    {"t": 2.60, "use": "CommandForward", "ease": "Cubic/InOut"},
+    {"t": 3.10, "use": "Idle"}
+  ],
+  "markers": [{"t": 0.35, "name": "Circle"}, {"t": 1.40, "name": "Arise"}]
+}

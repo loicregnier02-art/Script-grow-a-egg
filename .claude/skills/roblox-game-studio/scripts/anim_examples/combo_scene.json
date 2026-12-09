@@ -1,0 +1,7 @@
+{
+  "name": "ComboScene",
+  "actors": [
+    {"anim": "combo_attacker.json", "pos": [0, 0, 0], "yaw": 0, "palette": 0},
+    {"anim": "combo_victim.json", "pos": [0, 0, -4.2], "yaw": 180, "palette": 1, "air": false}
+  ]
+}

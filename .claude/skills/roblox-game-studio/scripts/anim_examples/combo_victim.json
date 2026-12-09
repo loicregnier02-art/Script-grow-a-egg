@@ -1,0 +1,13 @@
+{
+  "name": "ComboVictim", "rig": "R6", "priority": "Action2",
+  "keyframes": [
+    {"t": 0.00, "use": "Guard", "mirror": true, "ease": "Linear"},
+    {"t": 0.10, "use": "Guard", "mirror": true, "ease": "Constant"},
+    {"t": 0.12, "use": "HitFront", "ease": "Cubic/Out"},
+    {"t": 0.30, "use": "Guard", "mirror": true, "ease": "Constant"},
+    {"t": 0.38, "use": "HitFront", "pose": {"Torso": {"rot": [30, 20, -8], "pos": [0, 0.0, 0.7]}, "Head": [35, -15, 0]}, "ease": "Cubic/Out"},
+    {"t": 0.70, "use": "HitFront", "ease": "Constant"},
+    {"t": 0.74, "use": "HitBig", "air": true, "ease": "Cubic/Out"},
+    {"t": 1.30, "use": "HitBig", "air": true}
+  ]
+}

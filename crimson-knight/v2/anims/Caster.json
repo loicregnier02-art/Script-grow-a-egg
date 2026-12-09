@@ -1,0 +1,15 @@
+{
+  "name": "ShadowMage_Summon", "rig": "R6", "priority": "Action2",
+  "keyframes": [
+    {"t": 0.00, "use": "Idle", "ease": "Cubic/InOut"},
+    {"t": 0.45, "use": "SummonRaise", "ease": "Cubic/Out"},
+    {"t": 1.60, "use": "SummonRaise", "pose": {"Torso": {"rot": [14, -10, 0], "pos": [0, 0.25, 0.15]}, "Head": [22, 6, 0], "Left Arm": {"rot": [25, 0, -38], "pos": [-0.2, 0, 0]}}, "ease": "Cubic/InOut"},
+    {"t": 3.35, "use": "SummonRaise", "pose": {"Right Arm": {"rot": [178, 0, 10], "pos": [0.1, 0.6, 0]}, "Head": [26, 0, 0], "Left Arm": {"rot": [30, 0, -45], "pos": [-0.3, 0, 0]}}, "ease": "Cubic/In"},
+    {"t": 3.60, "use": "CommandForward", "pose": {"Torso": {"rot": [-12, 28, 0], "pos": [0, 0.19, -0.25]}, "Right Arm": {"rot": [88, 8, 12], "pos": [0, 0.08, -0.75]}}, "ease": "Constant"},
+    {"t": 3.68, "use": "CommandForward", "ease": "Cubic/Out"},
+    {"t": 7.80, "use": "CommandForward", "pose": {"Head": [-2, -12, 0]}, "ease": "Cubic/InOut"},
+    {"t": 8.50, "use": "Idle", "pose": {"Head": [-10, 0, 0]}, "ease": "Cubic/InOut"},
+    {"t": 10.0, "use": "Idle"}
+  ],
+  "markers": [{"t": 0.45, "name": "Circle"}, {"t": 3.60, "name": "Arise"}]
+}

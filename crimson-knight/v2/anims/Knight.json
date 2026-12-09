@@ -1,0 +1,343 @@
+{
+ "name": "CrimsonKnight_Rise",
+ "rig": "R6",
+ "priority": "Action2",
+ "keyframes": [
+  {
+   "t": 0.0,
+   "use": "Kneel",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -35,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      -9.5,
+      0
+     ]
+    },
+    "Head": [
+     -30,
+     0,
+     0
+    ]
+   },
+   "air": true,
+   "ease": "Linear"
+  },
+  {
+   "t": 2.3,
+   "use": "Kneel",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -35,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      -8.0,
+      0
+     ]
+    }
+   },
+   "air": true,
+   "ease": "Cubic/In"
+  },
+  {
+   "t": 3.45,
+   "use": "Kneel",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -28,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      -2.2,
+      0
+     ]
+    },
+    "Head": [
+     -25,
+     0,
+     0
+    ]
+   },
+   "air": true,
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 3.6,
+   "use": "PowerUp",
+   "pose": {
+    "Torso": {
+     "rot": [
+      10,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      2.4,
+      0
+     ]
+    },
+    "Head": [
+     14,
+     0,
+     0
+    ]
+   },
+   "air": true,
+   "ease": "Cubic/In"
+  },
+  {
+   "t": 3.9,
+   "use": "SuperLand",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -42,
+      15,
+      0
+     ],
+     "pos": [
+      0,
+      -0.6,
+      -0.35
+     ]
+    }
+   },
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 4.1,
+   "use": "SuperLand",
+   "ease": "Linear"
+  },
+  {
+   "t": 5.2,
+   "use": "SuperLand",
+   "pose": {
+    "Head": [
+     18,
+     -6,
+     0
+    ]
+   },
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 6.1,
+   "use": "Rest",
+   "pose": {
+    "Torso": {
+     "rot": [
+      4,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": [
+     -18,
+     0,
+     0
+    ],
+    "Right Arm": {
+     "rot": [
+      8,
+      0,
+      16
+     ],
+     "pos": [
+      0.18,
+      0,
+      0
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      8,
+      0,
+      -16
+     ],
+     "pos": [
+      -0.18,
+      0,
+      0
+     ]
+    },
+    "Right Leg": [
+     0,
+     0,
+     6
+    ],
+    "Left Leg": [
+     0,
+     0,
+     -6
+    ]
+   },
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 6.9,
+   "use": "Rest",
+   "pose": {
+    "Head": [
+     -16,
+     0,
+     0
+    ]
+   },
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 7.2,
+   "use": "Rest",
+   "pose": {
+    "Head": [
+     6,
+     0,
+     0
+    ],
+    "Torso": {
+     "rot": [
+      -4,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      0.05,
+      0
+     ]
+    }
+   },
+   "ease": "Linear"
+  },
+  {
+   "t": 8.3,
+   "use": "Rest",
+   "pose": {
+    "Head": [
+     2,
+     0,
+     0
+    ]
+   },
+   "ease": "Cubic/In"
+  },
+  {
+   "t": 8.65,
+   "use": "Rest",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -8,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      -0.3,
+      0
+     ]
+    },
+    "Head": [
+     -14,
+     0,
+     0
+    ],
+    "Left Leg": [
+     40,
+     0,
+     -4
+    ],
+    "Right Leg": [
+     -40,
+     0,
+     4
+    ]
+   },
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 9.0,
+   "use": "Kneel",
+   "pose": {
+    "Head": [
+     -24,
+     0,
+     0
+    ],
+    "Right Arm": {
+     "rot": [
+      70,
+      0,
+      -40
+     ],
+     "pos": [
+      0.25,
+      0.25,
+      -0.35
+     ]
+    }
+   },
+   "ease": "Linear"
+  },
+  {
+   "t": 10.0,
+   "use": "Kneel",
+   "pose": {
+    "Head": [
+     -24,
+     0,
+     0
+    ],
+    "Right Arm": {
+     "rot": [
+      70,
+      0,
+      -40
+     ],
+     "pos": [
+      0.25,
+      0.25,
+      -0.35
+     ]
+    }
+   }
+  }
+ ],
+ "markers": [
+  {
+   "t": 3.6,
+   "name": "Arise"
+  },
+  {
+   "t": 3.9,
+   "name": "Land"
+  },
+  {
+   "t": 7.2,
+   "name": "EyesGlow"
+  },
+  {
+   "t": 9.0,
+   "name": "Kneel"
+  }
+ ]
+}

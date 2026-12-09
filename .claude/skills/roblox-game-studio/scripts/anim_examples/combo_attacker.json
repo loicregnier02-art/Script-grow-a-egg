@@ -1,0 +1,16 @@
+{
+  "name": "ComboAttacker", "rig": "R6", "priority": "Action",
+  "keyframes": [
+    {"t": 0.00, "use": "Guard", "ease": "Cubic/In"},
+    {"t": 0.10, "use": ["Guard", "JabExtend"], "ease": "Constant"},
+    {"t": 0.16, "use": ["Guard", "JabExtend"], "ease": "Cubic/Out"},
+    {"t": 0.28, "use": ["Guard", "WindUp"], "ease": "Cubic/In"},
+    {"t": 0.36, "use": "CrossExtend", "ease": "Constant"},
+    {"t": 0.44, "use": "CrossExtend", "pose": {"Torso": {"rot": [-26, 48, 0], "pos": [0, -0.45, -0.75]}}, "ease": "Cubic/Out"},
+    {"t": 0.62, "use": "Crouch", "ease": "Cubic/In"},
+    {"t": 0.72, "use": "Uppercut", "pose": {"Right Leg": {"rot": [-20, 0, 20], "pos": [0, 0.1, 0]}, "Left Leg": {"rot": [25, 0, -18], "pos": [0, 0.1, 0]}}, "ease": "Cubic/Out"},
+    {"t": 1.05, "use": "Guard", "ease": "Cubic/InOut"},
+    {"t": 1.30, "use": "Guard"}
+  ],
+  "markers": [{"t": 0.10, "name": "Hit", "value": "1"}, {"t": 0.36, "name": "Hit", "value": "2"}, {"t": 0.72, "name": "Hit", "value": "launch"}]
+}
