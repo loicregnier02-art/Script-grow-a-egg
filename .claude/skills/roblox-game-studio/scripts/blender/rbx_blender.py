@@ -39,33 +39,66 @@ def hexcol(h, a=1.0):
     return (*lin, a)
 
 # ---------------------------------------------------------------- materials
-def painted(name, top, bottom=None, ao=0.6, noise=0.06, rough=0.7, metal=0.0, emit=0.0):
-    """Hand-painted look: vertical gradient (top/bottom by world normal) x baked AO x subtle noise.
-    The final colour feeds an Emission socket that bake_painted() bakes into the albedo map,
-    so the stylized shading survives in Roblox (which only gets ColorMap/Roughness/Metalness)."""
+def painted(name, top, bottom=None, ao=0.6, noise=0.06, rough=0.7, metal=0.0, emit=0.0,
+            grad='normal', edge=0.0, lines=0.0, mid=None):
+    """Hand-painted look baked into the albedo: colour gradient x AO (+ edge highlights, strand lines).
+    grad='normal' : bottom colour on down-facing surfaces, top colour on up-facing ones (bodies, armour).
+    grad='attr'   : gradient along the float attribute 'grad' (0 root -> 1 tip), set by strand()/mane().
+    edge  : 0..0.6 bright worn edges on convex corners (armour, wood) — needs beveled geometry.
+    lines : 0..0.5 dark strand lines (hair, fur, cloth folds).  mid : optional middle colour.
+    Feeds an Emission socket that bake_painted()/bake_atlas() bakes into the colour map, so the
+    stylized shading survives in Roblox (which only gets ColorMap/Roughness/Metalness)."""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear(); N = nt.nodes; L = nt.links
     out = N.new('ShaderNodeOutputMaterial')
     geo = N.new('ShaderNodeNewGeometry')
-    sep = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sep.inputs[0])
-    rng = N.new('ShaderNodeMapRange'); rng.inputs[1].default_value = -1; rng.inputs[2].default_value = 1
-    L.new(sep.outputs['Z'], rng.inputs[0])
-    ramp = N.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].color = hexcol(bottom or top)
-    ramp.color_ramp.elements[1].color = hexcol(top)
-    ramp.color_ramp.elements[0].position = 0.25
-    ramp.color_ramp.elements[1].position = 0.75
-    L.new(rng.outputs[0], ramp.inputs[0])
+    ramp = N.new('ShaderNodeValToRGB'); els = ramp.color_ramp.elements
+    els[0].color = hexcol(bottom or top); els[1].color = hexcol(top)
+    if grad == 'attr':
+        at = N.new('ShaderNodeAttribute'); at.attribute_name = 'grad'; L.new(at.outputs['Fac'], ramp.inputs[0])
+        els[0].position, els[1].position = 0.0, 1.0
+    else:
+        sep = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sep.inputs[0])
+        rng = N.new('ShaderNodeMapRange'); rng.inputs[1].default_value = -1; rng.inputs[2].default_value = 1
+        L.new(sep.outputs['Z'], rng.inputs[0]); L.new(rng.outputs[0], ramp.inputs[0])
+        els[0].position, els[1].position = 0.25, 0.75
+    if mid:
+        e = els.new(0.5 if grad == 'attr' else 0.5); e.color = hexcol(mid)
+    col = ramp.outputs[0]
+    def mix(a, b, fac, blend):
+        mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = blend
+        if isinstance(fac, (int, float)):
+            mx.inputs['Factor'].default_value = fac
+        else:
+            L.new(fac, mx.inputs['Factor'])
+        L.new(a, mx.inputs[6])
+        if isinstance(b, tuple):
+            mx.inputs[7].default_value = b
+        else:
+            L.new(b, mx.inputs[7])
+        return mx.outputs[2]
+    if lines:
+        wv = N.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'Z'
+        wv.inputs['Scale'].default_value = 9; wv.inputs['Distortion'].default_value = 6
+        wv.inputs['Detail'].default_value = 3
+        tc = N.new('ShaderNodeTexCoord'); L.new(tc.outputs['Object'], wv.inputs['Vector'])
+        r2 = N.new('ShaderNodeMapRange'); r2.inputs[1].default_value = 0.0; r2.inputs[2].default_value = 1.0
+        r2.inputs[3].default_value = 1.0; r2.inputs[4].default_value = 1.0 - lines
+        L.new(wv.outputs['Fac'], r2.inputs[0])
+        col = mix(col, r2.outputs[0], 1.0, 'MULTIPLY')
     aon = N.new('ShaderNodeAmbientOcclusion'); aon.samples = 16; aon.inputs['Distance'].default_value = 0.6
-    aomix = N.new('ShaderNodeMix'); aomix.data_type = 'RGBA'; aomix.blend_type = 'MULTIPLY'
-    aomix.inputs['Factor'].default_value = ao
-    L.new(ramp.outputs[0], aomix.inputs[6]); L.new(aon.outputs['Color'], aomix.inputs[7])
+    col = mix(col, aon.outputs['Color'], ao, 'MULTIPLY')
+    if edge:
+        er = N.new('ShaderNodeMapRange'); er.inputs[1].default_value = 0.52; er.inputs[2].default_value = 0.62
+        L.new(geo.outputs['Pointiness'], er.inputs[0])
+        sc = N.new('ShaderNodeMath'); sc.operation = 'MULTIPLY'; sc.inputs[1].default_value = edge
+        L.new(er.outputs[0], sc.inputs[0])
+        hi = [c + (1 - c) * 0.5 for c in hexcol(top)[:3]] + [1]  # highlight = lighter version of the colour
+        col = mix(col, tuple(hi), sc.outputs[0], 'SCREEN')
     nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6
-    nmix = N.new('ShaderNodeMix'); nmix.data_type = 'RGBA'; nmix.blend_type = 'OVERLAY'
-    nmix.inputs['Factor'].default_value = noise
-    L.new(aomix.outputs[2], nmix.inputs[6]); L.new(nz.outputs['Color'], nmix.inputs[7])
-    em = N.new('ShaderNodeEmission'); L.new(nmix.outputs[2], em.inputs['Color'])
+    col = mix(col, nz.outputs['Color'], noise, 'OVERLAY')
+    em = N.new('ShaderNodeEmission'); L.new(col, em.inputs['Color'])
     L.new(em.outputs[0], out.inputs['Surface'])
     m['rbx_rough'] = rough; m['rbx_metal'] = metal; m['rbx_emit'] = emit
     return m
@@ -247,7 +280,7 @@ def preview(out_prefix, target=None, views=((35, 18), (-35, 18)), res=(800, 600)
     s.render.resolution_x, s.render.resolution_y = res; s.render.film_transparent = False
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True
     w.node_tree.nodes['Background'].inputs[0].default_value = hexcol(bg)
-    s.eevee.use_gtao = True; s.eevee.use_soft_shadows = True
+    s.eevee.use_gtao = True; s.eevee.use_soft_shadows = True; s.eevee.use_bloom = True; s.eevee.bloom_threshold = 1.5; s.eevee.bloom_intensity = 0.08
     s.view_settings.view_transform = 'Standard'
     objs = [target] if target else [o for o in s.objects if o.type == 'MESH']
     pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
@@ -256,7 +289,7 @@ def preview(out_prefix, target=None, views=((35, 18), (-35, 18)), res=(800, 600)
     sun = bpy.data.objects.get('rbx_sun')
     if not sun:
         sun = _link(bpy.data.objects.new('rbx_sun', bpy.data.lights.new('rbx_sun', 'SUN')))
-        sun.data.energy = 3.5; sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+        sun.data.energy = 2.6; sun.rotation_euler = (math.radians(50), 0, math.radians(30))
     cam = bpy.data.objects.get('rbx_cam') or _link(bpy.data.objects.new('rbx_cam', bpy.data.cameras.new('rbx_cam')))
     cam.data.lens = 50; s.camera = cam
     paths = []

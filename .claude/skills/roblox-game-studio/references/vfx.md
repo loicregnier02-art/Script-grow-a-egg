@@ -1,81 +1,68 @@
-# VFX style anime / battlegrounds
+# VFX anime / battlegrounds
 
-## Les briques
+Regarde d'abord `images/ref_vfx_ultimate_frames.jpg`, `images/ref_anim_r6_boxing_sheet.jpg` (vent blanc, impact
+frames blancs), `images/ref_anim_vfx_sheet_2.jpg`, `images/ref_anim_vfx_sheet_3.jpg`, et l'anti-référence
+`images/antiref_bad_output_sheet.jpg`.
 
-| Brique | Asset | Roblox |
-|---|---|---|
-| Sparkles / étoiles 4 branches | `sparkle.png` | ParticleEmitter, LightEmission 1, Size 0.5->2->0, Lifetime .3-.6, couleurs rose/cyan/blanc |
-| Glow / orbe | `glow.png` | ParticleEmitter LockedToPart, ou Billboard |
-| Onde de choc | `ring.png`, `shockwave.png` / mesh `vfx_ring` | Emitter `Orientation = VelocityPerpendicular` OU MeshPart qui grossit + fade |
-| Couronne de pics (impact) | mesh `vfx_crown` | MeshPart Neon noir/rouge/vert qui jaillit (Size Y 0 -> 1) en 0.08 s puis fade |
-| Dôme d'explosion | mesh `vfx_dome` | ForceField/Neon blanc-cyan, Size x0.2 -> x1, Transparency 0 -> 1 en .3-.5 s |
-| Pilier / colonne | mesh `vfx_pillar` | Neon rose, monte (Size Y) puis s'affine (X/Z -> 0) |
-| Beam / laser | `streak.png` | `Beam` entre 2 Attachments, Width 3->0, TextureSpeed 3, LightEmission 1 ; + noyau blanc plus fin |
-| Slash | mesh `vfx_slash` / `slash.png` | MeshPart orienté par coup, ou Trail sur l'arme |
-| Tornade / vent | mesh `vfx_swirl` | tourne (CFrame) + fade, blanc 0.4 transparent |
-| Speed lines | `speedlines.png` | ImageLabel plein écran (`VFX.speedLines`) |
-| Fissures sol | `cracks.png` | Decal sur une Part plate au sol, fade 2-3 s |
-| Fumée / poussière | `smoke_flipbook.png` | Emitter `FlipbookLayout Grid4x4`, `FlipbookMode OneShot`, LightEmission 0, gris |
-| Débris | `shards.png` ou petites Parts | Emitter avec Acceleration (0,-60,0) |
-| Impact frame | — | `VFX.impactFrame(chars)` : silhouettes Highlight noires/blanches + ColorCorrection saturée/inversée 2-4 frames |
-| Flash / teinte | — | `VFX.flash(color, brightness, t)` |
-| Secousse | — | `VFX.shake(amp, dur)` |
+## Pourquoi l'ancien rendu était moche (à ne JAMAIS refaire)
 
-Générer : `python3 scripts/tools/vfx_textures.py assets/vfx sparkle ring speedlines` et
-`blender -b --factory-startup -P scripts/blender/vfx_meshes.py -- assets/vfx crown dome ring`.
-Ne génère que ce que les recettes utilisent.
+- **Sphères/polyèdres facettés pour la fumée** ("ronds bizarres") → la fumée = flipbook texturé (`smoke_flipbook`), LightEmission 0.
+- **Tubes fins / Beams fins pour du vent ou de l'énergie** ("petits fils") → traits de vent = sprites `wind` / `wind_ring`
+  larges et translucides, qui tournent et grossissent.
+- **Un seul élément Neon plein** → toujours 3-6 **couches texturées** : flash cœur blanc (0.05 s) + forme colorée
+  (slash/impact/anneau) + secondaire (étincelles étirées, vent) + résidu (fumée, poussière, fissures, braises).
+- **Pas de timing** → arrivée en 0.03-0.08 s, sortie lente 0.3-0.8 s, échelle qui dépasse puis se pose, tout s'efface.
 
-Réglages ParticleEmitter clés : `Rate = 0` + `:Emit(n)` pour les bursts ; `LightEmission = 1` (additif, glow) ;
-`LightInfluence = 0` ; `ZOffset` positif pour passer devant ; `Speed` élevé + `Drag` 5-10 pour une explosion
-qui freine ; `SpreadAngle (180,180)` pour sphérique ; `Squash` pour étirer les étincelles ; `Brightness` 2-5 pour les cœurs.
-Max ~ quelques centaines de particules actives par effet ; préférer des meshes qui grossissent (1 objet) aux nuées.
+## Textures : `scripts/tools/vfx_textures.py`
 
-## Définir les templates (code, versionné dans Rojo)
-
-Dans un module client du jeu (ex. `Client/FX.luau`), une fois :
-```lua
-local AssetService = game:GetService("AssetService")
-VFX.TEMPLATES.vfx_ring = function()
-  local m = AssetService:CreateMeshPartAsync(Assets.Meshes.vfx_ring)   -- MeshId n'est pas modifiable en script autrement
-  m.Anchored, m.CanCollide, m.CanQuery, m.CanTouch, m.CastShadow = true, false, false, false, false
-  m.Material, m.Color, m.Size = Enum.Material.Neon, Color3.fromRGB(255, 61, 127), Vector3.new(6, 0.2, 6)
-  return m
-end
-VFX.TEMPLATES.HitSpark = function()
-  local p = VFX.carrier()
-  VFX.particles(p, { Texture = Assets.Images.sparkle, EmitCount = 12, Lifetime = NumberRange.new(.2, .4),
-    Speed = NumberRange.new(20, 40), Drag = 8, SpreadAngle = Vector2.new(180, 180),
-    Size = {{0, 1.5}, {1, 0}}, Color = Color3.fromRGB(255, 220, 240), Squash = {{0, 1}, {1, 1}} })
-  return p
-end
 ```
-Puis `VFX.RECIPES.Nom = function(cf, ...) ... end` et `Net.listen("FX", VFX.play)`. Les templates Studio
-(`ReplicatedStorage.Assets.VFX`) restent possibles si l'utilisateur préfère les régler à la main.
+python3 vfx_textures.py assets/vfx --palette purple slash impact magic_circle aura_flipbook lightning
+python3 vfx_textures.py assets/vfx wind wind_ring shock_soft smoke_flipbook dust cracks glow sparkle speedlines
+python3 vfx_textures.py /tmp/check --sheet      # planche de contrôle (Read dessus)
+```
+Colorées (palette `red blue purple gold green white dark fire` : bord sombre → corps saturé → cœur blanc) :
+`slash` (croissant effilé, bord brillant), `impact` (étoile irrégulière), `spark` (étincelle étirée), `lightning`,
+`magic_circle` (cercle runique), `fire_flipbook`, `aura_flipbook` (4x4). Blanches à teinter : `wind`, `wind_ring`,
+`shock_soft`, `smoke_flipbook` (4x4), `dust`, `glow`, `sparkle`, `ring`, `speedlines`, `cracks` (sombre, sol), `blood`, `spiral`.
+Nom de fichier = clé dans `Config.Assets.Images` (ex. `slash_purple`, `wind`). Ne génère que ce que les recettes utilisent.
 
-## Recette "Ultime" (décomposition de la vidéo de référence)
+## Runtime : `luau/VFX.luau` (client)
 
-| t (s) | Événement | Implémentation |
-|---|---|---|
-| 0.00 | Charge : écran teinté rose désaturé, perso illuminé | `VFX.flash(Color3.fromRGB(255,170,190), 0.1, 0.8)` + ColorCorrection Saturation -0.6 |
-| 0.05 | Lignes de vent blanches autour du perso + halo au-dessus de la tête | `vfx_swirl` qui tourne + `vfx_ring` horizontal rose au-dessus |
-| 0.40 | Impact frame (postérisé vert/noir/blanc) | `VFX.impactFrame({char})` |
-| 0.45 | Orbe chargé dans la main : glow rose + étincelles + anneau | emitter glow LockedToPart + sparkles + `vfx_ring` face caméra |
-| 0.90 | Tir : laser orange-rouge vers l'horizon, speed lines, anneau blanc | `Beam` (streak) + `VFX.speedLines(0.6)` + `VFX.burst("vfx_ring", ...)` + son `beam_fire` |
-| 1.40 | Flash inversé cyan | `VFX.flash(Color3.fromRGB(0,255,255), 0.6, 0.1)` |
-| 1.50 | Explosion : dôme rose/rouge, flammes en anneau, noyau bleu, losanges | `vfx_dome` + `vfx_ring` x2 (rotation) + sparkles + `explosion` + `VFX.shake(4,.5)` |
-| 1.90 | Couronne de pics colorés qui jaillit + impact frame noir/blanc | `vfx_crown` (Neon) + `VFX.impactFrame` |
-| 2.30 | Dôme blanc/cyan géant (flash) | `vfx_dome` x3 taille, 0.25 s |
-| 2.50 | Pilier de lumière rose avec anneaux, étincelles qui restent 1 s | `vfx_pillar` + 2 `vfx_ring` + sparkles lents |
+| Fonction | Usage |
+|---|---|
+| `VFX.sprite(cf, tex, {life,size,alpha,rot,spin,facing,light,bright})` | **1 particule plate** dans le plan normal à `cf.UpVector` (`VelocityPerpendicular`) : slash, anneau au sol, cercle magique, onde. `facing=true` → face caméra (étoile d'impact). Pas de mesh à uploader. |
+| `VFX.emit(preset, cf, overrides)` | presets `sparks` (VelocityParallel + Squash), `smoke` (flipbook), `dust`, `fire`, `wind`, `blood` (gravité), `embers` |
+| `VFX.slash(cf, palette, size, angle)` | croissant coloré + cœur blanc qui tournent |
+| `VFX.dome(cf, color, size, t)` | coque ForceField translucide qui gonfle (dôme de vent / onde de choc) |
+| `VFX.crater(pos, radius, n, debris)` | anneau de rochers (matériau du sol) qui jaillit + débris physiques + fissures |
+| `VFX.aura(part, tex, color, dark)` | aura continue (flipbook), renvoie `stop()` |
+| `VFX.impactFrame(chars)` | 2 frames silhouettes noires/blanches + scène brûlée |
+| `VFX.grade(sat, tint, contrast, t)` / `resetGrade` / `flash` | étalonnage (désaturé gris, violet sombre…) |
+| `VFX.titleCard(text, sub, color)` | bandes noires + titre qui claque ("ARISE", nom de l'attaque) |
+| `VFX.speedLines`, `VFX.shake`, `VFX.hitStop` | lignes de vitesse écran, secousse, gel des tracks |
 
-Écris-le comme une entrée de `VFX.RECIPES` avec `task.delay(t, ...)` ; le serveur n'envoie qu'un seul `FX`.
-Le son suit le même tableau (`beam_charge` à 0, `beam_fire` à 0.9, `heavy_impact`/`explosion` à 1.5, `ground_slam` à 1.9).
+Recettes incluses : `HitLight`, `HitHeavy`, `GroundSlam`, `Summon` (invocation d'ombre : désaturation violette,
+cercle runique qui tourne, aura sombre, fumée noire, éclairs, puis à 1.4 s impact frame + dôme + onde au sol + braises +
+title card + shake). Nouvelle capacité = nouvelle entrée `VFX.RECIPES` dans un module du jeu, **pas** un nouveau script.
+Le serveur envoie un seul `FX` (`Net`) au marqueur d'anim ; chaque client appelle `VFX.play(nom, cf, ...)`.
 
-## Palette
+## Réglages qui font "pro"
 
-Rose `#ff3d7f`, rouge `#ff2a2a`, cyan `#3dfcff`, bleu électrique `#3d5bff`, jaune `#fff23d`, blanc pur,
-noir pur pour les impact frames. 2-3 couleurs par capacité maximum, une couleur signature par personnage.
+- Couleurs : 2-3 par capacité + blanc. Additif (`LightEmission 1`) pour l'énergie, **0** pour fumée/poussière/sang.
+- Étincelles : `Orientation VelocityParallel`, `Squash` 3→1, `Speed` 40-120, `Drag` 5-8 (freinent net).
+- Fumée : flipbook Grid4x4 OneShot, `Rotation` aléatoire, `RotSpeed` ±40, `Size` qui grossit, gris/noir/violet foncé.
+- Vent blanc (réf. boxe) : sprites `wind` 0.3-0.4 s qui tournent (RotSpeed 200-400) et grossissent 3→18 + `wind_ring` au sol.
+- Impact : étoile face caméra 0.12-0.18 s + onde au sol + étincelles + (lourd) dôme + impact frame + hit-stop + shake.
+- Sol : `crater` + `dust` + fissures qui restent 2-3 s. Scène désaturée (`grade(-0.6, ...)`) pendant les ultimes.
+- Toujours accompagné du son (sfx.md) et de la secousse proportionnelle.
+
+## Meshes optionnels (`scripts/blender/vfx_meshes.py`)
+
+crown, ring, dome, swirl, slash, pillar, spikes → seulement pour des formes 3D que les sprites ne rendent pas (couronne de
+pics, pilier). Les texturer (`TextureID` = texture du kit), jamais en Neon plein uni. `AssetService:CreateMeshPartAsync(id)`
+pour les créer en code.
 
 ## Performance
 
-Tout VFX est client ; nettoyer avec `Debris`; pas plus de 31 `Highlight` simultanés ;
-désactiver les effets lourds si `UserGameSettings().SavedQualityLevel` est bas ; réutiliser les templates (clone).
+Tout VFX est client ; `Debris` partout ; < 300 particules actives par effet ; ≤ 31 `Highlight` simultanés ;
+alléger si `UserGameSettings().SavedQualityLevel` est bas.

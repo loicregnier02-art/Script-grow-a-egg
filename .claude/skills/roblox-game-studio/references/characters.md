@@ -1,45 +1,70 @@
-# Personnages style anime (avatars blocky R6/R15)
+# Personnages R6 style Roblox/anime avec RELIEF
 
-Les références montrent des avatars Roblox blocky avec cheveux en mèches 3D, visage dessiné,
-torse/bras texturés (tatouages, manches), ceinture, pantalon large, chaussures. Crée des personnages
-**originaux** dans ce style (pas de copie de personnages existants).
+Regarde : `images/ref_char_r6_1.jpg`, `ref_char_r6_2.jpg`, `ref_char_r6_3.jpg` (avatars R6 visés : pirate cache-œil,
+vieux barbu, tatouages éclairs), `ref_char_anime_1/2.jpg`, puis les sorties du kit `example_knight_preview.png`
+et `example_captain_preview.png`. Anti-référence : `antiref_bad_output_sheet.jpg` (blocs nus, plume en piques plates).
 
-## Composition d'un personnage (NPC, boss, starter character)
+## Principe
 
-| Élément | Comment | Outil |
-|---|---|---|
-| Corps | rig R6 standard (`Players:CreateHumanoidModelFromDescription` ou rig R6 de Studio) | Studio / Luau |
-| Peau | `BodyColors` | Luau |
-| Torse/bras | **Classic Shirt** (template officiel 585x559) peint : tatouages, plis, manches | Pillow |
-| Jambes | **Classic Pants** (même template) : pantalon large, ceinture, plis | Pillow |
-| Visage | Decal sur `Head` (yeux anime, sourcils, sourire en coin, marques) | Pillow |
-| Cheveux | Accessory : MeshPart cheveux en mèches + `Attachment` `HairAttachment` | Blender |
-| Extras | ceinture/écharpe/sabre = Accessories (MeshParts attachés au Torso/hanche) | Blender |
+Un personnage = les 6 parties R6 (blocs **arrondis**, proportions R6 exactes) + des **pièces en relief** (armure,
+manteau, manches, bottes, ceinture, cheveux, barbe, cape) qui dépassent du corps de 0.05-0.3 stud. Tout partage
+**une seule texture atlas** peinte (dégradé + AO + reflets d'arêtes). Visage = Decal anime.
 
-## Cheveux en mèches (Blender, kit)
+## Outil : `scripts/blender/rbx_character.py`
 
-Base = `blob` sur le crâne (scale ~1.05x la tête de 2x1x1 studs : rayons ~(1.05, .6, .55)),
-puis 15-30 `spikes` larges (`radius .25-.4`, `length .6-1.2`) filtrés `where=lambda c,n: n.z > -.2 and n.y > -.6`
-(dessus et arrière, pas le visage), `tilt .35` pour l'aspect ébouriffé, couleur unie saturée (rose, vert, blanc,
-noir) avec `painted(top, bottom plus foncé, ao=.7)` : l'AO entre les mèches donne le relief toon.
-Export FBX < 3k tris, origine au centre de la tête. Dans Studio : Accessory > Handle (le MeshPart)
-+ `HairAttachment` aligné sur celui de la tête.
+```python
+from rbx_blender import reset, out_dir, painted
+from rbx_character import *
+reset(); OUT = out_dir()
+skin = painted('skin', '#f2b98c', '#b9764e', ao=.5)
+hairm = painted('hair', '#f4f4f8', '#8d8fa3', grad='attr', ao=.45, lines=.3)   # grad='attr' : racine sombre -> pointe claire
+ch = Character('Name'); ch.body(torso=shirt, arms=skin, legs=pants, head=skin)
+ch.add('Torso', 'coat', coat('coat', coatm, trim=gold))        # pièce = "<Part>__<nom>" dans le FBX
+ch.add('Head', 'hair', hair('hair', hairm, style='spiky'))
+ch.build(OUT, atlas=1024, face=OUT + '/face.png')               # FBX + atlas + 3 vues preview
+```
+Pièces : `rbox` (bloc arrondi), `plate` (plaque avec liseré + panneau en creux), `rivets`, `shell` (gaine autour d'un
+membre), `pauldron` (épaulière à lames + pics), `belt` (`pad` si par-dessus un manteau), `strap`, `cape` (plis, bord
+déchiré), `helmet`, `coat` (revers, col, pans), `sleeve` (manche bouffante + revers), `boots`, `hair`
+(`spiky` shonen / `swept` / `messy` / `long`), `beard`, `eyepatch`, `mane` (plume/crinière/fourrure), `strand` (1 mèche).
+Noms finissant par `_glow` → Neon en jeu (yeux, runes). Exemples testés : `example_knight.py` (armure complète,
+plume en vraies mèches, cape), `example_captain.py` (cheveux, barbe, cache-œil, manteau en relief, visage).
 
-## Vêtements classiques (Pillow)
+## Règles de qualité (ce qui a été raté avant)
 
-Télécharge/rappelle le template officiel Shirt/Pants (Creator Docs > "Classic clothing") pour les zones
-exactes (torse avant/arrière/côtés/haut/bas, bras G/D). Peins avec Pillow : couleur de base, ombres en
-dégradé vers le bas, lignes de tatouage noires épaisses (polygones), bandes de manches, ceinture
-(rectangle + boucle), plis (lignes sombres semi-transparentes). Garde 585x559, PNG avec transparence
-hors zones. Upload comme Shirt/Pants (coûte des Robux pour publier au catalogue, mais gratuit en usage
-interne via `Shirt.ShirtTemplate` d'une image uploadée en Decal — vérifier les règles actuelles).
+- **Cheveux / fourrure / plume = MÈCHES LARGES** (0.4-0.8 stud) qui se chevauchent, 20-45 mèches, un volume de racine,
+  gravité, dégradé racine→pointe (`grad='attr'`). Jamais de cônes fins ni de fils.
+- **Armure détaillée** : chaque plaque a un liseré (trim) + un panneau en creux ; épaulières en 2-3 lames ; rivets ;
+  gorgerin, tassettes, genouillères, solerets ; couleurs : base + sombre + métal doré, reflets d'arêtes `edge .4-.6`.
+- **Vêtements en relief** : manteau = coque + revers + col + pans ; manches avec revers ; bottes avec semelle et
+  rabat ; ceinture/écharpe par-dessus. Le plat peint seul (Classic Shirt) ne suffit pas pour un perso principal.
+- **Rond Roblox** : biseaux 0.12-0.3, tête très arrondie (0.32), pas d'arêtes vives.
+- Budget : < 20k tris par MeshPart, 10-25k au total ; atlas 1024.
+- Relis les 3 vues (Read) ; corrige une fois si nécessaire.
 
-## Visage
+## Visage et tatouages : `scripts/tools/decals.py`
 
-Decal 512x512 transparent : yeux en amande (contour noir épais, iris coloré, reflet blanc), sourcils
-inclinés, bouche en coin/dents, éventuellement marques sous les yeux. Appliquer sur `Head.face`.
+```
+python3 decals.py face OUT/face.png --eyes sharp|round|angry|tired|closed --iris '#ffb02e' --brows angry|calm|thick
+                   --mouth smirk|grin|line|open|frown|teeth --extra patch_right,scar,stubble,marks,lightning,blush
+python3 decals.py tattoo OUT/tattoo.png --style lightning|tribal|stripes|runes --color '#141016'
+```
+Visage = Decal (Face Front) sur `Head`. Tatouages = Decal sur la face voulue d'un bras/du torse.
+
+## Dans Roblox : `luau/R6Rig.luau`
+
+Importer le FBX (3D Importer, un Model), `R6Rig.build(model, { texture = "rbxassetid://ATLAS" })` : soude chaque
+`<Part>__pièce` à sa partie, crée HumanoidRootPart + Motor6D R6 standard + Humanoid R6 + Animator, Neon sur `_glow`,
+retourne le modèle s'il regarde à l'envers. Toutes les anims de `rbx_anim.py` jouent dessus. Ajoute le Decal visage.
+Pour un starter character : renommer en `StarterCharacter` dans `StarterPlayer`.
+
+## Avatar classique (sans Blender)
+
+Pour des PNJ secondaires : rig R6 de Studio + `BodyColors` + Classic Shirt/Pants (template 585x559 peint avec Pillow)
++ Decal visage + accessoires (cheveux en MeshPart via `hair()` exporté seul).
 
 ## Garde-fou IP
 
-Les silhouettes, couleurs et "vibe" sont libres ; les noms, symboles signature exacts et designs
-reconnaissables à l'identique ne le sont pas. Varie au moins 2-3 éléments distinctifs (couleurs, tatouages, coupe).
+Personnages **originaux** inspirés du style (silhouette, palette, vibe) ; pas de copie exacte de noms/symboles/designs.
+Si l'utilisateur veut un personnage d'anime précis : préviens une fois du risque de modération, puis fais une version
+"inspirée" (couleurs/attributs changés).

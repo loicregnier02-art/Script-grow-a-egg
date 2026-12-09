@@ -4,7 +4,10 @@
 
 `python3 scripts/tools/sfx_synth.py assets/sfx punch whoosh heavy_impact` -> `.ogg` normalisés.
 Disponibles : punch, heavy_impact, whoosh, slash, beam_charge, beam_fire, explosion, sparkle, coin,
-egg_crack, hatch_fanfare, ui_click, ui_pop, level_up, portal, grab_thud, ground_slam.
+egg_crack, hatch_fanfare, ui_click, ui_pop, level_up, portal, grab_thud, ground_slam,
+**combat/cinéma (déjà en couches)** : hit_light, hit_heavy (whoosh + crack + corps + sub + tintement + réverb),
+dash, sword_swing, sword_clash (métal modal), armor_clank, wind_burst, dark_riser (montée 2.4 s),
+summon_boom (aspiration inversée + boom + choeur), electric_crackle, fire_burst, blood_splat, cape_flutter, rock_debris.
 Variantes : `--seed 2`, `--seed 3`… et garder la meilleure ; en jeu, pitch aléatoire ±8 % (`Kit.sound`).
 Nouveau son = nouvelle fonction de 3-6 lignes dans `sfx_synth.py` (ajouter le nom à la docstring `names:`),
 en combinant `sine_sweep`, `noise`, `lp/hp/bp`, `env`, `dist`, `verb`, `mix`, `at`.
@@ -16,6 +19,11 @@ et `showspectrumpic` si besoin.
 
 Chaque coup important = **transitoire** (click/crack aigu) + **corps** (thump grave) + **queue** (réverb/débris).
 Ex. ultime : `beam_charge` -> `beam_fire` -> `heavy_impact` + `explosion` décalé de 0.05 s.
+Ex. combo boxe : `dash`/`whoosh` à l'anticipation, `hit_light` à chaque `Hit`, `hit_heavy` + `rock_debris` au dernier.
+Ex. invocation : `dark_riser` dès le marqueur `Circle` (finit à 1.4 s), `summon_boom` calé pour que le boom tombe sur
+`Arise` (il commence par 0.7 s d'aspiration : lance-le 0.7 s avant), `electric_crackle` à 0.9 s, `armor_clank` à `Land`,
+`cape_flutter` quand l'invoqué se relève.
+Les sons suivent le **même tableau de temps** que l'anim et les VFX (une ligne par beat).
 
 ## Sources externes (optionnel)
 

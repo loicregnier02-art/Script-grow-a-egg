@@ -1,0 +1,12 @@
+{
+  "name": "SummonSoldier", "rig": "R6", "priority": "Action2",
+  "keyframes": [
+    {"t": 0.00, "use": "Kneel", "pose": {"Torso": {"rot": [-35, 0, 0], "pos": [0, -5.5, 0]}, "Head": [-30, 0, 0]}, "air": true, "ease": "Linear"},
+    {"t": 1.30, "use": "Kneel", "pose": {"Torso": {"rot": [-30, 0, 0], "pos": [0, -2.4, 0]}, "Head": [-28, 0, 0]}, "air": true, "ease": "Cubic/Out"},
+    {"t": 1.55, "use": "Kneel", "pose": {"Head": [-25, 0, 0]}, "ease": "Linear"},
+    {"t": 2.30, "use": "Kneel", "pose": {"Head": [-22, 0, 0]}, "ease": "Cubic/InOut"},
+    {"t": 2.75, "use": "Rest", "pose": {"Torso": {"rot": [4, 0, 0], "pos": [0, 0, 0]}, "Head": [10, 0, 0], "Right Arm": {"rot": [8, 0, 14], "pos": [-0.15, 0, 0]}, "Left Arm": {"rot": [8, 0, -14], "pos": [0.15, 0, 0]}}, "ease": "Cubic/Out"},
+    {"t": 3.10, "use": "Rest", "pose": {"Head": [-4, 0, 0]}}
+  ],
+  "markers": [{"t": 1.55, "name": "Land"}, {"t": 3.10, "name": "EyesGlow"}]
+}

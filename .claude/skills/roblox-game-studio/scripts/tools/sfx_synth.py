@@ -4,7 +4,11 @@
 usage: python3 sfx_synth.py OUT_DIR [name ...] [--seed N] [--wav]     (no names = all)
 names: punch heavy_impact whoosh slash beam_charge beam_fire explosion sparkle coin
        egg_crack hatch_fanfare ui_click ui_pop level_up portal grab_thud ground_slam
+       hit_light hit_heavy dash sword_swing sword_clash armor_clank wind_burst dark_riser
+       summon_boom electric_crackle fire_burst blood_splat cape_flutter rock_debris
 Variations: run with different --seed and pick the best; in Roblox randomise PlaybackSpeed 0.9-1.1.
+Pro rule: every important event = 3 layers (transient click/crack + body thump/whoosh + tail reverb/debris).
+The 'hit_heavy', 'summon_boom', 'dark_riser' sounds are already layered; combine others in Lua with Kit.sound.
 For realistic foley prefer an SFX library/connector if available; use this for stylized/anime hits."""
 import sys, os, subprocess, wave
 import numpy as np
@@ -29,8 +33,9 @@ def lp(x, cutoff):
     return y
 def hp(x, cutoff): return x - lp(x, cutoff)
 def bp(x, lo, hi): return hp(lp(x, hi), lo)
-def verb(x, size=.6, mix=.25):
-    ir = rng.uniform(-1, 1, int(SR * size)) * np.exp(-np.arange(int(SR * size)) / (SR * size / 6))
+def verb(x, size=.6, mix=.25, tone=3500):
+    """Convolution reverb with a darkened noise IR (bright IR = hiss)."""
+    ir = lp(rng.uniform(-1, 1, int(SR * size)), tone) * np.exp(-np.arange(int(SR * size)) / (SR * size / 6))
     L = len(x) + len(ir); w = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)
     w /= np.max(np.abs(w)) + 1e-9; y = np.pad(x, (0, len(ir))); return (1 - mix) * y + mix * w
 def mix(*parts):
@@ -101,6 +106,90 @@ def grab_thud():
     return mix(cloth, at(punch() * .8, .06))
 def ground_slam():
     return mix(heavy_impact(), at(lp(noise(1.2), 500) * env(int(SR * 1.2), .01, .45) * .7, .02))
+
+def metal(d, f0, ratios=(1, 2.76, 5.40, 8.93, 13.34), decay=.5):
+    """Modal metal (inharmonic bar partials): sword ring, armor, chains."""
+    x = t(d); out = np.zeros_like(x)
+    for i, r in enumerate(ratios):
+        f = f0 * r * rng.uniform(.99, 1.01)
+        out += np.sin(2 * np.pi * f * x + rng.uniform(0, 6)) * np.exp(-x / (decay / (1 + i * .8))) / (1 + i * .5)
+    return out
+def reverse_swell(x, d=.8):
+    """Reverse-reverb swell into an impact (anime 'suck-in' before a boom)."""
+    w = verb(x, d, 1.0)[::-1]; return w[-int(SR * d):] * np.linspace(0, 1, int(SR * d)) ** 2
+def hit_light():
+    click = hp(noise(.012), 3000) * env(int(SR * .012), .0003, .003)
+    body = sine_sweep(.18, 220, 70) * env(int(SR * .18), .001, .05)
+    tail = bp(noise(.2), 600, 3000) * env(int(SR * .2), .002, .04) * .5
+    return dist(mix(click * .9, body, tail), 3)
+def hit_heavy():
+    pre = whoosh()[int(SR * .2):] * .5
+    crack = bp(noise(.25), 800, 7000) * env(int(SR * .25), .0005, .03)
+    body = sine_sweep(.5, 140, 38) * env(int(SR * .5), .001, .16)
+    sub = np.sin(2 * np.pi * 42 * t(1.0)) * env(int(SR * 1.0), .005, .4) * .8
+    ring = metal(.6, 900, decay=.25) * .12
+    hit = dist(mix(crack * 1.1, body * 1.2, sub, ring), 4)
+    return mix(pre, at(verb(hit, .9, .18), .25))
+def dash():
+    d = .28; n = noise(d); sw = 600 + 6000 * (t(d) / d) ** .5
+    return lp(hp(n, 400), sw) * np.sin(np.pi * t(d) / d) ** 2 * 1.8
+def sword_swing():
+    d = .35; n = noise(d); x = t(d) / d
+    return bp(n, 900, 1200 + 6000 * np.sin(np.pi * x)) * np.sin(np.pi * x) ** 3 * 2.2
+def sword_clash():
+    clang = metal(1.2, 1250, decay=.7) * .6
+    scrape = bp(noise(.35), 2500, 9000) * env(int(SR * .35), .001, .1) * .5
+    spark = hp(noise(.05), 5000) * env(int(SR * .05), .0003, .01)
+    return verb(dist(mix(spark, clang, scrape), 1.5), .7, .2)
+def armor_clank():
+    out = np.zeros(1)
+    for k in range(3):
+        c = metal(.25, rng.uniform(500, 900), decay=.12) * rng.uniform(.5, 1)
+        out = mix(out, at(mix(c, bp(noise(.04), 1500, 6000) * env(int(SR * .04), .0005, .01) * .4), k * rng.uniform(.04, .09)))
+    return out
+def wind_burst():
+    d = 1.1; x = t(d) / d; n = noise(d)
+    body = lp(n, 4000 * np.exp(-x * 3) + 250) * env(len(n), .01, .35, 3) * 1.8
+    return verb(mix(body, sine_sweep(.4, 90, 40) * env(int(SR * .4), .003, .15) * .6), .6, .25)
+def dark_riser():
+    d = 2.4; x = t(d) / d; f = 45 * (1 + 2.5 * x ** 2)
+    pad = sum(np.sin(2 * np.pi * np.cumsum(f * k * (1 + dt)) / SR) / k for k in (1, 2, 3) for dt in (-.006, 0, .007))
+    air = lp(hp(noise(d), 800), 1500 + 7000 * x ** 2) * x ** 2.5 * .7
+    growl = lp(saw(d, 38), 300) * .35 * x
+    return verb(mix(pad * .25 * x ** 1.5, air, growl), 1.0, .3)
+def summon_boom():
+    boom = sine_sweep(1.6, 90, 25) * env(int(SR * 1.6), .003, .7) * 1.2
+    crack = bp(noise(.4), 300, 6000) * env(int(SR * .4), .0005, .06)
+    choir = sum(np.sin(2 * np.pi * f * t(2.2)) for f in (110, 164.8, 220.5, 329.6)) * env(int(SR * 2.2), .08, 1.0, 2) * .12
+    hit = verb(dist(mix(boom, crack, choir), 3), 1.4, .3)
+    return mix(reverse_swell(crack * .6, .7), at(hit, .7))
+def electric_crackle():
+    d = .9; out = np.zeros(int(SR * d))
+    for _ in range(60):
+        i = rng.integers(0, len(out) - 600); L = rng.integers(40, 600)
+        out[i:i + L] += hp(rng.uniform(-1, 1, L), 2500) * rng.uniform(.3, 1)
+    buzz = lp(saw(d, 120), 3000) * (rng.uniform(0, 1, int(SR * d)) > .6) * .2
+    return dist(mix(out, buzz) * env(int(SR * d), .002, .4, 2), 2)
+def fire_burst():
+    d = 1.0; roar = lp(noise(d), 700) * env(int(SR * d), .02, .45, 3) * 1.4
+    crackle = np.zeros(int(SR * d))
+    for _ in range(40):
+        i = rng.integers(0, len(crackle) - 300); crackle[i:i + 200] += hp(rng.uniform(-1, 1, 200), 2000) * env(200, .0002, .002) * rng.uniform(.2, .8)
+    return mix(whoosh() * .6, roar, crackle * env(int(SR * d), .01, .5, 2))
+def blood_splat():
+    wet = bp(noise(.18), 300, 2500) * env(int(SR * .18), .001, .05)
+    squish = sine_sweep(.12, 260, 90) * env(int(SR * .12), .001, .04) * .6
+    drops = mix(*[at(bp(noise(.03), 800, 3000) * env(int(SR * .03), .0005, .008) * .4, rng.uniform(.08, .35)) for _ in range(5)])
+    return mix(wet, squish, drops)
+def cape_flutter():
+    d = .7; x = t(d); am = .5 + .5 * np.sin(2 * np.pi * (9 + 6 * x / d) * x) ** 2
+    return bp(noise(d), 250, 2200) * am * np.sin(np.pi * x / d) * 1.4
+def rock_debris():
+    out = np.zeros(1)
+    for _ in range(14):
+        c = bp(noise(.05), rng.uniform(300, 900), rng.uniform(2000, 5000)) * env(int(SR * .05), .0005, .012) * rng.uniform(.3, 1)
+        out = mix(out, at(c, rng.uniform(0, .9) ** 1.5))
+    return mix(lp(noise(.8), 300) * env(int(SR * .8), .01, .3) * .6, out)
 
 ALL = {k: v for k, v in globals().items() if callable(v) and k in __doc__.split('names:')[1].split('Variations')[0].split()}
 
