@@ -1,0 +1,38 @@
+{
+ "Head__mane": {
+  "preset": "PLUME",
+  "root": [
+   0,
+   0.2,
+   1.19
+  ],
+  "collide": [
+   "Torso",
+   "Head"
+  ]
+ },
+ "Torso__cape": {
+  "preset": "CAPE",
+  "collide": [
+   "Torso",
+   "Left Leg",
+   "Right Leg"
+  ]
+ },
+ "Torso__mantle": {
+  "preset": "TATTERS",
+  "pin": 0.55,
+  "collide": [
+   "Torso",
+   "Left Arm",
+   "Right Arm"
+  ]
+ },
+ "Torso__tasset": {
+  "preset": "TATTERS",
+  "collide": [
+   "Left Leg",
+   "Right Leg"
+  ]
+ }
+}
