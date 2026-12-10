@@ -1,13 +1,14 @@
 """Example: "shadow monarch" hunter (original, dark-fantasy hunter look) on the base R6 — the 3D-CLOTH reference.
 Long black coat that STANDS OFF the body: open front showing the shirt, folded lapels with purple lining,
 lowered hood (big soft volume on the shoulders), sleeves with gravity folds + bunched cuffs, coat tails per leg
-(flared, deep folds, move with the legs), pants bunching over boots, messy black hair. Light baked into the atlas.
+(flared, deep folds, move with the legs), pants bunching over boots, messy black hair (rbx_hair: grooved, forked, combed locks). Light baked into the atlas.
 Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#a06bff' --brows calm --mouth line
      blender -b --factory-startup -P example_monarch.py -- OUT"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rbx_blender import reset, out_dir, toon
 from rbx_r6kit import *
+from rbx_hair import hair_mat, hairdo
 
 reset(); OUT = out_dir()
 skin  = toon('skin', '#efcfb4', ink=.2, rim=.1)
@@ -17,7 +18,8 @@ lining = toon('lining', '#4b2f7a', ink=.5, rim=.3)
 pants = toon('pants', '#2c2e38', ink=.2, rim=.25)
 boot  = toon('boot', '#25262d', ink=.3, rim=.5)
 sole  = toon('sole', '#55565e', ink=.4, rim=.3)
-hairm = toon('hair', '#262833', root='#0c0c12', grad='attr', sheen=.55, ink=.4, rim=0, ao=.3)
+hairm = hair_mat('hair', '#2b2d3a', root='#0b0b12', tip='#3f4258', shine='#8a90b8')       # blue-black, cool sheen
+hairu = hair_mat('hair_under', '#1d1e28', root='#08080d', tip='#2b2d3a', ring=.2)
 
 ch = Character('ShadowMonarch')
 base_body(ch, {'Torso': shirt, 'Head': skin, 'arms': skin, 'legs': pants})
@@ -36,9 +38,6 @@ for side in ('Left', 'Right'):
     ch.add(Lg, 'boot', [cloth(ch, 'boot' + side, Lg, boot, inflate=.07, z1=-.6, bunch=.4, bunch_h=.3, thick=.06),
                         rbox('sole' + side, at(Lg, (0, -.1, -.97)), (1.16, 1.32, .12), sole, .04),
                         rbox('toe' + side, at(Lg, (0, -.6, -.86)), (1.08, .3, .3), boot, .12, 3)])
-ch.add('Head', 'hair', hair_cap('cap', hairm) + spiky('spk', hairm, count=20, length=(.35, .6), width=(.42, .56),
-       lift=.12, back=.75, seed=11) + bangs('bang', hairm, count=7, length=.6, width=.32, spread=.62)
-       + flowing('nape', hairm, HEAD_C + Vector((0, .5, .15)), (0, .55, -1), count=9, length=(.55, .8), width=(.38, .48),
-                 spread=(.55, .12), gravity=.3, sway=.1, wisps=0, seed=6))
+ch.add('Head', 'hair', hairdo('hair', hairm, style='messy', seed=11, under=hairu))   # rbx_hair: real sculpted locks
 face = os.path.join(OUT, 'face.png')
 ch.build(OUT, atlas=1024, face=face if os.path.exists(face) else None)

@@ -338,14 +338,25 @@ def _bake_light(obj, albedo, size, samples, hi=None, key=(0.6, -0.5, 0.62), soft
         n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = limg; m.node_tree.nodes.active = n
     objs = [obj] + ([hi] if hi else [])
     saved = [[sl.material for sl in o.material_slots] for o in objs]
+    clays = {}
+    def clay_for(mt):  # per-material bevel radius (thin pieces: hair locks, fur) else the global one
+        r = mt.get('rbx_bevel') if mt else None
+        if r is None:
+            return clay
+        if r not in clays:
+            c2 = clay.copy(); c2.node_tree.nodes['Bevel'].inputs['Radius'].default_value = r; clays[r] = c2
+            c2.node_tree.nodes.active = next(n for n in c2.node_tree.nodes if n.type == 'TEX_IMAGE')
+        return clays[r]
     for o in objs:
         for sl in o.material_slots:
-            sl.material = glowm if (sl.material and sl.material.get('rbx_emit', 0) > 0) else clay
+            sl.material = glowm if (sl.material and sl.material.get('rbx_emit', 0) > 0) else clay_for(sl.material)
     s.cycles.samples = samples
-    _select_only(objs); bpy.ops.object.bake(type='COMBINED', pass_filter={'DIRECT', 'INDIRECT', 'DIFFUSE', 'EMIT'}, margin=4, **_s2a(hi))
+    _select_only(objs); bpy.ops.object.bake(type='COMBINED', pass_filter={'DIRECT', 'INDIRECT', 'DIFFUSE', 'EMIT'}, margin=16, **_s2a(hi))
     for o, sv in zip(objs, saved):
         for sl, m in zip(o.material_slots, sv):
             sl.material = m
+    for c2 in clays.values():
+        bpy.data.materials.remove(c2)
     bpy.data.objects.remove(sun); bpy.data.objects.remove(fill); bg.inputs[0].default_value = old_bg; bg.inputs[1].default_value = old_st
     n = size * size
     A = np.empty(n * 4, np.float32); albedo.pixels.foreach_get(A); A = A.reshape(-1, 4)
@@ -388,12 +399,15 @@ class Character:
         self.pieces.append((part, piece, flat)); return flat
 
     GROUPS = {'Head': ('Head',), 'Torso': ('Torso',), 'Arms': ('Left Arm', 'Right Arm'), 'Legs': ('Left Leg', 'Right Leg')}
+    HAIR = ('hair', 'beard', 'mane', 'brows', 'fur', 'ponytail')  # pieces with their OWN 1024 texture ("Hair")
 
     def build(self, out_dir, atlas=1024, samples=24, max_tris=18000, views=((25, 8), (155, 8), (90, 5)), face=None,
               split=True):
         """Apply, tag, (decimate sculpted pieces), unwrap, bake, split back into named MeshParts, export FBX + previews.
         split=True : one 1024 atlas PER GROUP (Head, Torso, Arms, Legs) = 4x the texel density of a single atlas
                      (each MeshPart has its own TextureID in Roblox; R6Rig.build(model, {textures = {...}})).
+                     Pieces named hair*/beard*/mane*/brows*/fur*/ponytail* get a 5th texture "Hair" (strands need
+                     the texels: hair painted at half density looks like fur / burlap).
         Every group is baked from the FULL high-detail character, so shadows/folds cross groups correctly.
         face: PNG from tools/decals.py, shown on the head in the preview only (in Roblox it is a Decal, Face=Front)."""
         os.makedirs(out_dir, exist_ok=True); all_objs = []; names = []; highs = []; lods = 0
@@ -411,29 +425,39 @@ class Character:
                     p.value = idx
                 if 'grad' not in me.attributes:
                     g = me.attributes.new('grad', 'FLOAT', 'POINT')
-                hi = o.copy(); hi.data = o.data.copy(); _link(hi); highs.append(hi)   # bake source (full detail)
+                o['rbx_part'] = part
+                o['rbx_group'] = ('Hair' if split and piece and piece.lower().startswith(self.HAIR) else
+                                  next((g for g, gp in self.GROUPS.items() if part in gp), 'Head') if split else 'atlas')
+                if o['rbx_group'] != 'Hair':   # hair: baked on itself (thin forked tips break high->low rays)
+                    hi = o.copy(); hi.data = o.data.copy(); _link(hi); highs.append(hi)   # bake source (full detail)
                 if o.get('lod') and tri_count(o) > o['lod']:  # export copy: decimated, keeps the silhouette
                     dec = o.modifiers.new('dec', 'DECIMATE'); dec.ratio = max(0.02, o['lod'] / tri_count(o))
                     _select_only([o]); bpy.ops.object.modifier_apply(modifier='dec'); lods += 1
-                o['rbx_part'] = part; all_objs.append(o)
+                all_objs.append(o)
         hi_obj = None
         if lods or split:
             _select_only(highs); bpy.ops.object.join(); hi_obj = bpy.context.object; hi_obj.name = self.name + '_HI'
         else:
             for h in highs:
                 bpy.data.objects.remove(h, do_unlink=True)
-        groups = self.GROUPS if split else {'atlas': tuple(R6)}
+        groups = (list(self.GROUPS) + ['Hair']) if split else ['atlas']
         parts = []; texs = {}
-        by_group = {g: [o for o in all_objs if o['rbx_part'] in gp] for g, gp in groups.items()}  # before joins kill refs
+        by_group = {g: [o for o in all_objs if o['rbx_group'] == g] for g in groups}  # before joins kill refs
         for gname, objs in by_group.items():
             if not objs:
                 continue
+            for o in objs:                    # auto-unwrap, except pieces that bring their own UVs (hair lock strips)
+                if not o.get('rbx_uv'):
+                    _select_only([o]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+                    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002)
+                    bpy.ops.object.mode_set(mode='OBJECT')
             _select_only(objs); bpy.ops.object.join(); big = bpy.context.object; big.name = f'{self.name}_{gname}'
+            bpy.context.scene.tool_settings.use_uv_select_sync = True   # pack ALL islands (own UVs are unselected)
             bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-            bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002)
+            bpy.ops.uv.average_islands_scale()
             bpy.ops.uv.pack_islands(rotate=True, margin=0.004)
             bpy.ops.object.mode_set(mode='OBJECT')
-            tex = os.path.join(out_dir, f'{self.name}_{gname}.png'); self._bake(big, tex, atlas, samples, hi_obj, gname)
+            tex = os.path.join(out_dir, f'{self.name}_{gname}.png'); self._bake(big, tex, atlas, samples, None if gname == 'Hair' else hi_obj, gname)
             texs[gname] = tex
             me = big.data; idxs = sorted({p.value for p in me.attributes['piece'].data})
             for i in idxs:  # split back by piece index
@@ -471,7 +495,7 @@ class Character:
         for m in obj.data.materials:
             n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = img; m.node_tree.nodes.active = n
         s.cycles.samples = 4  # flat emission: a few AA samples are enough
-        _select_only([obj] + ([hi] if hi else [])); bpy.ops.object.bake(type='EMIT', margin=4, **_s2a(hi))
+        _select_only([obj] + ([hi] if hi else [])); bpy.ops.object.bake(type='EMIT', margin=16, **_s2a(hi))
         if self.light is not None:
             _bake_light(obj, img, size, samples, hi=hi, **self.light)
         img.filepath_raw = out_png; img.file_format = 'PNG'; img.save()

@@ -1,4 +1,4 @@
-"""Example: shonen brawler (original) on the base R6: faceted SPIKY hair, open gi jacket (V-neck shows skin),
+"""Example: shonen brawler (original) on the base R6: swept-back shonen hair (rbx_hair, broad grooved locks), open gi jacket (V-neck shows skin),
 wide baggy pants (sculpted folds + bunching + puff), knotted sash with hanging ends, wrist wraps, sneakers.
 Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#ff4040' --brows angry --mouth teeth --extra marks
      blender -b --factory-startup -P example_brawler.py -- OUT"""
@@ -6,6 +6,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rbx_blender import reset, out_dir, toon
 from rbx_r6kit import *
+from rbx_hair import hair_mat, hairdo
 
 reset(); OUT = out_dir()
 skin  = toon('skin', '#f0c79a', shade='#c48d60', light='#ffe0bd', ink=.2, rim=.1)
@@ -14,7 +15,7 @@ pantm = toon('pants', '#2f354c', ink=.25, rim=.2)
 sash  = toon('sash', '#b83a5a', ink=.3)
 wrap  = toon('wrap', '#e9e4da', folds=.5, fold_axis='X', fold_scale=6, ink=.4)
 shoe  = toon('shoe', '#e0532a', shade='#8a2a10', light='#ff8a5a', ink=.6, rim=.4)
-hairm = toon('hair', '#ff7aa8', shade='#b43a6a', light='#ffc2d8', root='#7a1a44', grad='attr', sheen=.5, ink=.4, rim=0, ao=.3)
+hairm = hair_mat('hair', '#ff7aa8', root='#7a1a44', tip='#ffb6cf', shine='#ffe0ec')
 
 ch = Character('Brawler')
 base_body(ch, {'Torso': skin, 'Head': skin, 'arms': skin, 'legs': pantm})
@@ -33,7 +34,6 @@ for side in ('Left', 'Right'):
     ch.add(Lg, 'pants', [cloth(ch, 'pant' + side, Lg, pantm, inflate=.14, z0=-.82, folds=.9, bunch=1.0, bunch_h=.6, puff=.12), ring('hem' + side, Lg, -.8, pantm, h=.12, inflate=.16)])
     ch.add(Lg, 'shoe', [cloth(ch, 'shoe' + side, Lg, shoe, inflate=.05, z1=-.82), rbox('sole' + side, at(Lg, (0, -.12, -.97)), (1.12, 1.3, .1), wrap, .03),
                         rbox('toe' + side, at(Lg, (0, -.55, -.88)), (1.05, .25, .24), shoe, .1, 2)])
-ch.add('Head', 'hair', hair_cap('cap', hairm, back_low=False) + spiky('spk', hairm, count=24, length=(.45, .75), width=(.42, .56), lift=.8, back=.35, seed=8)
-       + bangs('bang', hairm, count=4, length=.45, width=.34, spread=.45))
+ch.add('Head', 'hair', hairdo('hair', hairm, style='swept', seed=8))   # shonen volume, broad locks (no needle spikes)
 face = os.path.join(OUT, 'face.png')
 ch.build(OUT, atlas=1024, face=face if os.path.exists(face) else None)
