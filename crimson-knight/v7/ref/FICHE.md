@@ -115,3 +115,22 @@ Version originale :
 - tapis rouge, braseros, statues de chevaliers agenouillés le long du tapis ;
 - portes monumentales au fond ;
 - le cercle d'invocation se trouve au pied de l'escalier.
+
+## v7b — modèles refaits (demande : « ne garde pas les mêmes modèles »)
+
+Chevalier :
+- cuirasse **bombée** (coque `cloth` sculptée autour du torse) au lieu de plaques plates ;
+- pectoraux et abdos en volumes arrondis, omoplates, arête dorsale ;
+- lames de bras qui entourent le membre, coudières rondes avec pointe ;
+- cuissards en 3 lames enveloppantes, genouillères rondes + plaque pointue ;
+- pointes en flammes sur les épaulières, griffes plus longues ;
+- heaume : cornes de sourcil balayées vers l'arrière, flammes de crête à l'arrière ;
+- panache de 32 mèches (au lieu de 24) qui tombe jusqu'aux mollets, bague argent à la racine ;
+- 7 lambeaux de tissu déchirés qui pendent de la ceinture côté droit (simulés avec les tassettes).
+
+Mage :
+- vrai t-shirt 3D avec plis souples, pantalon slim froncé au-dessus des baskets ;
+- revers épais sur le manteau ouvert ;
+- cheveux : 8 épis couchés vers l'arrière + 4 mèches de frange sur le front ;
+- dague : dents orange en scie, poignée bandée or/noir, pommeau en croc ;
+- visage : yeux fins, iris bleu froid, sourcils calmes, bouche droite.
