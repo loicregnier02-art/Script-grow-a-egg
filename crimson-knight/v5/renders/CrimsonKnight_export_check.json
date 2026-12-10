@@ -1,0 +1,286 @@
+{
+ "fbx": "CrimsonKnight.fbx",
+ "meshparts": {
+  "Right Arm": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Right Leg": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Torso": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Head": {
+   "tris": 846,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Arm": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Leg": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Torso__chest": {
+   "tris": 568,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Torso__belt": {
+   "tris": 232,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Torso__gem_glow": {
+   "tris": 8,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Torso__mantle": {
+   "tris": 3120,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Torso__clasps": {
+   "tris": 184,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Torso__clasp_glow": {
+   "tris": 24,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Torso__cape": {
+   "tris": 4732,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Leg__fauld": {
+   "tris": 1816,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Right Leg__fauld": {
+   "tris": 1816,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Arm__pauldron": {
+   "tris": 1480,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Arm__bracer": {
+   "tris": 100,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Arm__gauntlet": {
+   "tris": 88,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Right Arm__pauldron": {
+   "tris": 1480,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Right Arm__bracer": {
+   "tris": 100,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Right Arm__gauntlet": {
+   "tris": 88,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Leg__thigh": {
+   "tris": 112,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Leg__knee": {
+   "tris": 68,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Leg__greave": {
+   "tris": 100,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Left Leg__sabaton": {
+   "tris": 88,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Right Leg__thigh": {
+   "tris": 112,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Right Leg__knee": {
+   "tris": 68,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Right Leg__greave": {
+   "tris": 100,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Right Leg__sabaton": {
+   "tris": 88,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Head__helm": {
+   "tris": 676,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Head__eyes_glow": {
+   "tris": 24,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  },
+  "Head__plume": {
+   "tris": 3896,
+   "uv": true,
+   "mats": [
+    "CrimsonKnight_final",
+    "CrimsonKnight_glow"
+   ]
+  }
+ },
+ "errors": [],
+ "notes": [
+  "CrimsonKnight_atlas.png 2048px -> 1024 (Roblox limit), upload copy saved"
+ ],
+ "bounds": [
+  [
+   -2.378,
+   -0.904,
+   -0.23
+  ],
+  [
+   2.378,
+   1.835,
+   6.254
+  ]
+ ],
+ "textures": [
+  [
+   "CrimsonKnight_atlas.png",
+   2048,
+   2048,
+   true
+  ]
+ ],
+ "total_tris": 22234
+}

@@ -202,8 +202,9 @@ def lapels(name, mat, opening=(0.34, 0.40), bottom=2.05, top=4.07, margin=0.07, 
 
 def coat_skirt(name, mat, lining=None, top=2.12, hem=0.30, margin=0.06, flare=0.36, opening=(0.10, 0.46),
                vent=0.16, vent_from=0.45, folds=12, amp=(0.004, 0.085), back_drop=0.10, seed=7, nu=34, nv=20,
-               thickness=0.05, split=True):
-    """Long coat skirt around the R6 legs (each leg x 0..1, y +-0.516, z 0..2) from `top` down to `hem`.
+               thickness=0.05, split=True, tatter=0.0, tatter_n=9):
+    """tatter > 0: torn hem, pointed strips of up to `tatter` studs (tatter_n strips per turn).
+    Long coat skirt around the R6 legs (each leg x 0..1, y +-0.516, z 0..2) from `top` down to `hem`.
     Superellipse section that is boxy at the waist and rounds/flares toward the hem, front opening that widens
     downward, back vent, sculpted folds deepening toward the hem, back slightly longer.
     split=True -> {'Left Leg': half, 'Right Leg': half}: each half is welded to its leg so the coat follows the leg
@@ -233,6 +234,9 @@ def coat_skirt(name, mat, lining=None, top=2.12, hem=0.30, margin=0.06, flare=0.
                 A = amp[0] + (amp[1] - amp[0]) * v ** 1.25
                 p += nrm * A * env * F.value(phi, v) * 2
                 zz = z - back_drop * max(0.0, nrm.y) * v
+                if tatter:
+                    jag = (0.5 + 0.5 * math.sin(tatter_n * phi + 2.0 * math.sin(3 * phi + seed))) ** 3
+                    zz -= tatter * v ** 2.5 * jag
                 if j == nv:
                     zz += 0.035 * math.sin(5 * phi + 1.3) + 0.02 * math.sin(11 * phi)
                 row.append(Vector((p.x, p.y, zz)))
@@ -755,3 +759,103 @@ def tuck_under(objs, shell, center=None, margin=0.035):
                 v.co = mi @ (c + d / L * max(0.0, dist - margin)); moved += 1
     bm.free(); print(f'[fit] tuck_under {shell.name}: {moved} vertices pulled under')
     return moved
+
+
+
+# ------------------------------------------------------------------ armour + knight cloth
+def pauldron(name, part, mat, trim=None, lames=3, top=4.0, drop=0.30, margin=0.10, flare=0.07, tilt=0.30, dome=0.30,
+             nu=28, thickness=0.07):
+    """Rounded shoulder guard over an R6 arm: a dome cap closing over the top of the arm + `lames` overlapping
+    curved plates that flare outward going down, each one a bit larger than the one above; they cover the front,
+    outer side and back but leave the side against the torso free (R6 contact). Optional trim = raised rim on the
+    lowest lame. Register on the arm."""
+    cx = 1.5 if part.startswith('Left') else -1.5; sx = 1 if cx > 0 else -1; out = []
+    start = -0.125 if sx > 0 else 0.375  # arc covering front + outer side + back, leaving the inner quarter
+
+    def ring(a, z, full=False, tl=tilt):
+        # lames slope down toward the outside of the shoulder (classic pauldron), rounder section than the arm
+        lp = Loop(a, a * 1.02, 3.6, cx=cx)
+        ss = [lp.total * i / nu for i in range(nu)] if full else \
+             [lp.total * (start + 0.75 * i / nu) for i in range(nu + 1)]
+        out_ = []
+        for s_ in ss:
+            p = lp.at(s_)[0]; o = (p.x - cx) * sx / max(a, 1e-3)  # -1 inner .. +1 outer
+            out_.append(Vector((p.x, p.y, z - tl * 0.5 * (o + 1))))
+        return out_
+    rows = []
+    for k in range(1, 5):  # dome cap closed by a pole
+        t = k / 4; e = math.sin(t * math.pi / 2)
+        rows.append(ring(0.12 + (0.5 + margin + 0.04 - 0.12) * e, top + margin + dome * (1 - e) ** 1.4, full=True,
+                         tl=tilt * 0.8 * e))
+    out.append(_surface(name + '_cap', rows, [mat], closed=True, thickness=thickness,
+                        pole=Vector((cx, 0, top + margin + dome + 0.02)),
+                        outward=lambda c: Vector((c.x - cx, c.y, 0.8 * (c.z - top)))))
+    for k in range(lames):
+        z0 = top + margin * 0.2 - k * drop * 0.75 - 0.08
+        a0 = 0.5 + margin + 0.06 + k * 0.04
+        rows = [ring(a0 + flare * t, z0 - drop * t) for t in (0.0, 0.5, 1.0)]
+        mats = [trim if (trim and k == lames - 1) else mat]
+        out.append(_surface(f'{name}_lame{k}', rows, mats, thickness=thickness,
+                            outward=lambda c: Vector((c.x - cx, c.y, 0))))
+    return out
+
+
+def capelet(name, mat, lining=None, neck=(0.74, 0.68), front=3.30, back=3.05, margin=0.13, tatter=0.18,
+            tatter_n=14, folds=9, seed=5, nu=60, nv=8, thickness=0.045):
+    """Short torn cloth mantle draped over the shoulders of the torso (inside the arm line, so it never meets the
+    arm swing): yoke from the neck hole over the shoulders, hanging to `front` / `back` heights with a torn hem.
+    Register on 'Torso'."""
+    F = _Folds(folds, seed); rows = []; zt = 4.0 + margin
+    ny = 4
+    for j in range(ny + nv + 1):
+        if j <= ny:  # yoke: neck hole -> shoulder line
+            t = j / ny; e = math.sin(t * math.pi / 2)
+            a = neck[0] + (1.0 + margin - neck[0]) * e; b = neck[1] + (0.5 + margin - neck[1]) * e
+            n = 8.0 + 6.0 * e; z = zt + 0.02 * (1 - t); v = 0.0
+        else:
+            v = (j - ny) / nv; a, b, n = 1.0 + margin + 0.03 * v, 0.5 + margin + 0.06 * v, 14.0; z = None
+        loop = Loop(a, b, n); row = []
+        for i in range(nu):
+            s_ = loop.total * i / nu; p, nrm = loop.at(s_); phi = 2 * math.pi * i / nu
+            if z is None:
+                hz = front + (back - front) * max(0.0, nrm.y)
+                hz = hz + (zt - 0.1 - hz) * abs(nrm.x) ** 1.5  # sides stay on the shoulder top (arms swing there)
+                zz = zt - (zt - hz) * v
+                jag = (0.5 + 0.5 * math.sin(tatter_n * phi + 2.0 * math.sin(3 * phi + seed))) ** 3
+                zz -= tatter * v ** 2 * jag * (1 - abs(nrm.x) ** 1.5)
+                p += nrm * 0.03 * v * F.value(phi, v) * 2
+            else:
+                zz = z
+            row.append(Vector((p.x, p.y, zz)))
+        rows.append(row)
+    return _surface(name, rows, _mats(mat, lining), closed=True, thickness=thickness,
+                    outward=lambda c: Vector((c.x, c.y * 2, max(0.0, c.z - 4.0) * 3)))
+
+
+def cape(name, mat, lining=None, top=4.06, hem=0.22, width=(2.10, 3.0), back=(0.66, 1.15), folds=7, amp=(0.01, 0.16),
+         tatter=0.45, tatter_n=7, seed=11, nu=36, nv=30, thickness=0.05):
+    """Long cape hanging from the back of the shoulders: starts on top of the shoulders, falls behind the body and
+    flares backward/outward toward the hem (legs swinging back stay in front of it), sculpted folds that deepen
+    toward the bottom, torn hem, lining on the inside. Register on 'Torso'."""
+    F = _Folds(folds, seed); rows = []
+    for j in range(nv + 2):
+        if j == 0:  # lies on top of the shoulders
+            v = 0.0; z = top + 0.03; yb = 0.18
+        else:
+            v = (j - 1) / nv; z = top - 0.12 - (top - 0.12 - hem) * v; yb = back[0] + (back[1] - back[0]) * v ** 1.6
+        w = width[0] + (width[1] - width[0]) * v ** 1.2; row = []
+        for i in range(nu + 1):
+            u = i / nu - 0.5; x = u * w
+            wrap = 0.18 * (abs(u) * 2) ** 3 * (1 - v)    # edges wrap slightly round the shoulders
+            if j == 0:  # behind the R6 head (radius 0.6), not through it
+                yb = max(0.18, math.sqrt(max(0.0, 0.70 ** 2 - x * x)))
+            phi = 2 * math.pi * (u + 0.5)
+            A = amp[0] + (amp[1] - amp[0]) * v ** 1.3
+            y = yb - wrap + A * F.value(phi, v) * 2
+            zz = z
+            if tatter and j > 0:
+                jag = (0.5 + 0.5 * math.sin(tatter_n * phi + 2.0 * math.sin(3 * phi + seed))) ** 3
+                zz -= tatter * v ** 3 * jag
+            row.append(Vector((x, y, zz)))
+        rows.append(row)
+    return _surface(name, rows, _mats(mat, lining), thickness=thickness, outward=lambda c: Vector((0, 1, 0.2)))

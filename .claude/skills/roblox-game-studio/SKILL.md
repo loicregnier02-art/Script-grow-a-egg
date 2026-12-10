@@ -176,6 +176,10 @@ la v2 `rbx_premium`**, construite PAR-DESSUS `base_body()` (assets/r6_base.glb) 
 | `hood_up(name, mat, lining, trim=)` | capuche relevée : ouverture ovale exacte, pointe, col qui repose sur les épaules, doublure, ourlet roulé qui suit l'ouverture | `Head` |
 | `hood_down(name, mat, lining)` | capuche baissée : bourrelet autour du cou + poche dans le dos | `Torso` |
 | `hair_layered(name, mat)` / `fringe()` / `side_locks()` / `scalp_cap()` / `lock()` | mèches qui « marchent » sur un crâne ajusté à la tête R6 puis le quittent (volume sans aiguilles) | `Head` |
+| `pauldron(name, part, mat, trim=, lames=3)` | épaulière en dôme fermé + lames qui descendent vers l'extérieur (pas côté cou) | le bras |
+| `capelet(name, mat, lining, tatter=)` | pèlerine courte posée sur les épaules (les côtés restent AU-DESSUS des bras), bord déchiré | `Torso` |
+| `cape(name, mat, lining, tatter=)` | cape longue qui passe derrière la tête, plis qui s'ouvrent vers l'ourlet, bas déchiré | `Torso` |
+| `coat_skirt(..., tatter=0.28, tatter_n=11)` | même pans, version tassette/jupe d'armure déchirée | chaque **jambe** |
 
 Doublure = face intérieure de la même coque (Solidify `material_offset`), jamais une 2e coque (z-fighting).
 Matériaux : `toon()` (cel-shading, couleurs lisibles) — pas `premium_materials()` (quasi noir à l'écran).
@@ -196,3 +200,6 @@ P.tuck_under(hair_objs, hood[0]); P.check_contained(hair_objs, hood[0])  # cheve
 
 Exemple complet : `scripts/blender/example_shadow_mage_premium_v2.py` (`blender -b -P … -- OUT up|down`, `RBX_FACE=face.png`
 optionnel) → 17 MeshParts, ~27k tris, check_fit 10/10 au repos.
+Chevalier en armure : `crimson-knight/v5/knight_premium.py` du dépôt (pièces d'armure `rbx_r6kit` + pauldron/capelet/cape/tassette
+déchirée de `rbx_premium`). Une cape attachée au `Torso` traverse les jambes en marche (~0,3 stud) : normal en R6, la cacher par
+l'angle de caméra ou raccourcir `hem` pour un perso jouable.
