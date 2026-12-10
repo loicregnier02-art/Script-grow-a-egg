@@ -1,66 +1,111 @@
 # SFX & musique
 
-L'utilisateur a jugé les premiers SFX "pas bons". Les règles ci-dessous existent pour ça : **choisis la bonne
-source**, **superpose**, **vérifie le spectrogramme**, **cale sur les marqueurs**.
+L'utilisateur a jugé les SFX « tout pourris » à deux reprises. La vidéo `eveil_v6` contenait des **rectangles de
+bruit blanc** : du bruit statique large bande, plat pendant 2-3 s, avec des bords coupés net, fabriqué à la volée
+avec ffmpeg. Règles : **choisis la bonne source**, **superpose**, **passe le contrôle `--check`**, **mixe la
+scène avec `--scene`** et **cale sur les marqueurs**. Il est **interdit** de générer du son « vite fait » avec
+ffmpeg (anoisesrc, sine…) ou avec un bout de numpy hors de `sfx_synth.py`.
 
 ## 1. Choisir la source (dans cet ordre)
 
-1. **Connecteur SFX/audio dans la session** (recherche ou génération de bruitages, ex. outils `search_sound_effects`,
-   `generate_audio`, ElevenLabs sound effects…) : meilleur rendu pour le réaliste (foule, nature, voix, ambiance,
-   foley d'armure, explosions réelles). Coût éventuel : demander avant.
-2. **Creator Store Roblox (Audio, gratuit, licencié)** : des milliers de sons pros utilisables en jeu. Donne à
-   l'utilisateur 2-3 mots-clés précis par son ("punch impact heavy", "sword clash metal", "anime teleport") et range
-   les IDs choisis dans `Config/Assets.Sounds`. Jamais de sons/musiques protégés hors licence.
-3. **Synthèse locale** `scripts/tools/sfx_synth.py` : sons **stylisés anime/battlegrounds** (coups, whoosh, énergie,
-   UI), sans licence, réglables. C'est le défaut si rien d'autre n'est disponible.
+1. **Connecteur SFX/audio dans la session** (recherche ou génération de bruitages, par exemple
+   `search_sound_effects`, `generate_audio`, ElevenLabs sound effects…). C'est le meilleur rendu pour le
+   réaliste : foule, nature, voix, ambiance, foley d'armure, vraies explosions. Il peut coûter : demande avant.
+2. **Creator Store Roblox** (Audio, gratuit, licencié) : cherche les IDs toi-même avec
+   ```
+   python3 scripts/tools/sfx_search.py "sword slash" "shadow whoosh" --max 3 [--verified] [--official] [--json out.json]
+   ```
+   L'outil interroge l'API publique de la Toolbox (SoundEffect seulement). Il filtre par durée, écarte les
+   rips de musique ou d'anime, trie par créateurs vérifiés puis par votes, et imprime `rbxassetid://ID`.
+   `--official` garde seulement le compte Roblox, qui publie des milliers de bruitages pros. Range les IDs dans
+   `Config/Assets.Sounds`. Jamais de son protégé hors licence.
+3. **Synthèse locale** `scripts/tools/sfx_synth.py` (v3, numpy seulement). Elle fait des sons stylisés
+   anime/battlegrounds, sans licence et réglables. C'est le défaut si rien d'autre n'est disponible.
 
-## 2. Synthèse : `sfx_synth.py`
+## 2. Synthèse : `sfx_synth.py` v3
 
 ```
-python3 scripts/tools/sfx_synth.py assets/sfx punch_anime black_flash block --sheet     # .ogg stéréo masterisés + _spectro.png
+python3 scripts/tools/sfx_synth.py assets/sfx arise shadow_gather knight_kneel --sheet        # .ogg masterisés + planche
+python3 scripts/tools/sfx_synth.py --check son.ogg video.mp4 ...                             # contrôle qualité de N'IMPORTE QUEL son
+python3 scripts/tools/sfx_synth.py --scene cues.json OUT.wav [--mux video.mp4 OUT.mp4]       # mixe une scène entière
 ```
-- **Battlegrounds (nouveaux, à préférer)** : `punch_anime` (snap + "thwack" médium saturé + sub + craquement),
-  `kick_anime` (whoosh + punch + sub), `black_flash` (aspiration inversée → crack électrique + chute sub + grésillement),
-  `block` (coup bloqué : knock étouffé), `parry` (tintement métal brillant), `body_fall`, `footstep`, `land_heavy`,
-  `teleport`, `charge_up` (montée d'énergie 1.6 s).
-- Combat/cinéma : hit_light, hit_heavy, dash, sword_swing, sword_clash, armor_clank, wind_burst, dark_riser,
-  summon_boom, electric_crackle, fire_burst, blood_splat, cape_flutter, rock_debris.
-- Divers/UI : punch, heavy_impact, whoosh, slash, beam_charge, beam_fire, explosion, sparkle, coin, egg_crack,
-  hatch_fanfare, ui_click, ui_pop, level_up, portal, grab_thud, ground_slam.
-- **Mastering automatique** : compresseur (transitoire gardé, corps remonté), les 50 ms les plus fortes normalisées
-  à -10 dBFS RMS, limiteur doux -1 dBFS, petite pièce stéréo décorrélée (mono pour l'UI). Tous les sons ont donc
-  le même niveau perçu : règle le mix dans Roblox (Volume, SoundGroup), pas en regénérant.
-- **Tu n'entends pas : regarde `--sheet`** (spectrogramme 40 Hz-16 kHz par son + pic/RMS/centroïde) :
-  - coup punchy = trait vertical vif à t=0 + bande grave dense qui meurt en < 0.3 s ;
-  - **trait vertical isolé au milieu/à la fin = clic** (couche coupée net) : passe-la par `mix()` / `tail()` ;
-  - bouillie = tache grise uniforme sans transitoire ; sifflement = bande claire tout en haut ;
-  - centroïde < 200 Hz = inaudible sur téléphone (ajoute du médium 300-2000 Hz) ; > 6 kHz = criard.
-- Variantes : `--seed 2`, `--seed 3`… ; en jeu, pitch aléatoire ±8 % pour ne jamais répéter le même son.
-- Nouveau son = fonction de 3-8 lignes (ajoute son nom à la docstring `names:`). Briques : `thump` (corps de kick
-  à chute de pitch : base de tout impact), `pink` (bruit rose, plus plein que `noise`), `lpf/hpf/bpf` (filtres raides
-  FFT), `lp/hp` (filtres balayés), `env`, `dist` (saturation = mordant), `verb`, `metal`, `reverse_swell`, `mix`, `at`.
 
-## 3. Superposer (règle des 3 couches) et caler sur l'anim
+**Sons disponibles :**
+- **Ombre / invocation** : `shadow_gather`, `shadow_rise`, `shadow_tendril`, `shadow_burst`,
+  `arise` (boom posé à 0.6 s), `eye_shing`, `knight_kneel`, `aura_loop` (boucle sans couture), `ghost_whisper`,
+  `dark_riser`, `summon_boom`.
+- **Combat** : `punch_anime`, `kick_anime`, `black_flash`, `block`, `parry`, `hit_light`, `hit_heavy`,
+  `sword_swing`, `sword_clash`, `sword_unsheathe`, `dash`, `body_fall`, `land_heavy`, `footstep`, `teleport`,
+  `charge_up`.
+- **Éléments** : `fire_whoosh`, `fire_burst`, `magma_burst`, `ice_shatter`, `lightning_strike`,
+  `electric_crackle`, `haki_pulse`, `wind_burst`.
+- **Mer** : `wave_crash`, `water_splash`, `ship_creak`, `cannon_fire`.
+- **Foley** : `cloth_rustle`, `coat_swish`, `cape_flutter`, `armor_clank`, `rock_debris`.
+- **UI** : `ui_click`, `ui_pop`, `coin`, `level_up`, `sparkle`.
+- **Divers** : `explosion`, `portal`, `beam_charge`, `beam_fire`, `egg_crack`, `hatch_fanfare`…
 
-Chaque coup important = **transitoire** (snap/crack aigu) + **corps** (thump/thwack) + **queue** (réverb/débris).
-Les sons suivent le **même tableau de temps** que l'anim et les VFX (une ligne par marqueur) :
+**Ce qui change par rapport à v2.** Le bruit ne reste jamais plat :
+- il est filtré dans le temps (STFT : `shape`, `sweep` résonant, `formant` voyelles) ;
+- il est grené (`grains`) ;
+- il porte une réverbération dont la queue dépend de la fréquence (`verb`).
+Les couches tonales passent par `choir` (voix ou chœur sombre), `metal` (modes désaccordés), `thump` et `smack`
+(corps grave et claque médium). Bug corrigé : les bruits rose et brun avaient un gain énorme vers 0 Hz, ce qui
+saturait la distorsion en « briques » plates.
 
-| Beat (marqueur) | Son | Délai |
+**Mastering automatique** :
+- passe-haut à 28 Hz, puis compression ;
+- les 50 ms les plus fortes sont normalisées à -10 dBFS, puis passent un limiteur ;
+- stéréo ;
+- **queue de 30 ms puis fondu**, donc jamais de coupure sèche.
+Règle le mix dans Roblox (Volume, SoundGroup), pas en régénérant.
+
+**Contrôle qualité automatique** (`--check`, et à chaque génération) :
+
+| Drapeau | Signifie | Corrige par |
 |---|---|---|
-| anticipation | `dash` / `sword_swing` / `charge_up` | lancé à la clé d'anticipation |
-| `Hit` léger | `punch_anime` (pitch 0.95-1.15) | 0 |
-| `Hit` bloqué | `block` (+ `parry` si parade parfaite) | 0 |
-| `Hit` final / `launch` | `kick_anime` ou `black_flash` + `rock_debris` | `black_flash` commence par 0.45 s d'aspiration : lance-le 0.45 s AVANT |
-| chute de la victime | `body_fall` | au contact sol |
-| invocation | `dark_riser` (Circle) → `summon_boom` (0.7 s avant `Arise`) → `armor_clank` (Land) → `cape_flutter` | |
+| `NOISE_BLOCK` | bruit stationnaire, spectre figé pendant > 0.6 s (le défaut de `eveil_v6`) | filtre qui bouge, grains, enveloppe |
+| `HARD_CUT` | fin, milieu ou bande qui s'arrête net (chute de 30 dB) | `tail()`, fondu, rampe |
+| `NO_BODY` | impact sans grave (< 12 % entre 20 et 250 Hz) | `thump` |
+| `PHONE_DEAD` | < 30 % d'énergie pondérée A entre 300 et 8000 Hz : inaudible sur téléphone | `smack`, médium |
+| `HARSH` | > 30 % au-dessus de 8 kHz | `lpf` |
+| `CLIP` | écrêtage | gain |
+| `SILENT_GAP` | trou > 0.35 s dans un son | resserrer |
 
-Ex. combo `anim_examples/brawler_*` : `dash` 0.12 s, `punch_anime` 0.20, `punch_anime` (pitch 0.85) 0.48,
-`black_flash` lancé à 0.29 pour tomber sur `launch` 0.74, `body_fall` 1.35.
+**Aucun son livré avec un drapeau.** Passe aussi `--check` sur la **vidéo finale** (piste audio du mux).
+
+La planche (`--sheet`) montre une ligne de spectrogramme par son, avec ses drapeaux. Comment la lire :
+- un coup punchy = un trait vertical vif à t=0, puis un grave dense qui meurt en moins de 0.3 s ;
+- une invocation = une montée qui se resserre, un impact plein spectre, puis une queue qui évolue ;
+- un rectangle gris uniforme = raté.
+
+## 3. Mixer une scène : `--scene`
+
+Le fichier `cues.json` décrit la scène (exemple : `scripts/anim_examples/summon_sfx.json`, une invocation de
+6.6 s). Chaque cue indique : `t` (secondes), `sound` (nom du synthé) ou `file`, `gain` (dB), `pitch`, `seed`, et
+`anchor`. `anchor` est l'instant fort à l'intérieur du son, à caler sur `t` : par exemple `arise` porte
+`anchor .6`, donc son boom tombe pile sur le marqueur. Options : `ambience` et `fade_out`.
+La sortie passe le contrôle qualité. Le mixeur imprime la planche, et `--mux` remplace l'audio d'une vidéo de
+prévisualisation.
+
+Règle des 3 couches : chaque coup important = **transitoire** (snap ou crack) + **corps** (thump ou thwack) +
+**queue** (réverb ou débris). Une invocation = une **montée** (gather, whisper) + un **impact** (arise) +
+des **détails** qui suivent l'anim (tendrils, claquement de cape, armure qui touche le sol, genou à terre,
+« shing » des yeux) + une **nappe** (`aura_loop`, -20 dB).
+
+| Beat (marqueur) | Son | Remarque |
+|---|---|---|
+| anticipation | `dash` / `sword_swing` / `charge_up` / `coat_swish` | sur la clé d'anticipation |
+| `Hit` léger | `punch_anime` (pitch 0.95-1.15) | |
+| `Hit` final / `launch` | `kick_anime` ou `black_flash` + `rock_debris` | `black_flash` aspire pendant 0.45 s : lance-le 0.45 s avant |
+| `Gather` | `dark_riser` + `shadow_gather` + `ghost_whisper` | |
+| `Arise` | `arise` (anchor .6) + 2 `shadow_tendril` | |
+| `Land` / `Kneel` / `EyesGlow` | `armor_clank`, `knight_kneel` (anchor .3), `eye_shing` (anchor .25) | |
 
 ## 4. Dans Roblox
 
-- Upload `.ogg` (Creator Hub ou Open Cloud `assetType: Audio`), ID dans `Config/Assets.Sounds`.
-- Sons 3D : parent = `HumanoidRootPart`/Part, `RollOffMaxDistance` 80-150 ; sons UI : `SoundService`.
-- `SoundGroup` "SFX"/"Music"/"UI" ; sur "SFX" un `CompressorSoundEffect` (Threshold -18, Ratio 3) pour que les
-  combos rapides ne saturent pas ; musique en boucle via un seul Sound client, baissée (ducking) de 30 % pendant les ultimes.
-- Hit-stop : joue le son AVANT le gel d'anim (le son porte l'impact pendant que l'image est figée).
+- Upload les `.ogg` (Creator Hub ou Open Cloud `assetType: Audio`), puis mets l'ID dans `Config/Assets.Sounds`.
+- Sons 3D : parent = `HumanoidRootPart` ou une Part, `RollOffMaxDistance` 80-150. Sons UI : `SoundService`.
+- Crée des `SoundGroup` "SFX", "Music" et "UI". Sur "SFX", ajoute un `CompressorSoundEffect` (Threshold -18,
+  Ratio 3). Pitch aléatoire ±8 %. La musique baisse de 30 % (ducking) pendant les ultimes.
+- Hit-stop : joue le son AVANT le gel d'anim. Les sons d'une cinématique se lancent depuis les marqueurs de l'anim
+  (`GetMarkerReachedSignal`), avec les mêmes temps que `cues.json`.

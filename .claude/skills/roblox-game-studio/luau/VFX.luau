@@ -369,8 +369,138 @@ function VFX.slash(cf: CFrame, palette: string, size: number, angle: number?)
 		size = { { 0, size * 0.5 }, { 1, size * 0.95 } }, alpha = { { 0, 0 }, { 1, 1 } } })
 end
 
+-- ================================================================ SHADOW / INK (Solo-Leveling "Arise", dark fruits)
+-- Shadows are BLACK INK with a thin cold rim, rising and tearing like flames. NOT a glowing purple circle, NOT thin
+-- lightning lines, NOT a white flash. Ink layers use LightEmission 0 (black stays black); one dim additive rim layer.
+-- Textures (vfx_textures.py --palette dark|blue|purple): ink_pool_*, shadow_flame_flipbook_*, shadow_wisp_*,
+-- tendril_strip_*, shadow_cracks_*, eye_glow_*. Optional meshes (vfx_meshes.py): vfx_tendrils, vfx_ink_pillar in Assets.Meshes.
+local INK_RIM = Color3.fromRGB(120, 90, 255)
+
+-- Spreading pool of ink on the ground (decal-like flat sprite). radius in studs, life in seconds.
+function VFX.inkPool(pos: Vector3, radius: number, life: number, palette: string?)
+	return VFX.sprite(CFrame.new(pos + Vector3.new(0, 0.06, 0)), "ink_pool_" .. (palette or "dark"), {
+		life = life, light = 0, rot = { 0, 360 }, spin = 6,
+		size = { { 0, radius * 0.3 }, { 0.12, radius * 2 }, { 0.8, radius * 2.25 }, { 1, radius * 1.6 } },
+		alpha = { { 0, 0 }, { 0.85, 0.05 }, { 1, 1 } },
+	})
+end
+
+-- Animated tentacles of shadow: Beams (no mesh upload needed) that shoot up from the pool, curl, hold, retract.
+-- n tendrils, height in studs, t total life. Beam curves follow Attachment.Axis (base up, tip outward).
+function VFX.tendrils(pos: Vector3, n: number, height: number, t: number, palette: string?)
+	local holder = VFX.carrier(CFrame.new(pos))
+	Debris:AddItem(holder, t + 0.2)
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2 + math.random() * 0.5
+		local out = Vector3.new(math.cos(a), 0, math.sin(a))
+		local h = height * (0.6 + math.random() * 0.5)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position = out * (0.5 + math.random() * 1.2)
+		a0.Axis, a0.SecondaryAxis = Vector3.yAxis, out
+		a1.Position = a0.Position
+		a1.Axis, a1.SecondaryAxis = -out, Vector3.yAxis
+		a0.Parent, a1.Parent = holder, holder
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1, b.Texture = a0, a1, VFX.tex("tendril_strip_" .. (palette or "dark"))
+		b.TextureMode, b.LightEmission, b.LightInfluence, b.FaceCamera, b.Segments = Enum.TextureMode.Stretch, 0, 0, true, 24
+		b.Width0, b.Width1, b.CurveSize0, b.CurveSize1 = 0.2, 0.05, 0, 0
+		b.Parent = holder
+		local tip = a0.Position + out * h * (0.35 + math.random() * 0.3) + Vector3.new(0, h, 0)
+		local up = 0.18 + math.random() * 0.1
+		task.delay((i % 3) * 0.04, function()
+			tween(a1, up, { Position = tip }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			local s0 = os.clock()
+			local conn
+			conn = RunService.RenderStepped:Connect(function()
+				local k = math.clamp((os.clock() - s0) / up, 0, 1)
+				local fade = math.clamp((os.clock() - s0 - (t - 0.45)) / 0.4, 0, 1)
+				b.Width0, b.CurveSize0, b.CurveSize1 = 0.2 + 1.5 * k * (1 - fade), h * 0.55 * k, -h * 0.35 * k
+				b.Transparency = NumberSequence.new(fade)
+				if fade >= 1 or not b.Parent then
+					conn:Disconnect()
+				end
+			end)
+			task.delay(t - 0.45, function()
+				tween(a1, 0.4, { Position = a0.Position + Vector3.new(0, h * 0.2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end)
+		end)
+	end
+	-- optional solid claw mesh (more volume): Assets.Meshes.vfx_tendrils
+	local mid = Assets.Meshes and Assets.Meshes.vfx_tendrils
+	if mid then
+		local m = Instance.new("MeshPart")
+		m.MeshId, m.Anchored, m.CanCollide, m.CanQuery, m.CanTouch, m.CastShadow = mid, true, false, false, false, false
+		m.Material, m.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(6, 4, 10)
+		local full = Vector3.new(height * 1.1, height, height * 1.1)
+		m.Size, m.CFrame = Vector3.new(full.X * 0.4, 0.1, full.Z * 0.4), CFrame.new(pos)
+		m.Parent = folder
+		tween(m, 0.22, { Size = full, CFrame = CFrame.new(pos + Vector3.new(0, full.Y / 2, 0)) }, Enum.EasingStyle.Back)
+		task.delay(t - 0.4, function()
+			tween(m, 0.4, { Size = Vector3.new(full.X, 0.1, full.Z), CFrame = CFrame.new(pos), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end)
+		Debris:AddItem(m, t + 0.1)
+	end
+	return holder
+end
+
+-- Black flames + wisps rising off a part (soldier emerging, dark aura, shadow fruit). Returns stop().
+function VFX.shadowFlames(part: BasePart, scale: number?, palette: string?): () -> ()
+	local s, pal = scale or 1, palette or "dark"
+	local ink = VFX.particles(part, {
+		Texture = "shadow_flame_flipbook_" .. pal, Flipbook = true, Rate = 34, Lifetime = { 0.45, 0.8 }, Speed = { 2, 6 },
+		SpreadAngle = Vector2.new(25, 25), Size = { { 0, 2.5 * s }, { 0.4, 4.5 * s }, { 1, 3 * s } },
+		Transparency = { { 0, 1 }, { 0.12, 0.05 }, { 0.8, 0.2 }, { 1, 1 } }, LightEmission = 0, LightInfluence = 0,
+		Acceleration = Vector3.new(0, 14, 0), Rotation = { -15, 15 }, ZOffset = 0.3,
+	})
+	local wisp = VFX.particles(part, {
+		Texture = "shadow_wisp_" .. pal, Rate = 14, Lifetime = { 0.6, 1.1 }, Speed = { 6, 12 }, SpreadAngle = Vector2.new(35, 35),
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Size = { { 0, 1.2 * s }, { 1, 0.3 } },
+		Squash = { { 0, 1.5 }, { 1, 2.5 } }, Transparency = { { 0, 0.1 }, { 1, 1 } }, LightEmission = 0, LightInfluence = 0,
+		Acceleration = Vector3.new(0, 10, 0),
+	})
+	local rim = VFX.particles(part, { -- dim cold rim light behind the ink
+		Texture = "glow", Rate = 10, Lifetime = 0.5, Speed = 0.5, Size = { { 0, 4 * s }, { 1, 6 * s } },
+		Transparency = { { 0, 1 }, { 0.3, 0.75 }, { 1, 1 } }, Color = INK_RIM, LightEmission = 1, ZOffset = -1,
+	})
+	return function()
+		for _, e in { ink, wisp, rim } do
+			e.Enabled = false
+			Debris:AddItem(e, 1.2)
+		end
+	end
+end
+
+-- Glowing eyes on a head (summoned soldier). color: blue/purple for Solo-Leveling shadows. Returns stop().
+function VFX.eyes(head: BasePart, palette: string?, color: Color3?): () -> ()
+	local pal = palette or "blue"
+	local parts = {}
+	for _, x in { -0.22, 0.22 } do
+		local att = Instance.new("Attachment")
+		att.Position = Vector3.new(x * head.Size.X / 1.2, 0.08 * head.Size.Y, -head.Size.Z / 2 - 0.02)
+		att.Parent = head
+		VFX.particles(att, {
+			Texture = "eye_glow_" .. pal, Rate = 30, Lifetime = 0.12, Speed = 0, LockedToPart = true,
+			Size = { { 0, 0.55 }, { 1, 0.5 } }, Transparency = { { 0, 0 }, { 1, 0.3 } }, Brightness = 3, ZOffset = 0.5,
+			Rotation = if x < 0 then 10 else -10,
+		})
+		table.insert(parts, att)
+	end
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = color or Color3.fromRGB(90, 150, 255), 6, 0
+	light.Parent = head
+	tween(light, 0.15, { Brightness = 2.5 })
+	VFX.sprite(head.CFrame * CFrame.new(0, 0.1, -head.Size.Z / 2), "eye_glow_" .. pal, { facing = true, life = 0.25,
+		size = { { 0, 1 }, { 0.3, 5 }, { 1, 0.5 } }, alpha = { { 0, 0 }, { 1, 1 } }, bright = 3 })
+	return function()
+		for _, a in parts do
+			a:Destroy()
+		end
+		light:Destroy()
+	end
+end
+
 -- RECIPES: compose primitives. A recipe = timeline of layers. Keep each short; add your own game-side.
-local PURPLE, WHITE = Color3.fromRGB(150, 70, 255), Color3.new(1, 1, 1)
+local WHITE = Color3.new(1, 1, 1)
 VFX.RECIPES = {
 	-- cf = contact point, cf.LookVector = hit direction.
 	HitLight = function(cf: CFrame)
@@ -418,34 +548,72 @@ VFX.RECIPES = {
 		VFX.emit("smoke", cf, { Emit = 10, Speed = { 15, 30 } })
 		VFX.shake(4, 0.45)
 	end,
-	-- Shadow summon ("Arise"-style). cf = ground point under the summoned soldier.
-	Summon = function(cf: CFrame, caster: Model?)
-		local ground = CFrame.new(cf.Position + Vector3.new(0, 0.15, 0))
-		VFX.grade(-0.7, Color3.fromRGB(190, 170, 255), 0.25, 0.5)
-		VFX.sprite(ground, "magic_circle_purple", { life = 2.6, spin = 40,
-			size = { { 0, 2 }, { 0.12, 20 }, { 1, 22 } }, alpha = { { 0, 1 }, { 0.08, 0 }, { 0.8, 0.1 }, { 1, 1 } } })
-		local holder = VFX.carrier(cf)
-		Debris:AddItem(holder, 4)
-		local stop = VFX.aura(holder, "aura_flipbook_dark", PURPLE)
-		VFX.emit("smoke", ground, { Emit = 20, Color = Color3.fromRGB(20, 10, 30), Speed = { 4, 10 }, Lifetime = { 1.2, 2 },
-			Acceleration = Vector3.new(0, 6, 0), Size = { { 0, 4 }, { 1, 10 } } })
-		task.delay(0.9, function()
-			VFX.sprite(cf + Vector3.new(0, 4, 0), "lightning_purple", { facing = true, life = 0.15, rot = { 0, 360 }, size = 12 })
-			VFX.sprite(cf + Vector3.new(0, 4, 0), "lightning_purple", { facing = true, life = 0.12, rot = { 0, 360 }, size = 10 })
-		end)
-		task.delay(1.4, function()
-			if caster then
-				VFX.impactFrame({ caster })
+	-- ===== Shadow summon, split on the ANIMATION MARKERS (summon_caster/soldier.json) =====
+	-- caster track:GetMarkerReachedSignal("Gather") -> ShadowGather ; ("Arise") -> ShadowArise ;
+	-- soldier ("Emerge") -> ShadowEmerge(soldier) ; ("EyesGlow") -> ShadowEyes(soldier.Head). cf = ground point.
+	ShadowGather = function(cf: CFrame)
+		local pos = cf.Position
+		VFX.grade(-0.55, Color3.fromRGB(175, 180, 215), 0.2, 0.8) -- desaturate + cold: the world darkens
+		VFX.inkPool(pos, 7, 4.2)
+		for i = 1, 8 do -- ink crawling IN toward the point from all around
+			local a = i / 8 * math.pi * 2
+			local from = pos + Vector3.new(math.cos(a), 0.4, math.sin(a)) * 11
+			local c = VFX.carrier(CFrame.lookAt(from, pos + Vector3.new(0, 0.4, 0)))
+			VFX.particles(c, { Texture = "shadow_wisp_dark", Rate = 6, Lifetime = 0.9, Speed = { 9, 12 },
+				EmissionDirection = Enum.NormalId.Front, Orientation = Enum.ParticleOrientation.VelocityParallel,
+				Size = { { 0, 1.4 }, { 1, 0.4 } }, Squash = 2, Transparency = { { 0, 0.3 }, { 1, 1 } }, LightEmission = 0 })
+			Debris:AddItem(c, 1.6)
+			task.delay(1.4, function()
+				for _, e in c:GetChildren() do
+					(e :: ParticleEmitter).Enabled = false
+				end
+			end)
+		end
+	end,
+	ShadowArise = function(cf: CFrame, caster: Model?)
+		local pos = cf.Position
+		VFX.flash(Color3.fromRGB(120, 110, 200), -0.35, 0.35) -- a DARK pulse, not a white flash
+		VFX.sprite(CFrame.new(pos + Vector3.new(0, 0.08, 0)), "shadow_cracks_purple", { life = 2.4, rot = { 0, 360 },
+			size = { { 0, 4 }, { 0.06, 18 }, { 1, 19 } }, alpha = { { 0, 0 }, { 0.6, 0.15 }, { 1, 1 } }, bright = 1.5 })
+		VFX.tendrils(pos, 7, 9, 1.6)
+		local burst = VFX.carrier(CFrame.new(pos + Vector3.new(0, 1, 0)))
+		VFX.particles(burst, { Texture = "shadow_flame_flipbook_dark", Flipbook = true, Emit = 26, Lifetime = { 0.6, 1.0 },
+			Speed = { 8, 22 }, SpreadAngle = Vector2.new(20, 20), Size = { { 0, 4 }, { 0.4, 9 }, { 1, 6 } }, LightEmission = 0,
+			LightInfluence = 0, Acceleration = Vector3.new(0, 18, 0), Drag = 2, Rotation = { -20, 20 } })
+		VFX.particles(burst, { Texture = "shadow_wisp_dark", Emit = 40, Lifetime = { 0.8, 1.4 }, Speed = { 25, 45 },
+			SpreadAngle = Vector2.new(35, 35), Orientation = Enum.ParticleOrientation.VelocityParallel, Drag = 3,
+			Size = { { 0, 2 }, { 1, 0.5 } }, Squash = 2.5, LightEmission = 0, Transparency = { { 0, 0 }, { 1, 1 } } })
+		Debris:AddItem(burst, 2.5)
+		VFX.sprite(CFrame.new(pos + Vector3.new(0, 0.3, 0)), "wind_ring", { life = 0.55, light = 0, color = Color3.new(0, 0, 0),
+			size = { { 0, 5 }, { 1, 40 } }, alpha = { { 0, 0.2 }, { 1, 1 } } })
+		if caster then
+			VFX.impactFrame({ caster }, 0.08)
+		end
+		VFX.shake(5, 0.6)
+		task.delay(3.4, VFX.resetGrade, 1.2)
+	end,
+	ShadowEmerge = function(_cf: CFrame, soldier: Model)
+		local root = soldier:FindFirstChild("Torso") or soldier:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return
+		end
+		local stop = VFX.shadowFlames(root :: BasePart, 1.2)
+		task.delay(1.3, stop) -- the ink keeps tearing off for ~1 s after he is out
+	end,
+	ShadowEyes = function(_cf: CFrame, head: BasePart, palette: string?)
+		VFX.eyes(head, palette or "blue")
+	end,
+	-- One-call version when you do NOT drive it from markers (timings = summon_caster/soldier.json).
+	Summon = function(cf: CFrame, caster: Model?, soldier: Model?)
+		VFX.play("ShadowGather", cf)
+		task.delay(1.72, VFX.play, "ShadowArise", cf, caster)
+		if soldier then
+			task.delay(1.72, VFX.play, "ShadowEmerge", cf, soldier)
+			local head = soldier:FindFirstChild("Head")
+			if head then
+				task.delay(4.1, VFX.play, "ShadowEyes", cf, head)
 			end
-			VFX.dome(cf + Vector3.new(0, 3, 0), PURPLE, 26, 0.5)
-			VFX.sprite(ground, "wind_ring", { life = 0.6, size = { { 0, 6 }, { 1, 44 } } })
-			VFX.emit("embers", cf + Vector3.new(0, 3, 0), { Color = Color3.fromRGB(170, 110, 255), Emit = 30 })
-			VFX.titleCard("ARISE", nil, Color3.fromRGB(200, 170, 255), 1.1)
-			VFX.shake(5, 0.6)
-			VFX.flash(Color3.fromRGB(150, 120, 255), 0.4, 0.4)
-			stop()
-		end)
-		task.delay(3.2, VFX.resetGrade, 0.8)
+		end
 	end,
 }
 function VFX.play(name: string, cf: CFrame, ...: any)

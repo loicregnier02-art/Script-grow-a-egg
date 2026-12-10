@@ -1,0 +1,19 @@
+{
+  "_notes": "Soundtrack of summon_scene, one line per animation marker (Gather 0.90, Arise/Emerge 2.62, Land 3.30, Kneel 4.30, EyesGlow 5.00). anchor = where the hit sits inside the sound. Render: sfx_synth.py --scene summon_sfx.json out.wav [--mux video.mp4 out.mp4]",
+  "length": 6.6,
+  "cues": [
+    {"t": 0.22, "sound": "dark_riser", "gain": -10, "seed": 3},
+    {"t": 0.55, "sound": "shadow_gather", "gain": -7, "seed": 2},
+    {"t": 1.00, "sound": "ghost_whisper", "gain": -16, "seed": 5},
+    {"t": 2.40, "sound": "coat_swish", "gain": -11, "seed": 1},
+    {"t": 2.62, "sound": "arise", "anchor": 0.6, "gain": -2, "seed": 1},
+    {"t": 2.80, "sound": "shadow_tendril", "gain": -11, "seed": 4},
+    {"t": 3.02, "sound": "shadow_tendril", "gain": -13, "pitch": 0.85, "seed": 7},
+    {"t": 3.05, "sound": "cape_flutter", "gain": -14, "seed": 2},
+    {"t": 3.30, "sound": "armor_clank", "gain": -9, "seed": 3},
+    {"t": 3.95, "sound": "coat_swish", "gain": -14, "pitch": 0.9, "seed": 6},
+    {"t": 4.30, "sound": "knight_kneel", "anchor": 0.3, "gain": -5, "seed": 2},
+    {"t": 5.00, "sound": "eye_shing", "anchor": 0.25, "gain": -7, "seed": 1},
+    {"t": 3.40, "sound": "aura_loop", "gain": -20, "seed": 1}
+  ]
+}

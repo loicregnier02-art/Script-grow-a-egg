@@ -31,6 +31,27 @@ Défauts visibles à surveiller lors d'une nouvelle itération :
 
 Ces observations viennent de la planche d'images disponible ; elles ne remplacent pas une inspection de la vidéo complète ni un test dans Roblox Studio.
 
+## Cas de la scène `eveil_v6` (round 6), corrigé dans le kit
+- **Caméra derrière le lanceur pendant l'invocation** : on ne voit ni le visage ni le geste. Les gestes clés se
+  filment de **3/4 face, en légère contre-plongée** (caméra à hauteur de taille, qui regarde vers le haut, focale
+  30-35 mm). L'invoqué se filme de face, en contre-plongée, quand il se relève. Ne filme jamais de dos un geste
+  qu'on doit lire.
+- **Marche raide, genou à terre qui ressemble à « assis »** : refaits (`summon_*.json`, `KnightKneel`), avec le
+  lint d'anim.
+- **VFX génériques** (cercle violet, éclairs fins, flash blanc) : remplacés par l'encre d'ombre (`vfx.md`).
+- **Son en rectangles de bruit** : `sfx_synth.py --scene` + `--check` (`sfx.md`).
+
+Beat sheet de référence (invocation de 6 s) :
+
+| t | Plan | Lanceur | Invoqué | VFX | SFX |
+|---|---|---|---|---|---|
+| 0-0.9 | 3/4 face, plan moyen | Idle, tête qui plonge | — | — | `dark_riser` |
+| 0.9-2.35 | contre-plongée basse | `ShadowGather` (moving hold) | sous terre | `ShadowGather` | `shadow_gather`, `ghost_whisper` |
+| 2.35-2.62 | gros plan buste | `AriseLoad` → `AriseApex` | — | — | `coat_swish` |
+| 2.62-3.4 | plan large, contre-plongée | overshoot, `AriseHold` | émerge, atterrit | `ShadowArise`, `ShadowEmerge` | `arise`, `shadow_tendril` x2, `armor_clank` |
+| 3.4-5.0 | face sur l'invoqué | dérive | `RiseTall` → `KnightKneel` | flammes d'ombre | `knight_kneel` |
+| 5.0-6.0 | gros plan casque | `SovereignStand` | tête relevée | `ShadowEyes` | `eye_shing`, `aura_loop` |
+
 ## Rendu de validation en 3 versions
 1. **Model pass** : personnages et décor, sans VFX ni étalonnage dramatique.
 2. **Lighting pass** : éclairage final, sans particules ni flashes.

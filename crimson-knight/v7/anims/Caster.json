@@ -1,0 +1,777 @@
+{
+ "name": "ShadowMage_Eveil",
+ "rig": "R6",
+ "priority": "Action2",
+ "_notes": "Solo-Leveling 'ARISE'. Beats: settle -> GATHER (palm down over the ground, looking at it, moving hold) -> LOAD (sink, compress, 0.27 s) -> ARISE (explosive 0.27 s sweep up, palm up, chest open, chin up) -> overshoot -> long moving hold -> sovereign stance. Camera: 3/4 FRONT low angle on the caster during Gather/Arise, never behind.",
+ "keyframes": [
+  {
+   "t": 0.0,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -5,
+      6,
+      -2
+     ],
+     "pos": [
+      0,
+      -0.14,
+      6.0
+     ]
+    },
+    "Head": [
+     -6,
+     -4,
+     0
+    ],
+    "Right Leg": {
+     "rot": [
+      30,
+      0,
+      3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Left Leg": {
+     "rot": [
+      -30,
+      0,
+      -3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Right Arm": {
+     "rot": [
+      -16,
+      0,
+      8
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      26,
+      0,
+      -8
+     ]
+    }
+   },
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 0.18,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -3,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      0.06,
+      5.25
+     ]
+    },
+    "Head": [
+     -5,
+     0,
+     0
+    ],
+    "Right Leg": {
+     "rot": [
+      -6,
+      0,
+      2
+     ],
+     "pos": [
+      0,
+      0.12,
+      0
+     ]
+    },
+    "Left Leg": {
+     "rot": [
+      14,
+      0,
+      -2
+     ],
+     "pos": [
+      0,
+      0.02,
+      0
+     ]
+    },
+    "Right Arm": {
+     "rot": [
+      -3,
+      0,
+      6
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      5,
+      0,
+      -6
+     ]
+    }
+   },
+   "ease": "Cubic/In"
+  },
+  {
+   "t": 0.36,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -5,
+      -6,
+      2
+     ],
+     "pos": [
+      0,
+      -0.14,
+      4.5
+     ]
+    },
+    "Head": [
+     -6,
+     4,
+     0
+    ],
+    "Right Leg": {
+     "rot": [
+      -30,
+      0,
+      3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Left Leg": {
+     "rot": [
+      30,
+      0,
+      -3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Right Arm": {
+     "rot": [
+      16,
+      0,
+      8
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      -26,
+      0,
+      -8
+     ]
+    }
+   },
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 0.54,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -3,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      0.06,
+      3.75
+     ]
+    },
+    "Head": [
+     -5,
+     0,
+     0
+    ],
+    "Right Leg": {
+     "rot": [
+      6,
+      0,
+      2
+     ],
+     "pos": [
+      0,
+      0.12,
+      0
+     ]
+    },
+    "Left Leg": {
+     "rot": [
+      -14,
+      0,
+      -2
+     ],
+     "pos": [
+      0,
+      0.02,
+      0
+     ]
+    },
+    "Right Arm": {
+     "rot": [
+      3,
+      0,
+      6
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      -5,
+      0,
+      -6
+     ]
+    }
+   },
+   "ease": "Cubic/In"
+  },
+  {
+   "t": 0.72,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -5,
+      6,
+      -2
+     ],
+     "pos": [
+      0,
+      -0.14,
+      3.0
+     ]
+    },
+    "Head": [
+     -6,
+     -4,
+     0
+    ],
+    "Right Leg": {
+     "rot": [
+      30,
+      0,
+      3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Left Leg": {
+     "rot": [
+      -30,
+      0,
+      -3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Right Arm": {
+     "rot": [
+      -16,
+      0,
+      8
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      26,
+      0,
+      -8
+     ]
+    }
+   },
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 0.9,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -3,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      0.06,
+      2.25
+     ]
+    },
+    "Head": [
+     -5,
+     0,
+     0
+    ],
+    "Right Leg": {
+     "rot": [
+      -6,
+      0,
+      2
+     ],
+     "pos": [
+      0,
+      0.12,
+      0
+     ]
+    },
+    "Left Leg": {
+     "rot": [
+      14,
+      0,
+      -2
+     ],
+     "pos": [
+      0,
+      0.02,
+      0
+     ]
+    },
+    "Right Arm": {
+     "rot": [
+      -3,
+      0,
+      6
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      5,
+      0,
+      -6
+     ]
+    }
+   },
+   "ease": "Cubic/In"
+  },
+  {
+   "t": 1.08,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -5,
+      -6,
+      2
+     ],
+     "pos": [
+      0,
+      -0.14,
+      1.5
+     ]
+    },
+    "Head": [
+     -6,
+     4,
+     0
+    ],
+    "Right Leg": {
+     "rot": [
+      -30,
+      0,
+      3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Left Leg": {
+     "rot": [
+      30,
+      0,
+      -3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Right Arm": {
+     "rot": [
+      16,
+      0,
+      8
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      -26,
+      0,
+      -8
+     ]
+    }
+   },
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 1.26,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -3,
+      0,
+      0
+     ],
+     "pos": [
+      0,
+      0.06,
+      0.75
+     ]
+    },
+    "Head": [
+     -5,
+     0,
+     0
+    ],
+    "Right Leg": {
+     "rot": [
+      6,
+      0,
+      2
+     ],
+     "pos": [
+      0,
+      0.12,
+      0
+     ]
+    },
+    "Left Leg": {
+     "rot": [
+      -14,
+      0,
+      -2
+     ],
+     "pos": [
+      0,
+      0.02,
+      0
+     ]
+    },
+    "Right Arm": {
+     "rot": [
+      3,
+      0,
+      6
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      -5,
+      0,
+      -6
+     ]
+    }
+   },
+   "ease": "Cubic/In"
+  },
+  {
+   "t": 1.44,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -5,
+      6,
+      -2
+     ],
+     "pos": [
+      0,
+      -0.14,
+      0.0
+     ]
+    },
+    "Head": [
+     -6,
+     -4,
+     0
+    ],
+    "Right Leg": {
+     "rot": [
+      30,
+      0,
+      3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Left Leg": {
+     "rot": [
+      -30,
+      0,
+      -3
+     ],
+     "pos": [
+      0,
+      0.06,
+      0
+     ]
+    },
+    "Right Arm": {
+     "rot": [
+      -16,
+      0,
+      8
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      26,
+      0,
+      -8
+     ]
+    }
+   },
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 1.6,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      2,
+      4,
+      0
+     ],
+     "pos": [
+      0,
+      -0.06,
+      0
+     ]
+    },
+    "Head": [
+     -2,
+     -3,
+     0
+    ]
+   },
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 1.95,
+   "use": "Idle",
+   "pose": {
+    "Torso": {
+     "rot": [
+      -6,
+      10,
+      0
+     ],
+     "pos": [
+      0,
+      0.05,
+      0
+     ]
+    },
+    "Head": [
+     -14,
+     -6,
+     0
+    ]
+   },
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 2.5,
+   "use": "ShadowGather",
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 3.2,
+   "use": "ShadowGather",
+   "pose": {
+    "Head": [
+     -22,
+     -8,
+     0
+    ],
+    "Right Arm": {
+     "reach": [
+      0.75,
+      -1.05,
+      -1.85
+     ],
+     "twist": -90
+    }
+   },
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 3.95,
+   "use": "AriseLoad",
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 4.22,
+   "use": "AriseApex",
+   "ease": "Cubic/Out"
+  },
+  {
+   "t": 4.4,
+   "use": "AriseApex",
+   "pose": {
+    "Torso": {
+     "rot": [
+      13,
+      -12,
+      0
+     ],
+     "pos": [
+      0,
+      0.12,
+      -0.12
+     ]
+    },
+    "Right Arm": {
+     "reach": [
+      0.7,
+      2.05,
+      -1.75
+     ],
+     "twist": 90,
+     "max": 1.1
+    }
+   },
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 5.0,
+   "use": "AriseHold",
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 6.0,
+   "use": "AriseHold",
+   "pose": {
+    "Head": [
+     6,
+     2,
+     0
+    ],
+    "Right Arm": {
+     "reach": [
+      0.7,
+      1.45,
+      -1.95
+     ],
+     "twist": 80,
+     "max": 1.1
+    }
+   },
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 6.7,
+   "use": "SovereignStand",
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 7.6,
+   "use": "SovereignStand",
+   "pose": {
+    "Head": [
+     3,
+     10,
+     0
+    ]
+   }
+  },
+  {
+   "t": 9.4,
+   "use": "SovereignStand",
+   "pose": {
+    "Head": [
+     1,
+     4,
+     0
+    ],
+    "Torso": {
+     "rot": [
+      0,
+      -4,
+      0
+     ]
+    }
+   },
+   "ease": "Cubic/InOut"
+  },
+  {
+   "t": 10.0,
+   "use": "SovereignStand",
+   "pose": {
+    "Head": [
+     5,
+     10,
+     0
+    ],
+    "Torso": {
+     "rot": [
+      3,
+      -10,
+      0
+     ]
+    },
+    "Left Arm": {
+     "rot": [
+      6,
+      0,
+      -6
+     ]
+    }
+   }
+  }
+ ],
+ "markers": [
+  {
+   "t": 0.0,
+   "name": "Walk"
+  },
+  {
+   "t": 2.5,
+   "name": "Gather"
+  },
+  {
+   "t": 4.22,
+   "name": "Arise"
+  }
+ ]
+}

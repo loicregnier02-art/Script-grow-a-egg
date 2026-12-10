@@ -1,13 +1,18 @@
 {
   "name": "SummonCaster", "rig": "R6", "priority": "Action2",
+  "_notes": "Solo-Leveling 'ARISE'. Beats: settle -> GATHER (palm down over the ground, looking at it, moving hold) -> LOAD (sink, compress, 0.27 s) -> ARISE (explosive 0.27 s sweep up, palm up, chest open, chin up) -> overshoot -> long moving hold -> sovereign stance. Camera: 3/4 FRONT low angle on the caster during Gather/Arise, never behind.",
   "keyframes": [
     {"t": 0.00, "use": "Idle", "ease": "Cubic/InOut"},
-    {"t": 0.35, "use": "SummonRaise", "ease": "Cubic/Out"},
-    {"t": 1.20, "use": "SummonRaise", "pose": {"Right Arm": {"rot": [175, 0, 12], "pos": [0.1, 0.55, 0]}, "Head": [24, 0, 0]}, "ease": "Cubic/In"},
-    {"t": 1.40, "use": "CommandForward", "pose": {"Torso": {"rot": [-10, 26, 0], "pos": [0, 0.19, -0.2]}}, "ease": "Constant"},
-    {"t": 1.48, "use": "CommandForward", "ease": "Cubic/Out"},
-    {"t": 2.60, "use": "CommandForward", "ease": "Cubic/InOut"},
-    {"t": 3.10, "use": "Idle"}
+    {"t": 0.35, "use": "Idle", "pose": {"Torso": {"rot": [-6, 10, 0], "pos": [0, 0.05, 0]}, "Head": [-14, -6, 0]}, "ease": "Cubic/InOut"},
+    {"t": 0.90, "use": "ShadowGather", "ease": "Cubic/InOut"},
+    {"t": 1.60, "use": "ShadowGather", "pose": {"Head": [-22, -8, 0], "Right Arm": {"reach": [0.75, -1.05, -1.85], "twist": -90}}, "ease": "Cubic/InOut"},
+    {"t": 2.35, "use": "AriseLoad", "ease": "Cubic/Out"},
+    {"t": 2.62, "use": "AriseApex", "ease": "Cubic/Out"},
+    {"t": 2.80, "use": "AriseApex", "pose": {"Torso": {"rot": [13, -12, 0], "pos": [0, 0.12, -0.12]}, "Right Arm": {"reach": [0.7, 2.05, -1.75], "twist": 90, "max": 1.1}}, "ease": "Cubic/InOut"},
+    {"t": 3.40, "use": "AriseHold", "ease": "Cubic/InOut"},
+    {"t": 4.40, "use": "AriseHold", "pose": {"Head": [6, 2, 0], "Right Arm": {"reach": [0.7, 1.45, -1.95], "twist": 80, "max": 1.1}}, "ease": "Cubic/InOut"},
+    {"t": 5.10, "use": "SovereignStand", "ease": "Cubic/InOut"},
+    {"t": 6.00, "use": "SovereignStand", "pose": {"Head": [3, 10, 0]}}
   ],
-  "markers": [{"t": 0.35, "name": "Circle"}, {"t": 1.40, "name": "Arise"}]
+  "markers": [{"t": 0.90, "name": "Gather"}, {"t": 2.62, "name": "Arise"}]
 }

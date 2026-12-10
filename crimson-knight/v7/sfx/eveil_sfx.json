@@ -1,0 +1,196 @@
+{
+ "_notes": "Bande son \u00c9VEIL v7 : summon_sfx du skill d\u00e9cal\u00e9 de 1.6 s (marche) + pas, tissu, braseros.",
+ "length": 10.0,
+ "cues": [
+  {
+   "t": 0.0,
+   "sound": "aura_loop",
+   "gain": -26,
+   "seed": 2
+  },
+  {
+   "t": 0.02,
+   "sound": "footstep",
+   "gain": -12,
+   "seed": 1,
+   "pitch": 0.95
+  },
+  {
+   "t": 0.05,
+   "sound": "fire_whoosh",
+   "gain": -24,
+   "seed": 3
+  },
+  {
+   "t": 0.07,
+   "sound": "cloth_rustle",
+   "gain": -22,
+   "seed": 2
+  },
+  {
+   "t": 0.38,
+   "sound": "footstep",
+   "gain": -12,
+   "seed": 2,
+   "pitch": 0.98
+  },
+  {
+   "t": 0.43,
+   "sound": "cloth_rustle",
+   "gain": -22,
+   "seed": 3
+  },
+  {
+   "t": 0.74,
+   "sound": "footstep",
+   "gain": -12,
+   "seed": 3,
+   "pitch": 0.95
+  },
+  {
+   "t": 0.79,
+   "sound": "cloth_rustle",
+   "gain": -22,
+   "seed": 4
+  },
+  {
+   "t": 1.1,
+   "sound": "footstep",
+   "gain": -12,
+   "seed": 4,
+   "pitch": 0.98
+  },
+  {
+   "t": 1.1500000000000001,
+   "sound": "cloth_rustle",
+   "gain": -22,
+   "seed": 5
+  },
+  {
+   "t": 1.46,
+   "sound": "footstep",
+   "gain": -12,
+   "seed": 5,
+   "pitch": 0.95
+  },
+  {
+   "t": 1.5,
+   "sound": "coat_swish",
+   "gain": -17,
+   "seed": 3
+  },
+  {
+   "t": 1.51,
+   "sound": "cloth_rustle",
+   "gain": -22,
+   "seed": 6
+  },
+  {
+   "t": 1.82,
+   "sound": "dark_riser",
+   "gain": -10,
+   "seed": 3
+  },
+  {
+   "t": 2.15,
+   "sound": "shadow_gather",
+   "gain": -7,
+   "seed": 2
+  },
+  {
+   "t": 2.6,
+   "sound": "ghost_whisper",
+   "gain": -16,
+   "seed": 5
+  },
+  {
+   "t": 4.0,
+   "sound": "coat_swish",
+   "gain": -11,
+   "seed": 1
+  },
+  {
+   "t": 4.22,
+   "sound": "arise",
+   "gain": -2,
+   "seed": 1,
+   "anchor": 0.6
+  },
+  {
+   "t": 4.26,
+   "sound": "shadow_rise",
+   "gain": -10,
+   "seed": 2
+  },
+  {
+   "t": 4.4,
+   "sound": "shadow_tendril",
+   "gain": -11,
+   "seed": 4
+  },
+  {
+   "t": 4.62,
+   "sound": "shadow_tendril",
+   "gain": -13,
+   "seed": 7,
+   "pitch": 0.85
+  },
+  {
+   "t": 4.65,
+   "sound": "cape_flutter",
+   "gain": -14,
+   "seed": 2
+  },
+  {
+   "t": 4.9,
+   "sound": "armor_clank",
+   "gain": -9,
+   "seed": 3
+  },
+  {
+   "t": 5.0,
+   "sound": "aura_loop",
+   "gain": -20,
+   "seed": 1
+  },
+  {
+   "t": 5.2,
+   "sound": "fire_whoosh",
+   "gain": -26,
+   "seed": 5
+  },
+  {
+   "t": 5.55,
+   "sound": "coat_swish",
+   "gain": -14,
+   "seed": 6,
+   "pitch": 0.9
+  },
+  {
+   "t": 5.9,
+   "sound": "knight_kneel",
+   "gain": -5,
+   "seed": 2,
+   "anchor": 0.3
+  },
+  {
+   "t": 6.6,
+   "sound": "eye_shing",
+   "gain": -7,
+   "seed": 1,
+   "anchor": 0.25
+  },
+  {
+   "t": 8.1,
+   "sound": "cape_flutter",
+   "gain": -19,
+   "seed": 4
+  },
+  {
+   "t": 8.6,
+   "sound": "ghost_whisper",
+   "gain": -22,
+   "seed": 8
+  }
+ ]
+}

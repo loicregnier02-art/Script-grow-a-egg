@@ -422,6 +422,34 @@ def render_sheet(track, out_path, cols=5, W=340):
         d.line([(gx * W, gy * 2 * W), (gx * W, (gy + 1) * 2 * W)], fill=(70, 70, 76))
     img.save(out_path); return out_path
 
+def lint(spec, kfs, frames):
+    """Animation-quality warnings (the user's #1 complaint: stiff, robotic R6 animation)."""
+    out = []; ang = lambda A, B: math.degrees(math.acos(max(-1, min(1, (np.trace(A.T @ B) - 1) / 2))))
+    T = [{j: joint_transform(R6_ROT, j, v) for j, v in f.items()} for f in frames]
+    for i in range(len(kfs) - 1):
+        dt = kfs[i + 1]['t'] - kfs[i]['t']; js = set(T[i]) & set(T[i + 1])
+        d = {j: ang(T[i][j][0], T[i + 1][j][0]) + 20 * float(np.linalg.norm(T[i][j][1] - T[i + 1][j][1])) for j in js}
+        if dt >= .4 and d and max(d.values()) < 2:
+            out.append(f't={kfs[i]["t"]:.2f}-{kfs[i + 1]["t"]:.2f} pose figee {dt:.2f}s : fais un MOVING HOLD (derive 3-8 deg tete/torse/bras)')
+        arm = max(d.get('Right Arm', 0), d.get('Left Arm', 0)); tor = d.get('Torso', 0)
+        if arm > 70 and tor < 4:
+            out.append(f't={kfs[i]["t"]:.2f}-{kfs[i + 1]["t"]:.2f} geste raide : bras {arm:.0f} deg mais torse {tor:.0f} deg -> le torse accompagne (8-25 deg, rotation + inclinaison)')
+        if max(d.values(), default=0) > 60 and dt < .25 and i > 0:
+            prev = kfs[i]['t'] - kfs[i - 1]['t']; jp = set(T[i - 1]) & set(T[i])
+            moved = max([ang(T[i - 1][j][0], T[i][j][0]) for j in jp], default=0)
+            if prev >= .3 and moved < 10:   # long still pose, then a sudden big fast move = no wind-up
+                out.append(f't={kfs[i]["t"]:.2f} action sans anticipation : ajoute une cle de preparation 0.1-0.3 s avant (sens oppose)')
+    if all(k.get('ease', 'Linear').startswith('Linear') for k in kfs[:-1]) and len(kfs) > 2:
+        out.append('toutes les cles en Linear : robotique. Cubic/Out sur les frappes, Cubic/InOut sur les poses, Cubic/In avant un impact')
+    tw = 0
+    for f in T:
+        if 'Right Arm' in f and 'Left Arm' in f:
+            a = to_euler(f['Right Arm'][0]); b = to_euler(f['Left Arm'][0])
+            tw += abs(a[0] - b[0]) < 4 and abs(a[1] + b[1]) < 4 and abs(a[2] + b[2]) < 4
+    if tw >= 3 and tw >= len(T) * .6:
+        out.append('twinning : bras gauche/droit en miroir parfait sur la plupart des cles -> decale-les (angle, timing 0.03-0.08 s)')
+    return out
+
 # ------------------------------------------------------------------ cli
 def main():
     a = sys.argv[1:]; lib = load_library()
@@ -440,8 +468,10 @@ def main():
         return
     spec = json.load(open(a[0])); out = a[1] if len(a) > 1 and not a[1].startswith('--') else '.'
     os.makedirs(out, exist_ok=True)
-    xml, kfs, _ = build(spec, lib); p = os.path.join(out, spec['name'] + '.rbxmx'); open(p, 'w').write(xml)
+    xml, kfs, frames = build(spec, lib); p = os.path.join(out, spec['name'] + '.rbxmx'); open(p, 'w').write(xml)
     print('wrote', p, f'({len(kfs)} keyframes, {kfs[-1]["t"]}s)')
+    if spec.get('rig', 'R6') == 'R6':
+        w = lint(spec, kfs, frames); print('qualite anim :', 'OK' if not w else '\n  ' + '\n  '.join(w))
     if spec.get('rig', 'R6') != 'R6' and ('--sheet' in a or '--video' in a):
         print('preview: R6 only'); return
     tr = Track(spec, lib)

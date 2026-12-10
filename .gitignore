@@ -1,3 +1,4 @@
 __pycache__/
 *.fbm/
 crimson-knight/*/frames/
+crimson-knight/*/sfx/*.wav

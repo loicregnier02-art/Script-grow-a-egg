@@ -1,0 +1,25 @@
+{
+ "name": "EveilScene",
+ "actors": [
+  {
+   "anim": "Caster.json",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "palette": 0
+  },
+  {
+   "anim": "Knight.json",
+   "pos": [
+    0,
+    0,
+    -7
+   ],
+   "yaw": 180,
+   "palette": 1
+  }
+ ]
+}

@@ -33,17 +33,20 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 |---|---|---|
 | Blender 4.x (headless) | modèles 3D, rig, anims de créatures, rendus de contrôle | `blender -b --factory-startup -P script.py -- OUT` |
 | `scripts/blender/rbx_blender.py` | kit : `blob/limb/prim/spikes/painted/finalize/bake_painted/rig/key_pose/export_fbx/preview` | importé par tes scripts Blender |
-| `scripts/blender/rbx_r6kit.py` + `assets/r6_base.glb` | **personnages modélisés PAR-DESSUS l'avatar R6 de base** (workflow de l'utilisateur) : vêtements-coques `cloth`, cols/boutons/bretelles/ceinture à poches/écharpe, plaques d'armure nettes `face_plate`/`band`/`angular_helm`, cheveux mèche par mèche `spiky/bangs/flowing/braid` ; peinture cel-shading `toon()` | voir `references/characters.md` |
+| `scripts/blender/rbx_r6kit.py` + `assets/r6_base.glb` | **personnages modélisés PAR-DESSUS l'avatar R6 de base** (workflow de l'utilisateur) : vêtements-coques `cloth`, **vêtements RELL `coat_skirt` (pans longs), `mantle` (manteau sur les épaules), `fur_collar`, `wide_hat`, `sash_wrap`**, cols/boutons/bretelles/ceinture à poches/écharpe, plaques d'armure nettes `face_plate`/`band`/`angular_helm`, cheveux mèche par mèche `spiky/bangs/flowing/braid` ; peinture cel-shading `toon()` | voir `references/characters.md` |
 | `scripts/blender/rbx_hair.py` | **cheveux sculptés** (style RELL Seas) : `hairdo` (`long`/`slick`+queue/`messy`/`swept`/`short`), `beard_locks`, `hair_mat` (fibres peintes, reflet), `comb`+`lock` pour du sur-mesure ; texture "Hair" dédiée | importé par tes scripts Blender |
 | `scripts/blender/rbx_character.py` | `Character` (assemblage, atlas, FBX, 3 vues) + cape, épaulières, casque, crinière | idem |
-| `scripts/blender/example_*.py` | exemples testés : `crab_mount` (monture), `knight` (chevalier concept-art : armure anguleuse, plume, cape), `captain` (pirate : veste, écharpe, bretelles, cheveux longs à raie, barbe, cache-œil), `brawler` (shonen : cheveux rabattus, gi, pantalon large), **`monarch` (long manteau à capuche, plis sculptés : LA référence vêtements 3D)**, **`elder` (vieux marin style RELL Seas : cheveux plaqués + queue de cheval + barbe, manches bouffantes, corset lacé : LA référence cheveux)** | copier/adapter |
+| `scripts/blender/example_*.py` | exemples testés : `crab_mount` (monture), `knight` (chevalier concept-art : armure anguleuse, plume, cape), `captain` (pirate : veste, écharpe, bretelles, cheveux longs à raie, barbe, cache-œil), `brawler` (shonen : cheveux rabattus, gi, pantalon large), **`monarch` (long manteau à capuche, plis sculptés : LA référence vêtements 3D)**, **`elder` (vieux marin style RELL Seas : cheveux plaqués + queue de cheval + barbe, manches bouffantes, corset lacé : LA référence cheveux)**, **`admiral` (amiral à fourrure : manteau ouvert galonné, pans longs, étole, chapeau large : LA référence vêtements RELL)** | copier/adapter |
 | `scripts/blender/rbx_dynamics.py` + `luau/Secondary.luau` | **mouvement secondaire** : cheveux, cape, pans de manteau, panache, lambeaux simulés (brins Verlet + collisions R6 + vent VFX -> cache PC2) dans les cinématiques ; ressorts amortis en jeu | `references/secondary-motion.md` |
 | `scripts/blender/quick_view.py` | bande 5 vues Workbench en secondes pour itérer la forme avant le `build()` long | `quick_view(ch, out, colors)` |
-| `scripts/blender/vfx_meshes.py` | meshes VFX optionnels : crown, ring, dome, swirl, slash, pillar, spikes | `blender -b -P vfx_meshes.py -- OUT crown` |
-| `scripts/tools/vfx_textures.py` | textures VFX pro en couches (slash, impact, wind, smoke/fire/aura/energy flipbooks, magic_circle, lightning, blood…) + palettes | `python3 vfx_textures.py OUT [noms] --palette purple [--sheet]` |
+| `scripts/blender/vfx_meshes.py` | meshes VFX optionnels : crown, ring, dome, swirl, slash, pillar, spikes, **tendrils** (griffes d'ombre), **ink_pillar** | `blender -b -P vfx_meshes.py -- OUT crown` |
+| `scripts/blender/vfx_mock.py` | **maquette VFX fixe** (sol, mannequins R6, décals, billboards, meshes d'encre à liseré) pour juger la composition avant le Luau | `blender -b -P vfx_mock.py -- mock.json OUT.png TEX_DIR` |
+| `scripts/tools/ref_compare.py` | **analyse d'image de référence** (grille, palette hex, valeurs, silhouette) puis **comparaison** avec le rendu + liste DIFF | `python3 ref_compare.py analyze REF.png` / `compare REF.png PREVIEW.png -o SHEET.png` |
+| `scripts/tools/vfx_textures.py` | textures VFX pro en couches (slash, impact, wind, smoke/fire/aura/energy flipbooks, magic_circle, lightning, blood…) + **set ombre** (ink_pool, shadow_flame_flipbook, shadow_wisp, tendril_strip, shadow_cracks, eye_glow) + palettes | `python3 vfx_textures.py OUT [noms] --palette purple [--sheet]` |
 | `scripts/tools/decals.py` | visages anime (yeux, sourcils, bouche, cicatrice, cache-œil) et tatouages (éclairs…) | `python3 decals.py face OUT.png --eyes angry ...` |
-| `scripts/tools/sfx_synth.py` | 41 SFX procéduraux masterisés (stéréo, compressés, même niveau), dont battlegrounds (punch_anime, kick_anime, black_flash, block, parry, body_fall…) ; `--sheet` = spectrogramme pour vérifier sans entendre | `python3 sfx_synth.py OUT [noms] --sheet` |
-| `scripts/tools/rbx_anim.py` + `poses_r6.json` | anims R6 en JSON -> `.rbxmx` ; **IK `reach`/`twist`** (place la main/le pied, le membre se décroche et tourne) ; 42 poses ; planche + **vidéo** + contrôle du sol ; scènes multi-acteurs | `python3 rbx_anim.py spec.json OUT --sheet --video` / `--scene scene.json OUT` |
+| `scripts/tools/sfx_synth.py` | **v3** : 62 SFX procéduraux (filtrage STFT, formants, chœur, réverb), masterisés ; ombre/invocation, combat, éléments, mer, foley, UI ; **`--check`** = contrôle qualité de n'importe quel son ou vidéo (NOISE_BLOCK, HARD_CUT, NO_BODY, PHONE_DEAD…) ; **`--scene cues.json`** = mixe une scène entière calée sur les marqueurs (+ `--mux` vidéo) | `python3 sfx_synth.py OUT [noms] --sheet` |
+| `scripts/tools/sfx_search.py` | cherche des bruitages **Creator Store Roblox** (SoundEffect, filtrés, triés, vérifiés/officiels) → `rbxassetid://` | `python3 sfx_search.py "sword slash" --max 3` |
+| `scripts/tools/rbx_anim.py` + `poses_r6.json` | anims R6 en JSON -> `.rbxmx` ; **IK `reach`/`twist`** (place la main/le pied, le membre se décroche et tourne) ; 52 poses (dont invocation et genou à terre) ; planche + **vidéo** + contrôle du sol + **lint qualité** (pose figée, geste raide, pas d'anticipation, bras jumeaux) ; scènes multi-acteurs | `python3 rbx_anim.py spec.json OUT --sheet --video` / `--scene scene.json OUT` |
 | `scripts/anim_examples/` | `brawler_*` (combo IK de référence + victime au sol), combo boxe, invocation lanceur/invoqué (+ scènes) | copier/adapter |
 | `luau/` | runtime : `Net` (remotes sécurisés), `Kit` (sons, anims, hitbox, knockback), `VFX` (sprites, presets, crater, dôme, aura, poing d'énergie, impact frames, title card, recettes), `R6Rig` (FBX perso -> rig R6 animable), `CityGen` (ville procédurale complète : rues, tours, immeubles, maisons, parcs, props, lumière), `Data` (sauvegarde) | copier dans `src/` |
 | Rojo / Selene / StyLua / Luau | sync fichiers -> Studio, lint, format, analyse | voir `scripts/setup.sh` |
@@ -57,6 +60,9 @@ Cible : action-RPG Roblox en **réalisme stylisé anime**, finition inspirée de
 surdimensionnés peints à la main, cheveux en grosses mèches coiffées, barbes 3D, visages anime, montures sculptées,
 décors peints chauds) et ambiance dark fantasy type Solo Leveling — designs originaux. Avant toute création visuelle :
 `references/visual-direction-rell-solo-leveling.md` (+ images `ref_rell_*.jpg`) et `references/quality-gates.md`.
+**L'utilisateur montre une image ? → `references/reference-analysis.md` AVANT tout code** : `ref_compare.py analyze`, fiche
+écrite (silhouette, couches, matières, hex, plis, galons, correspondance avec le kit), puis build + `ref_compare.py compare`
+et liste de différences, 2 tours minimum.
 Les scripts sont la source de vérité des capacités : vérifie une signature avant d'appeler un helper ; une amélioration
 = du code + un exemple exécuté + un rendu relu. Autre archive du skill reçue → `references/package-audit.md`.
 
@@ -105,9 +111,14 @@ Interdit :
   poignets), lumière + ombres CUITES dans les textures (`Character` le fait), 4-5 textures 1024 ; armure à panneaux
   surélevés ; cheveux `rbx_hair` ; visage en Decal. Vérifie aussi la vue de DOS (`references/characters.md`).
 - **VFX en sphères facettées, tubes fins, Neon plein** → couches texturées (flash + forme + étincelles/vent + fumée),
-  timing rapide/lent, étalonnage, impact frames, son, shake (`references/vfx.md`).
-- **SFX mous/d'une seule couche** → connecteur SFX ou Creator Store pour le réaliste ; sinon synthèse battlegrounds
-  masterisée, transitoire + corps + queue, vérifiée au spectrogramme, calée sur les marqueurs (`references/sfx.md`).
+  timing rapide/lent, étalonnage, impact frames, son, shake (`references/vfx.md`). Magie d'ombre = **encre noire à liseré
+  froid**, jamais un cercle violet générique + éclairs fins + flash blanc ; maquette `vfx_mock.py` avant le Luau.
+- **Vêtements "pas RELL"** → silhouette qui quitte le corps (pans longs, cape sur les épaules, fourrure, chapeau large),
+  peu de plis mais épais et durs, galon contrasté sur chaque bord (`coat_skirt`, `mantle`, `fur_collar`, `wide_hat`).
+- **SFX mous / d'une seule couche / rectangles de bruit (refusé 2 fois)** → connecteur SFX ou Creator Store (`sfx_search.py`)
+  pour le réaliste ; sinon `sfx_synth.py` v3, transitoire + corps + queue, scène mixée par `--scene`, **`--check` sans
+  aucun drapeau sur la vidéo finale**. Jamais de bruit généré à la volée avec ffmpeg (`references/sfx.md`).
+- **Anim qui « gère mal »** → aucun avertissement du lint `qualite anim` ; gestes clés filmés de 3/4 face, jamais de dos.
 
 Montures : silhouettes exagérées, dégradé peint + AO cuit, accessoires narratifs (île, bateau, selle), 8-15k tris.
 
@@ -116,8 +127,9 @@ Montures : silhouettes exagérées, dégradé peint + AO cuit, accessoires narra
 1. **Beat sheet** (une table, avant tout code) : `t | caméra | anim lanceur | anim invoqué | VFX | SFX`, beats de 0.3-1 s.
 2. Personnages avec `rbx_r6kit.py` + `rbx_hair.py` (+ `decals.py`), contrôle des 3 vues (`references/cinematics.md`).
 3. Anims des 2 acteurs écrites ensemble, marqueurs aux beats, vérifiées en `--scene` (partir de `anim_examples/summon_*`).
-4. Recette VFX alignée sur les marqueurs (partir de `VFX.RECIPES.Summon`), textures de la bonne palette.
-5. SFX par beat (`dark_riser`, `summon_boom`, `electric_crackle`, `armor_clank`…).
+4. Recette VFX alignée sur les marqueurs (partir de `ShadowGather`/`ShadowArise`/`ShadowEmerge`/`ShadowEyes` dans
+   `luau/VFX.luau`), maquette `vfx_mock.py` (`anim_examples/arise_vfx_mock.json`), textures de la bonne palette.
+5. SFX : `sfx_synth.py --scene` (partir de `anim_examples/summon_sfx.json`) puis `--check` sur la vidéo muxée.
 6. Script client de caméra (plans courts, FOV, shake) ; le serveur ne déclenche qu'un événement.
 7. Cheveux, capes, pans de vêtements, panaches **doivent bouger** : `rbx_dynamics.py` dans le rendu Blender (vent = souffle des VFX), `Secondary.luau` en jeu (`references/secondary-motion.md`).
 Personnages d'anime connus : version originale "inspirée" (voir IP).
