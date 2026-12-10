@@ -92,7 +92,31 @@ décale les membres de 1-2 frames (la tête suit le torse, les bras suivent avec
 
 Marqueurs sur la clé d'impact (`Hit`, `Grab`, `Slam`, `Throw`, `Arise`…). Le serveur y branche dégâts + un seul
 `FX` réseau ; les clients jouent `VFX.play(recette)` + `Kit.sound`. Jamais de `task.wait(0.26)` codé en dur.
-Les temps des recettes VFX (`luau/VFX.luau`) s'alignent sur les marqueurs (ex. `Summon` : dôme à 1.4 s = marqueur `Arise`).
+Les temps des recettes VFX (`luau/VFX.luau`) s'alignent sur les marqueurs : `Gather` 0.90 s → `ShadowGather`,
+`Arise` 2.62 s → `ShadowArise`, `EyesGlow` 5.0 s → `ShadowEyes`. Les sons suivent la même table (`anim_examples/summon_sfx.json`).
+
+## Contrôle automatique : `qualite anim` (round 6)
+
+Retour sur `eveil_v6` : l'utilisateur aime les membres détachés, mais trouve que l'anim « gère un peu mal ».
+`rbx_anim.py` imprime maintenant un **lint** après chaque build R6. Corrige chaque avertissement avant de livrer :
+
+| Avertissement | Problème | Correction |
+|---|---|---|
+| `pose figée` | 0.4 s ou plus sans que rien ne bouge de plus de 2° : mort à l'écran | **moving hold** : clé intermédiaire qui dérive de 3-8° (tête, buste qui respire, bras qui se relâche) |
+| `geste raide` | un bras tourne de plus de 70° pendant que le torse bouge de moins de 4° | le torse accompagne (rotation 8-20°), les hanches aussi |
+| `pas d'anticipation` | une pose tenue, puis un grand mouvement (> 60°) en moins de 0.25 s | clé d'anticipation à contresens 0.15-0.35 s avant |
+| `tout en Linear` | aucune accélération | `Cubic/Out` pour les coups, `Cubic/InOut` pour les mouvements lents |
+| `bras jumeaux` | bras en miroir sur 60 % des clés ou plus | décale un bras (angle, timing de 1-2 frames, `twist`) |
+
+**Invocation de référence** (`anim_examples/summon_caster.json` + `summon_soldier.json`, 6 s) :
+- **lanceur** : Idle, puis la tête plonge (0.35), `ShadowGather` (0.90), moving hold, `AriseLoad` (2.35, la
+  charge). Ensuite `AriseApex` (2.62 = `Arise`), overshoot (2.80), `AriseHold`, une dérive, puis `SovereignStand`
+  (5.10) ;
+- **soldat** : `EmergeHunch` sous terre (pos -5.6, `air`), monte jusqu'à 3.05, atterrit à 3.30 (`Land`), se
+  dresse (`RiseTall`), puis `KnightKneel` (4.30), `KnightKneelBow`, et relève la tête (5.00 = `EyesGlow`).
+`KnightKneel` a été réglé par recherche numérique : genou arrière, pied avant et poing touchent le sol, et la jambe
+avant est un membre détaché `pos` caché dans le torse. Avant, la pose ressemblait à quelqu'un d'assis avec une
+jambe qui flotte.
 
 ## Grabs, throws, cinématiques à 2 acteurs
 
@@ -107,6 +131,8 @@ retirer la weld + knockback. Invocation : l'invoqué démarre `Torso pos y -5` (
 Client du lanceur : `Camera.CameraType = Scriptable`, plans tweenés (gros plan visage → plan large → contre-plongée
 sur l'invoqué), FOV 70 → 50 pendant la charge, 85 au relâchement, `VFX.shake` sur les impacts, puis caméra rendue.
 Plans courts (0.4-1 s), coupes franches entre plans (pas de longs travellings).
+**Gestes clés filmés de 3/4 FACE, en légère contre-plongée, jamais de dos.** Dans `eveil_v6`, la caméra était
+derrière le lanceur au moment de l'invocation : le geste était illisible. Voir `cinematics.md`.
 
 ## Créatures / montures
 

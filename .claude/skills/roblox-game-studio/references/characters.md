@@ -108,8 +108,43 @@ Exemples testés à copier : `example_knight.py` (armure anguleuse cramoisie, pl
 cape déchirée), `example_captain.py` (veste olive, écharpe rouge, bretelles, ceinture à poches, cache-œil métal,
 cheveux longs roux à raie + barbe), `example_brawler.py` (cheveux shonen rabattus, gi ouvert, ceinture nouée, pantalon
 large), `example_monarch.py` (manteau long, cheveux noirs en bataille), `example_elder.py` (vieux marin : cheveux blancs
-plaqués + queue de cheval + longue barbe, manches bouffantes, corset lacé, écharpe-ceinture — style RELL Seas).
+plaqués + queue de cheval + longue barbe, manches bouffantes, corset lacé, écharpe-ceinture — style RELL Seas),
+**`example_admiral.py` (amiral à fourrure : manteau ouvert galonné d'or, pans longs, étole, chapeau large — LA référence vêtements RELL)**.
 `rbx_character.py` reste utile pour : `cape`, `pauldron`, `helmet`, `mane`, `rivets`, `plate`.
+
+## Vêtements RELL Seas : `coat_skirt`, `mantle`, `fur_collar`, `wide_hat`, `sash_wrap` (round 6)
+
+Retour de l'utilisateur : « les vêtements, ça ressemble pas trop à RELL Seas ». Dans les vidéos et les films
+RELL, les tenues ont presque toujours ces traits :
+- une **silhouette surdimensionnée qui quitte le corps** : pans de manteau jusqu'aux tibias, manteau porté sur
+  les épaules, étole de fourrure épaisse, chapeau à large bord ;
+- **peu de plis, mais épais et durs** : des tubes arrondis séparés par des creux nets ;
+- un **galon contrasté sur chaque bord** (or, blanc, rouge) ;
+- des devants **ouverts**, souvent sur un torse nu musclé.
+Des feuilles épaisses construites par surface paramétrique (`_sheet`) remplacent les coques gonflées :
+
+| Fonction | Ce que c'est | Paramètres clés |
+|---|---|---|
+| `coat_skirt(name, mat, trim=gold)` | pans de long manteau sous la taille (sur le Torse), ouverts devant, fente dans le dos, ourlet évasé | `length` 1.8 = tibias, 1.2 = genoux ; `flare` .5 ; `open_front`→`open_hem` ; `n_folds` 7 ; `tatter` (ourlet déchiré en dents) ; `drape` |
+| `mantle(name, mat, trim=gold)` | manteau ou cape **posé sur les épaules** (amiral, manteau blanc), roule sur les épaules, col relevé | `length` 3.1 ; `shoulder` (2.25, .98) couvre les bras ; `collar` .35 ; `open_front` ; `tatter` |
+| `fur_collar(name, hair_mat(...))` | étole de fourrure : anneau bosselé + touffes fourchues couchées (texture Hair) | `radius`, `tube` .42, `lumps`, `tufts` 30, `front_drop` |
+| `wide_hat(name, mat, band=)` | chapeau à large bord (cowboy, capitaine) : bords relevés, calotte creusée, pincée devant, ruban | `brim`, `crown`, `curl` .34, `dent`, `pinch`, `droop` (chapeau de paille), `tilt` |
+| `sash_wrap(ch, name, mat)` | ceinture-écharpe (obi) avec plis enroulés, noeud sur le côté, 2 pans | `z0/z1`, `knot` (x), `tails` |
+
+Cache toujours la jonction haute de `coat_skirt` sous `sash_wrap`, `ring` ou `pouch_belt`. Mets le haut du
+manteau en `cloth(..., open_front=1.05)` avec des `lapels(gold)`. Pour les manches larges, utilise `cloth(...,
+flare=.14)` avec un `ring` de poignet en or. Les jambes passent DANS les pans, comme en jeu RELL. Pour un rig de
+combat, garde la cape courte (`mantle(length=1.6)`).
+Exemple complet testé : **`example_admiral.py`**. Il porte un manteau marine ouvert sur un torse nu (pecs et
+abdos en léger relief, ombrés par la cuisson), des pans galonnés d'or, une étole crème, un chapeau à large bord,
+une écharpe cramoisie et un pantalon bouffant dans des bottes.
+
+### Itérer vite sur la forme (20 s au lieu de 7 min)
+Ne cuis pas les textures à chaque essai. Construis les pièces, remplace les matériaux par des Principled unis et
+ajoute un soleil rasant (`rotation (55°, 0, -65°)`). Ensuite appelle `preview(OUT/'test', views=((25,8),(155,8),(90,5)))`
+sans `ch.build`. Les plis et les volumes se lisent tout de suite. Lance `ch.build` seulement quand la forme est
+validée. Avant de modéliser d'après une image : `references/reference-analysis.md`. Après le build, compare avec
+`tools/ref_compare.py compare`.
 
 ## Règles de qualité (ce que l'utilisateur a refusé)
 

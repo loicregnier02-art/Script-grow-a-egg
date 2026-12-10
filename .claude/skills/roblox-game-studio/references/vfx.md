@@ -43,10 +43,53 @@ Nom de fichier = clé dans `Config.Assets.Images` (ex. `slash_purple`, `wind`). 
 | `VFX.titleCard(text, sub, color)` | bandes noires + titre qui claque ("ARISE", nom de l'attaque) |
 | `VFX.speedLines`, `VFX.shake`, `VFX.hitStop` | lignes de vitesse écran, secousse, gel des tracks |
 
-Recettes incluses : `HitLight`, `HitHeavy`, `BlackFlash` (éclairs rouges/noirs + volute d'énergie + impact frame), `GroundSlam`, `Summon` (invocation d'ombre : désaturation violette,
-cercle runique qui tourne, aura sombre, fumée noire, éclairs, puis à 1.4 s impact frame + dôme + onde au sol + braises +
-title card + shake). Nouvelle capacité = nouvelle entrée `VFX.RECIPES` dans un module du jeu, **pas** un nouveau script.
+Recettes incluses : `HitLight`, `HitHeavy`, `BlackFlash` (éclairs rouges/noirs + volute d'énergie + impact frame), `GroundSlam`,
+et l'**invocation d'ombre** pilotée par marqueurs (`ShadowGather`, `ShadowArise`, `ShadowEmerge`, `ShadowEyes`, ou `Summon` qui
+enchaîne tout, voir plus bas). Nouvelle capacité = nouvelle entrée `VFX.RECIPES` dans un module du jeu, **pas** un nouveau script.
 Le serveur envoie un seul `FX` (`Net`) au marqueur d'anim ; chaque client appelle `VFX.play(nom, cf, ...)`.
+
+## Ombre / invocation (round 6) : de l'ENCRE, pas un cercle violet
+
+Retour de l'utilisateur sur `eveil_v6` : VFX « tout pourris ». Il y avait un cercle violet générique, des éclairs
+fins et un flash blanc plein écran. La magie d'ombre lisible, c'est de l'**encre noire avec un liseré froid
+fin** : on lit la forme par le noir, le liseré (violet ou bleu) ne fait que la découper. Les couches d'encre ont
+`LightEmission 0`, sinon le noir disparaît. Seuls les fissures, les yeux et un halo faible sont additifs.
+
+Textures (`vfx_textures.py`, palettes `purple`/`blue`/`dark`) :
+- `ink_pool` : flaque aux doigts irréguliers ;
+- `shadow_flame_flipbook` (4x4) et `shadow_wisp` : flammes et volutes d'encre ;
+- `tendril_strip` : texture de Beam ;
+- `shadow_cracks` : fissures lumineuses au sol ;
+- `eye_glow` : yeux.
+Mesh : `vfx_meshes.py tendrils` (griffes qui montent, se penchent puis se recourbent) et `ink_pillar`.
+
+| Fonction | Usage |
+|---|---|
+| `VFX.inkPool(pos, radius, life, palette)` | flaque d'encre au sol qui s'étale puis se rétracte |
+| `VFX.tendrils(pos, n, height, t, palette)` | tentacules en Beams (largeur/courbure animées) + mesh optionnel `Assets.Meshes.vfx_tendrils` |
+| `VFX.shadowFlames(part, scale, palette)` | flammes d'encre + volutes sur une partie (soldat qui émerge), renvoie `stop()` |
+| `VFX.eyes(head, palette, color)` | 2 yeux lumineux + PointLight + éclat, renvoie `stop()` |
+
+Recettes, une par marqueur de l'anim (`anim_examples/summon_caster.json` / `summon_soldier.json`) :
+- `Gather` (0.90 s) → `ShadowGather` : étalonnage -0.55 froid, flaque, volutes qui rampent vers le lanceur ;
+- `Arise` (2.62 s) → `ShadowArise` :
+  - flash SOMBRE (-0.35), pas blanc ;
+  - fissures, 7 tentacules, gerbe de flammes et de volutes d'encre, anneau de vent noir ;
+  - impact frame sur le lanceur et shake ;
+  - retour à la normale à 3.4 s ;
+- `Emerge` → `ShadowEmerge` : flammes d'ombre sur le torse du soldat pendant 1.3 s ;
+- `EyesGlow` (5.0 s) → `ShadowEyes`.
+**Interdit** : cercle runique violet générique, éclairs fins comme élément principal, flash blanc plein écran pour
+de la magie d'ombre.
+
+### Maquette avant Roblox : `scripts/blender/vfx_mock.py`
+```
+blender -b --factory-startup -P scripts/blender/vfx_mock.py -- scripts/anim_examples/arise_vfx_mock.json OUT.png TEXTURE_DIR
+```
+Rend une image fixe EEVEE : ciel, sol, mannequins R6 et calques (`decal` au sol, `billboard` face caméra avec
+image de flipbook, `mesh` sombre avec liseré en coque inversée). Il sert à juger la composition, les valeurs et les
+couleurs AVANT d'écrire le Luau. Résultat de référence : `images/vfx_arise_mock.png`. Si la maquette ne se lit
+pas en noir et blanc (forme noire nette sur fond plus clair), le VFX ne marchera pas en jeu.
 
 ## Réglages qui font "pro"
 

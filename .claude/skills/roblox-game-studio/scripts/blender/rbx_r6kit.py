@@ -234,6 +234,252 @@ def scarf(name, mat, drape=0.55, back=True, lift=0.04):
         out.append(face_plate(name + '_bk', 'Torso', 'back', [(-1, 1), (1, 1), (.7, .2), (0, -.1), (-.7, .2)], mat, depth=.08, lift=lift - .01))
     return out
 
+# ------------------------------------------------------------------ RELL garments (parametric drapes)
+# What makes RELL Seas clothes read (ref sheets: captains, admirals, swordsmen): OVERSIZED silhouettes that leave
+# the body - long coat tails to the shins, capes worn on the shoulders, chunky fur stoles, wide hats - with FEW,
+# THICK, HARD folds (not many fine wrinkles), a contrasting TRIM (gold / white) on every edge, and open fronts.
+# All of these are thick sheets (solidify) built from a surface S(v, s): v 0 top -> 1 hem, s 0 -> 1 around.
+def _supers(th, a, b, n=4.0):
+    """Point on a rounded-rectangle (superellipse) of radii a, b at angle th (0 = +X = character left)."""
+    ct, st = math.cos(th), math.sin(th)
+    return Vector((a * math.copysign(abs(ct) ** (2 / n), ct), b * math.copysign(abs(st) ** (2 / n), st), 0))
+
+def _grid(bm, S, v0, v1, s0, s1, nv, ns):
+    rows = [[bm.verts.new(S(v0 + (v1 - v0) * j / nv, s0 + (s1 - s0) * i / ns)) for i in range(ns + 1)] for j in range(nv + 1)]
+    for j in range(nv):
+        for i in range(ns):
+            bm.faces.new((rows[j][i], rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1]))
+    return rows
+
+def _sheet(name, mat, grids, thick=0.06, offset=-1.0, axis=(0, 0), lod=1600, inward=False):
+    """grids: [(S, v0, v1, s0, s1, nv, ns)] -> one welded mesh, normals pointing away from the vertical `axis`
+    (outward), smooth shaded, solidify `thick` (offset -1 = grows inward, toward the body)."""
+    bm = bmesh.new()
+    for g in grids:
+        _grid(bm, *g)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bm.normal_update(); ax = Vector((axis[0], axis[1], 0))
+    sgn = sum(f.normal.dot(Vector((*(f.calc_center_median() - ax).xy, 0))) * f.calc_area() for f in bm.faces)
+    if (sgn < 0) != inward:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = _link(bpy.data.objects.new(name, me)); _smooth(me, 70)
+    if thick:
+        so = o.modifiers.new('sol', 'SOLIDIFY'); so.thickness = thick; so.offset = offset; so.use_even_offset = False
+    if lod:
+        o['lod'] = lod
+    return assign(o, mat)
+
+def _fold(th, v, n_folds, amp, ph):
+    """Few, thick, HARD folds (RELL): rounded tubes separated by sharp creases that point INTO the cloth (a crease
+    pointing out would self-intersect the solidify), wandering a little with height, deeper toward the hem."""
+    u = th * n_folds / 2 + 0.45 * math.sin(v * 2.2 + ph[0] + th) + ph[1]
+    return amp * (abs(math.sin(u)) ** 0.7 - 0.55) * (0.12 + 0.88 * v)
+
+def _tooth(s, teeth, tj):
+    k = s * teeth; i = int(k) % len(tj); f = k - int(k)
+    return max(0.0, 1 - abs(f - .5 + tj[i] * .3) * 2) ** .8          # 0 at the points, 1 in the notches
+
+def coat_skirt(name, mat, trim=None, top=-0.7, length=1.9, inflate=0.2, flare=0.5, open_front=0.45, open_hem=1.2,
+               slit=0.5, slit_open=0.3, folds=1.0, n_folds=7, tatter=0.0, teeth=9, drape=0.18, trim_w=0.12,
+               thick=0.07, seed=4):
+    """LONG COAT TAILS below the waist, on the Torso (RELL captain / admiral / swordsman coats, to the shins).
+    top: relative torso height where it starts (hide the join under a belt / sash / ring); length: studs down
+    (1.9 = shins, 1.2 = knees); flare: hem opens outward (studs); open_front -> open_hem: width of the front
+    opening at the top / at the hem (the legs show, it swings like a real coat); slit / slit_open: back slit height
+    (fraction of the length) and how far it opens; folds/n_folds: hard fold depth / count; tatter: studs of
+    torn zig-zag hem (0 = clean); drape: the back falls behind the legs; trim: material of the edge band
+    (gold / white) along the front edges and the hem (trim_w wide). The legs pass inside it (they do in RELL).
+    Returns [skirt, trim?] -> ch.add('Torso', 'coatTails', ...)."""
+    c, s = R6['Torso']; z0 = c[2] + top * s[2] / 2; a0, b0 = s[0] / 2 + inflate, s[1] / 2 + inflate
+    rnd = random.Random(seed); ph = [rnd.uniform(0, 6.3) for _ in range(3)]; tj = [rnd.uniform(-1, 1) for _ in range(31)]
+
+    def S(v, u, off=0.0):
+        g = (open_front + (open_hem - open_front) * v ** 1.3) / 2
+        al = math.asin(min(.999, (g / a0) ** 2)) if g > 0 else 0.0
+        th = -math.pi / 2 + al + u * (2 * math.pi - 2 * al)
+        base = _supers(th, a0, b0); out = Vector((base.x / a0 ** 2, base.y / b0 ** 2, 0)).normalized()
+        r = flare * v ** 1.5 + (_fold(th, v, n_folds, folds * .4, ph) if folds else 0)
+        p = Vector((c[0], c[1], z0 - v * length)) + base + out * (r + off)
+        p.y += drape * v * v * (1.0 if base.y > 0 else 0.35)
+        if slit and v > 1 - slit:                                          # back slit opens toward the hem
+            w = max(0.0, 1 - abs(u - .5) / .22); k = (v - (1 - slit)) / slit
+            p.x += math.copysign(slit_open / 2 * k * w, .5 - u if u != .5 else (1 if S.side > 0 else -1))
+        if tatter:
+            p.z += tatter * _tooth(u, teeth, tj) * max(0.0, (v - .8) / .2) ** 2
+        return p
+    S.side = 1
+    def half(sd):
+        def f(v, u, off=0.0):
+            S.side = sd; return S(v, u, off)
+        return f
+    grids = [(half(1), 0, 1, 0, .5, 22, 26), (half(-1), 0, 1, .5, 1, 22, 26)]
+    out = [_sheet(name, mat, grids, thick=thick, axis=c[:2], lod=1800)]
+    if trim:
+        P = 2 * math.pi * math.sqrt((a0 * a0 + b0 * b0) / 2) + flare * 3; ws = trim_w / P
+        tr = lambda sd: (lambda v, u: half(sd)(v, u, -thick / 2))
+        hv = 1 - trim_w / length
+        tgrids = [(tr(1), 0, 1, 0, ws, 22, 1), (tr(-1), 0, 1, 1 - ws, 1, 22, 1)]
+        if not tatter:
+            tgrids += [(tr(1), hv, 1, 0, .5, 1, 26), (tr(-1), hv, 1, .5, 1, 1, 26)]
+        out.append(_sheet(name + '_trim', trim, tgrids, thick=thick + .05, offset=0, axis=c[:2], lod=900))
+    return out
+
+def mantle(name, mat, trim=None, length=3.1, neck=(0.86, 0.8), shoulder=(2.25, 0.98), sh_frac=0.26, sh_drop=0.6,
+           open_front=0.7, open_hem=1.8, flare=0.35, folds=1.0, n_folds=9, tatter=0.0, teeth=11, collar=0.35,
+           trim_w=0.12, thick=0.07, seed=6):
+    """CAPE / COAT WORN ON THE SHOULDERS (RELL admirals, marine 'justice' coats, white-suit captain): it rests on
+    the neck, rolls over the shoulders and the arms (wide enough to clear them) and hangs down to `length` studs
+    under the shoulders, open in front (the chest shows), hard folds, flared hem, optional popped-up collar
+    (`collar` studs high) and trim on every edge. Lives on the Torso: when an arm is raised it passes through
+    the cape (as in RELL); for a fighting rig keep it short (length 1.6) or use cape() on the back only."""
+    c, s = R6['Torso']; zt = c[2] + s[2] / 2 + 0.32   # neck ring wider than the head (.73)
+    rnd = random.Random(seed); ph = [rnd.uniform(0, 6.3) for _ in range(3)]; tj = [rnd.uniform(-1, 1) for _ in range(31)]
+
+    def prof(v):
+        if v < sh_frac:
+            t = v / sh_frac; e = math.sin(t * math.pi / 2)          # rolls over the shoulder: out fast, then down
+            return (neck[0] + (shoulder[0] - neck[0]) * e, neck[1] + (shoulder[1] - neck[1]) * e,   # stays above
+                    zt - .2 * t - sh_drop * max(0.0, (t - .72) / .28) ** 2, 0.0)                    # the arm tops
+        t = (v - sh_frac) / (1 - sh_frac)
+        return shoulder[0], shoulder[1], zt - .2 - sh_drop - t * (length - sh_drop), t
+
+    def S(v, u, off=0.0):
+        a, b, z, t = prof(v)
+        g = (open_front + (open_hem - open_front) * t ** 1.2) / 2
+        al = math.asin(min(.999, (g / a) ** 2))
+        th = -math.pi / 2 + al + u * (2 * math.pi - 2 * al)
+        base = _supers(th, a, b, 2.3); out = Vector((base.x / a ** 2, base.y / b ** 2, 0)).normalized()
+        r = flare * t ** 1.5 + (_fold(th, t, n_folds, folds * .45, ph) if folds else 0)
+        p = Vector((c[0], c[1], z)) + base + out * (r + off)
+        p.y += .12 * t * t * (1 if base.y > 0 else .3)
+        if tatter:
+            p.z += tatter * _tooth(u, teeth, tj) * max(0.0, (t - .8) / .2) ** 2
+        return p
+    grids = [(S, 0, 1, 0, 1, 30, 56)]
+    out = [_sheet(name, mat, grids, thick=thick, axis=c[:2], lod=2200)]
+    if collar:
+        def C(w, u, off=0.0):
+            g = (open_front + .25 * w) / 2; a, b = neck[0] * (1 + .1 * w), neck[1] * (1 + .14 * w)
+            al = math.asin(min(.999, (g / a) ** 2)); th = -math.pi / 2 + al + u * (2 * math.pi - 2 * al)
+            base = _supers(th, a, b, 3.2); out_ = Vector((base.x / a ** 2, base.y / b ** 2, 0)).normalized()
+            return Vector((c[0], c[1], zt + collar * w * (1 - .35 * max(0, -base.y / b)))) + base + out_ * off
+        out.append(_sheet(name + '_collar', trim or mat, [(C, 0, 1, 0, 1, 4, 40)], thick=thick, axis=c[:2], lod=500))
+    if trim:
+        P = 2 * math.pi * math.sqrt((shoulder[0] ** 2 + shoulder[1] ** 2) / 2); ws = trim_w / P
+        tr = lambda v, u: S(v, u, -thick / 2); hv = 1 - trim_w / length
+        tg = [(tr, 0, 1, 0, ws, 30, 1), (tr, 0, 1, 1 - ws, 1, 30, 1)] + ([] if tatter else [(tr, hv, 1, 0, 1, 1, 56)])
+        out.append(_sheet(name + '_trim', trim, tg, thick=thick + .05, offset=0, axis=c[:2], lod=900))
+    return out
+
+def fur_collar(name, mat, radius=(1.12, 0.76), z=4.12, tube=0.4, lumps=9, tufts=22, tuft_len=0.44, front_drop=0.5,
+               seed=7, lod=150):
+    """CHUNKY FUR STOLE / COLLAR around the neck and on the shoulders (RELL: pink / red / white fur on admirals and
+    captains). A lumpy ring (big rounded clumps, not a smooth torus) + short fat forked fur TUFTS (rbx_hair.lock)
+    combed outward and down. Paint it with rbx_hair.hair_mat (strands, root -> tip). Name the piece 'fur...' so it
+    gets the 1024 Hair texture: ch.add('Torso', 'fur', fur_collar('fur', hair_mat('fur', '#f2a8c0')))."""
+    from rbx_hair import lock
+    rnd = random.Random(seed); bm = bmesh.new()
+    lg = bm.verts.layers.float.new('grad'); lh = bm.verts.layers.float.new('hu'); ll = bm.verts.layers.float.new('lid')
+    NP, NC = 72, 12; ph = [rnd.uniform(0, 6.3) for _ in range(4)]; lids = [rnd.random() for _ in range(lumps + 1)]
+
+    def centre(phi):                                     # phi 0 = left (+X), -pi/2 = front
+        fr = max(0.0, -math.sin(phi)) ** 2
+        return Vector((radius[0] * math.cos(phi), 0.05 + radius[1] * math.sin(phi), z - front_drop * fr))
+    def rad(phi):
+        k = (phi / (2 * math.pi)) * lumps + ph[0] / 6.3
+        bump = (0.5 + 0.5 * math.cos(2 * math.pi * k)) ** 0.7
+        return tube * (0.78 + 0.38 * bump + 0.08 * math.sin(phi * 7 + ph[1]))
+    rings = []
+    for i in range(NP):
+        phi = 2 * math.pi * i / NP; C = centre(phi); R = rad(phi)
+        T = (centre(phi + .01) - centre(phi - .01)).normalized(); out = Vector((C.x, C.y - .05, 0)).normalized()
+        up = T.cross(out).normalized()
+        if up.z < 0: up = -up
+        ring = []
+        for j in range(NC):
+            a = 2 * math.pi * j / NC; dirv = out * math.cos(a) * 1.15 + up * math.sin(a) * 0.85
+            co = C + dirv * R
+            co.z = max(co.z, C.z - R * 0.45)          # flat underside: it SITS on the shoulders, no sinking
+            vv = bm.verts.new(co); vv[lg] = 0.5 + 0.3 * max(0, math.cos(a)) + 0.15 * max(0, math.sin(a))
+            vv[lh] = (i / NP * lumps * 3) % 1; vv[ll] = lids[int(i / NP * lumps)]; ring.append(vv)
+        rings.append(ring)
+    for i in range(NP):
+        A, B = rings[i], rings[(i + 1) % NP]
+        for j in range(NC):
+            bm.faces.new((A[j], A[(j + 1) % NC], B[(j + 1) % NC], B[j]))
+    bm.normal_update()
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = _link(bpy.data.objects.new(name, me)); _smooth(me, 80); o['lod'] = 1200
+    out_objs = [assign(o, mat)]
+    up = Vector((0, 0, 1))
+    for row, (a0, a1) in enumerate(((.55, 1.25), (-.25, .35))):   # 2 rows of PUFFY tufts: on top, on the outer side
+        for k in range(tufts):                          # short, wide, round, barely forked: clumps, not claws
+            phi = 2 * math.pi * (k + .5 * row + rnd.uniform(-.25, .25)) / tufts; C = centre(phi); R = rad(phi)
+            out = Vector((C.x, C.y - .05, 0)).normalized(); a = rnd.uniform(a0, a1)
+            root = C + (out * math.cos(a) * 1.1 + up * math.sin(a) * .85) * R * .9
+            L = tuft_len * rnd.uniform(.8, 1.15); side = out.cross(up) * rnd.uniform(-.3, .3)
+            d = (out * math.cos(a - 1.3) + up * math.sin(a - 1.3)).normalized()      # tangent: over the ring
+            tip = root + (d + side).normalized() * L
+            mid = root.lerp(tip, .5) + (out * math.cos(a - .65) + up * math.sin(a - .65)) * .1
+            out_objs.append(lock(f'{name}_t{row}_{k}', [root, mid, tip], rnd.uniform(.5, .64), mat, thick=.55, grooves=2,
+                                 groove=.3, fork=.14, swell=.5, tip_w=.6, cup=.35, lod=lod, flat_root=False))
+    return out_objs
+
+def wide_hat(name, mat, band=None, brim=(1.5, 1.4), crown=(0.8, 0.76), crown_h=0.7, curl=0.3, dip=0.06, dent=0.14,
+             pinch=0.08, z=4.97, tilt=(-7, 0, 0), thick=0.06, band_h=0.15, droop=0.0):
+    """WIDE-BRIM HAT (cowboy / captain / pirate-hunter, RELL): brim with curled-up sides (curl) and a slight front /
+    back dip, crown with a centre crease (dent) and front pinches, a band. droop: soft brim that falls all
+    around (straw / travel hat, use curl 0). Sits on the head (z = crown base, head top is ~5.12); tilt in degrees
+    (x<0 = brim down over the eyes). Returns [crown, brim, band?] -> ch.add('Head', 'hat', ...)."""
+    hc = Vector((0, 0, 4.55)); rot = Vector(tilt)
+    from mathutils import Euler
+    E = Euler([math.radians(a) for a in rot]).to_matrix()
+    place = lambda p: hc + E @ (p - hc)
+    r0 = 1.0
+
+    def B(v, u, off=0.0):                               # brim: v 0 inner -> 1 outer edge, u around
+        phi = 2 * math.pi * u; ox, oy = math.cos(phi), math.sin(phi)
+        R = r0 + (1 - r0) * 0 + v
+        x = (crown[0] + (brim[0] - crown[0]) * v) * ox * .98; y = (crown[1] + (brim[1] - crown[1]) * v) * oy * .98
+        zz = z + curl * abs(ox) ** 2.2 * v ** 2 - dip * abs(oy) ** 1.5 * v - droop * v ** 1.6
+        return place(Vector((x, y, zz + off)))
+    def C(v, u, off=0.0):                               # crown: v 0 base -> 1 top centre
+        phi = 2 * math.pi * u; ox, oy = math.cos(phi), math.sin(phi)
+        if v < .72:
+            t = v / .72; rx, ry = crown[0] * (1 - .07 * t), crown[1] * (1 - .07 * t); zz = z + crown_h * .82 * t
+        else:
+            t = (v - .72) / .28; k = math.cos(t * math.pi / 2)
+            rx, ry = crown[0] * .93 * k + .01, crown[1] * .93 * k + .01; zz = z + crown_h * (.82 + .18 * math.sin(t * math.pi / 2))
+        p = Vector((rx * math.copysign(abs(ox) ** .8, ox), ry * math.copysign(abs(oy) ** .8, oy), zz))
+        top = max(0.0, (v - .55) / .45)
+        p.z -= dent * math.exp(-(p.x / (.3 * crown[0])) ** 2) * top          # centre crease front -> back
+        if oy < 0:                                                            # two front pinches
+            p.x -= math.copysign(pinch * top * max(0, -oy) * math.exp(-((abs(ox) - .5) / .3) ** 2), ox)
+        p += Vector((ox, oy, 0)) * off
+        return place(p)
+    out = [_sheet(name + '_crown', mat, [(C, 0, 1, 0, 1, 18, 48)], thick=thick, lod=900),
+           _sheet(name + '_brim', mat, [(B, 0, 1, 0, 1, 8, 64)], thick=thick, offset=0, lod=700)]
+    if band:
+        out.append(_sheet(name + '_band', band, [(lambda v, u: C(v, u, .025), 0, band_h / crown_h * .72 / .82, 0, 1, 2, 48)],
+                          thick=.05, lod=300))
+    return out
+
+def sash_wrap(ch, name, mat, z0=-1.0, z1=-0.62, inflate=0.24, knot=0.35, tails=(1.0, 0.75), knot_mat=None):
+    """WRAPPED SASH / OBI (RELL swordsmen): thick cloth band with horizontal wrap folds, a knot on the side
+    (knot = x in studs, 0 = centre) and two hanging tails with folds. Put it over the coat join (coat_skirt top)."""
+    c, s = R6['Torso']; zc = c[2] + (z0 + z1) / 2 * s[2] / 2; h = (z1 - z0) * s[2] / 2
+    out = [cloth(ch, name, 'Torso', mat, inflate=inflate, z0=z0, z1=z1, bunch=1.0, bunch_h=h + .1, thick=.08, lod=900)]
+    km = knot_mat or mat; fy = c[1] - s[1] / 2 - inflate - .06
+    out.append(blob(name + '_knot', (knot, fy - .08, zc), (.22, .14, .2), km, subdiv=1, segs=12))
+    for k, L in enumerate(tails):
+        x0 = knot + (-.08 if k == 0 else .1)
+        def T(v, u, x0=x0, L=L, k=k):
+            w = .2 - .04 * v; x = x0 + (u - .5) * w * 2 + (.06 if k else -.04) * v
+            return Vector((x, fy - .1 - .06 * v + .03 * math.sin(u * 6.3), zc - .1 - v * L))
+        out.append(_sheet(f'{name}_tail{k}', mat, [(T, 0, 1, 0, 1, 8, 4)], thick=.05, lod=200))
+    return out
+
 # ------------------------------------------------------------------ armour
 def face_plate(name, part, face, pts, mat, depth=0.08, lift=0.0, bevel=0.02, center=None, size=None, panel=0.0, panel_mat=None):
     """Extruded flat plate from a 2D polygon on a face of `part` (or of a custom box center/size).

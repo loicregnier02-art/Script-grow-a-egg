@@ -42,6 +42,26 @@ d'illustration du jeu), et les références de l'utilisateur `ref_char_r6_*.jpg`
   bloom léger, ciels bleus nuageux. Combat : fruits/pouvoirs (flammes, foudre, glace) en VFX stylisés épais.
 Les films (RELL Seas: The Movie 1-3, Not Movie 3) sont en jeu (Roblox) : mêmes règles, caméra cinématique.
 
+## RELL Seas — observations du round 6 (miniatures + images des vidéos YouTube et des films)
+
+Sources : miniatures `i.ytimg.com` (maxres + images hq1/hq2/hq3) des vidéos officielles, des films RELL Seas
+(Movie 1-3, Real Movie 3) et des showcases. Les pages YouTube elles-mêmes renvoient un CAPTCHA à
+l'environnement, et le wiki et les guides sont bloqués : seules ces images étaient accessibles.
+- **Manteaux énormes** : bien plus larges que le corps, pans jusqu'aux tibias, **plis peu nombreux, épais et
+  durs**, galons dorés sur tous les bords. Souvent portés **ouverts sur un torse nu musclé** (pecs et abdos
+  peints), ou **posés sur les épaules** sans enfiler les manches (amiraux, costume blanc à grande cape pâle).
+- **Étoles de fourrure** chunky en grosses touffes (rose, rouge, crème) autour du cou et sur les épaules.
+- **Chapeaux à large bord** (cowboy, capitaine), bords relevés, calotte creusée ; tricornes ; chapeaux de paille.
+- **Ceintures-écharpes enroulées** (obi) avec noeud et pans ; **hakama / pantalons bouffants** à bandes dorées ;
+  bottes larges ; ourlets de manteau déchirés chez les vagabonds.
+- **Cheveux** en grosses mèches peintes, souvent à pointes avec perles ou anneaux ; visages anime peints.
+- **VFX** : eau stylisée en **vagues enroulées** façon estampe (Hokusai), feu épais à cœur jaune, glace en éclats
+  nets, haki/aura en ondes sombres. Formes épaisses et graphiques, jamais de fils fins.
+- **Peinture** : aplats peints à la main, dégradés simples clair en haut / sombre en bas, 1 accent par perso.
+- Les films incluent des **séquences en anime 2D** : plans très composés, contre-plongées, gros plans de visage.
+Traduction dans le kit : `coat_skirt`, `mantle`, `fur_collar`, `wide_hat` et `sash_wrap` dans `rbx_r6kit.py`
+(exemple `example_admiral.py`, aperçu `images/example_admiral_preview.png` ; forme de `mantle` : `images/example_mantle_shape.jpg`). Protocole d'analyse d'image : `reference-analysis.md`.
+
 ## Ce que les références Solo Leveling permettent d'inférer
 
 Les contenus officiels de développement de Solo Leveling: ARISE décrivent :
