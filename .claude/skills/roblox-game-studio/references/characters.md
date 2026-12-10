@@ -86,3 +86,44 @@ Pour des PNJ secondaires : rig R6 de Studio + `BodyColors` + Classic Shirt/Pants
 Personnages **originaux** inspirés du style (silhouette, palette, vibe) ; pas de copie exacte de noms/symboles/designs.
 Si l'utilisateur veut un personnage d'anime précis : préviens une fois du risque de modération, puis fais une version
 "inspirée" (couleurs/attributs changés).
+
+
+## Règles d'implémentation et de validation supplémentaires
+
+La documentation ne crée pas de fonctionnalités. Inspecter le code avant d'appeler un helper. Le kit actuellement présent doit être vérifié pour confirmer les signatures exactes de `cloth`, `ring`, `face_plate`, `band`, `hair_cap`, `clump`, `bangs`, `flowing`, `braid`, `coat`, `sleeve`, `cape` et `Character.build`.
+
+### Plis de tissu
+- Distinguer les plis peints dans `toon()` des plis réellement sculptés dans la géométrie.
+- Les plis géométriques sont prioritaires sur les pans de manteau, revers, capuches et poignets qui doivent se détacher visiblement.
+- Placer les plis selon les points d'attache, la gravité, la compression et le sens du mouvement.
+- Éviter les ondulations répétitives ou les plis uniformes.
+- Si le générateur actuel ne sait pas créer le relief demandé, ajouter un helper réellement implémenté et un exemple Blender ; ne pas seulement ajouter une ligne dans le prompt.
+
+### Capuche et manteau
+- La capuche doit avoir une coque extérieure, une ouverture de visage, une épaisseur de bord et idéalement une doublure intérieure.
+- Les revers sont des panneaux distincts superposés au manteau, pas des bandes plates peintes.
+- Les pans avant doivent se séparer pour révéler la doublure ; le pan arrière doit former une silhouette continue.
+- Les poignets et manchettes doivent être des pièces distinctes avec une jonction propre aux manches.
+- Tester toutes ces pièces sur les poses R6 extrêmes.
+
+### Textures
+- Vérifier la sortie réelle de `Character.build` avant de promettre plusieurs atlas ou plusieurs textures.
+- Si plusieurs atlas 1024 sont nécessaires, implémenter une séparation par matériau/partie avec assignation Roblox vérifiée dans `R6Rig.luau`.
+- Contrôler l'orientation UV, la netteté, le padding et les coutures de texture.
+- Ne pas augmenter la résolution sans vérifier la taille mémoire et la qualité réelle à l'écran.
+
+### Rendu
+- Toujours produire une passe neutre sans VFX, une passe présentation et une passe gameplay.
+- La passe neutre décide si la géométrie est bonne. La lumière cinématique ne doit jamais masquer une mauvaise modélisation.
+
+
+## Nouveaux générateurs géométriques — version RELL Seas Tools
+
+Les fonctions ci-dessous sont réellement présentes dans `scripts/blender/rbx_character.py` :
+- `_premium_panel_mesh(...)` : panneaux textiles maillés avec relief de plis, épaisseur et ourlet.
+- `hood(name, part="Head", mat=..., lining=None, trim=None, ...)` : coque de capuche, ouverture faciale et doublure.
+- `premium_coat(name, mat, lining=None, trim=None, ...)` : manteau en panneaux séparés avec relief de plis.
+- `hair_premium(name, mat, style="swept", ...)` : coiffure en masses et mèches larges courbes.
+- `premium_materials(...)` : matériaux cohérents et différenciés.
+
+Ces fonctions ne remplacent pas le contrôle visuel. Le pipeline d'export actuel `Character.build()` bake toujours un atlas unique par personnage. Ne pas annoncer plusieurs atlas ou quatre textures automatiques tant que cette fonctionnalité n'a pas été codée et testée. Pour une texture plus nette, utiliser `atlas=2048` uniquement après avoir vérifié le budget mémoire, la taille du fichier et le rendu Roblox.

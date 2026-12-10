@@ -395,3 +395,295 @@ class Character:
             p.material_index = 1 if p.material_index in glow else 0
         obj.data.materials.clear(); obj.data.materials.append(final); obj.data.materials.append(glowm)
         print(f'[rbx] baked {out_png}')
+
+
+# ------------------------------------------------------------------ premium cloth / hood generators (v1)
+# v1 kept for compatibility. For main characters use rbx_premium.py (v2): built on the R6 base GLB, fit-checked,
+# hood with a real opening + rim, hair that hugs the skull. See example_shadow_mage_premium_v2.py.
+def _premium_panel_mesh(name, origin, width, length, mat, *,
+                        y_front=-0.64, y_back=-0.42, folds=5,
+                        fold_depth=0.075, flare=0.16, taper=0.10,
+                        nx=24, nz=28, thickness=0.045, hem=0.035,
+                        seed=11, smooth=True):
+    """Create a real, thick, draped cloth panel with non-uniform sculpted folds.
+
+    origin is the panel's top-centre in world coordinates. The panel hangs down -Z;
+    front is -Y. Fold ridges are baked into the mesh, not painted into a texture.
+    The panel is suitable for coat tails, tabards and robe fronts. It remains a
+    separate MeshPart when added to Character under the chosen R6 body part.
+    """
+    rnd = random.Random(seed)
+    origin = Vector(origin)
+    bm = bmesh.new()
+    grid = []
+    phase = rnd.uniform(-math.pi, math.pi)
+    for j in range(nz + 1):
+        v = j / nz
+        row = []
+        # Cloth widens toward the hem, with a subtle tailored taper and asymmetry.
+        half = width * 0.5 * (1.0 + flare * v - taper * (1.0 - v))
+        for i in range(nx + 1):
+            u = i / nx - 0.5
+            x = u * 2.0 * half
+            # A few broad folds, varied in phase/amplitude; no evenly repeated corrugation.
+            wave = (math.sin((u + 0.5) * math.pi * folds * 2.0 + phase + v * 1.4)
+                    + 0.32 * math.sin((u + 0.5) * math.pi * (folds + 1) * 2.0 - v * 2.1))
+            envelope = (0.22 + 0.78 * v) * (0.65 + 0.35 * math.cos(u * math.pi))
+            y = y_front + (y_back - y_front) * v + fold_depth * wave * envelope
+            # Gentle gravity bow and a slightly irregular hem.
+            y += 0.055 * math.sin(v * math.pi) * math.cos(u * math.pi * 1.5)
+            z = -length * v
+            if j == nz:
+                z += rnd.uniform(-hem, hem)
+            # y_front/y_back are already absolute (torso-centred): adding origin.y placed the tails 1.3 stud
+            # away from the body (bug of the first premium release)
+            row.append(bm.verts.new(Vector((origin.x + x, y, origin.z + z))))
+        grid.append(row)
+    for j in range(nz):
+        for i in range(nx):
+            bm.faces.new((grid[j][i], grid[j][i+1], grid[j+1][i+1], grid[j+1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    obj = _link(bpy.data.objects.new(name, me))
+    solid = obj.modifiers.new("cloth_thickness", "SOLIDIFY")
+    solid.thickness = thickness
+    solid.offset = 0.0
+    bevel = obj.modifiers.new("soft_hem_edges", "BEVEL")
+    bevel.width = min(0.018, thickness * 0.4)
+    bevel.segments = 2
+    if smooth:
+        for poly in obj.data.polygons:
+            poly.use_smooth = True
+    obj["rbx_geometry_type"] = "sculpted_cloth_panel"
+    obj["rbx_fold_count"] = folds
+    return assign(obj, mat)
+
+
+def hood(name, part="Head", mat=None, lining=None, trim=None,
+         width=1.48, depth=1.62, height=1.55, opening=0.48):
+    """Build a 3D hood shell around the R6 head, with a real face opening,
+    inner lining and optional raised rim. Front of the character is -Y.
+
+    All returned objects should be registered to the Head with Character.add().
+    """
+    if mat is None:
+        raise ValueError("hood() requires an outer cloth material")
+    c = at(part)
+    # Start from a UV shell and remove the front-facing cap to form a face aperture.
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=1,
+                                         location=c + Vector((0, 0.10, 0.13)))
+    outer = bpy.context.object
+    outer.name = name + "_outer"
+    outer.scale = (width * 0.5, depth * 0.5, height * 0.5)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bm = bmesh.new()
+    bm.from_mesh(outer.data)
+    # Open a generous front window while retaining crown, sides and back of the hood.
+    remove = []
+    for face in bm.faces:
+        center = face.calc_center_median()
+        if center.y < -opening and center.z > -0.12:
+            remove.append(face)
+    if remove:
+        bmesh.ops.delete(bm, geom=remove, context='FACES')
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(outer.data)
+    bm.free()
+    sol = outer.modifiers.new("hood_fabric_thickness", "SOLIDIFY")
+    sol.thickness = 0.055
+    sol.offset = 0.0
+    bev = outer.modifiers.new("hood_soft_edges", "BEVEL")
+    bev.width = 0.018
+    bev.segments = 2
+    for p in outer.data.polygons:
+        p.use_smooth = True
+    assign(outer, mat)
+    outer["rbx_geometry_type"] = "hood_shell_with_face_opening"
+    out = [outer]
+
+    # Inner lining: a slightly smaller shell, offset inward and clipped at the same face.
+    if lining:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=18, radius=1,
+                                             location=c + Vector((0, 0.115, 0.13)))
+        inner = bpy.context.object
+        inner.name = name + "_lining"
+        inner.scale = (width * 0.455, depth * 0.455, height * 0.455)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        bm = bmesh.new()
+        bm.from_mesh(inner.data)
+        remove = [f for f in bm.faces
+                  if f.calc_center_median().y < -opening * 0.92
+                  and f.calc_center_median().z > -0.12]
+        if remove:
+            bmesh.ops.delete(bm, geom=remove, context='FACES')
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(inner.data)
+        bm.free()
+        sol = inner.modifiers.new("lining_thickness", "SOLIDIFY")
+        sol.thickness = 0.025
+        assign(inner, lining)
+        inner["rbx_geometry_type"] = "hood_inner_lining"
+        out.append(inner)
+
+    # Face aperture rim follows the oval opening as a raised curve.
+    if trim:
+        curve = bpy.data.curves.new(name + "_rim_curve", type='CURVE')
+        curve.dimensions = '3D'
+        curve.resolution_u = 16
+        curve.bevel_depth = 0.035
+        curve.bevel_resolution = 3
+        spline = curve.splines.new('POLY')
+        pts = []
+        # U-shaped rim around the opening, left temple -> brow -> right temple -> chin.
+        for i in range(25):
+            t = i / 24
+            x = (t - 0.5) * width * 0.84
+            z = 0.34 + 0.42 * math.cos((t - 0.5) * math.pi)
+            y = -depth * 0.5 * math.sqrt(max(0.12, 1 - (x / (width * 0.5)) ** 2)) - 0.018
+            pts.append((c.x + x, c.y + y, c.z + z, 1))
+        spline.points.add(len(pts) - 1)
+        for p, co in zip(spline.points, pts):
+            p.co = co
+        rim_c = _link(bpy.data.objects.new(name + "_rim_c", curve))
+        dg = bpy.context.evaluated_depsgraph_get()
+        me = bpy.data.meshes.new_from_object(rim_c.evaluated_get(dg))
+        bpy.data.objects.remove(rim_c)
+        rim = _link(bpy.data.objects.new(name + "_rim", me))
+        assign(rim, trim)
+        out.append(rim)
+    return out
+
+
+def premium_coat(name, mat, lining=None, trim=None, length=1.65,
+                 width=2.08, folds=6, hood_mat=None, hood_lining=None):
+    """High-detail R6 coat assembly: shaped torso shell, two separated front tails,
+    one broad back tail, sculpted fold geometry, raised lapels, cuffs and optional hood.
+
+    This is a geometry generator (not a prompt preset). Register torso pieces with
+    Character.add('Torso', ...); register hood pieces separately to Head.
+    """
+    t = at("Torso")
+    out = []
+    # Tail panels sit just outside the R6 torso and have actual folded surfaces.
+    panel_w = width * 0.47
+    for side in (-1, 1):
+        x = side * width * 0.255
+        panel = _premium_panel_mesh(
+            f"{name}_front_tail_{'L' if side > 0 else 'R'}",
+            t + Vector((x, -0.625, -0.78)), panel_w, length, mat,
+            y_front=-0.70, y_back=-0.48, folds=max(3, folds - 1),
+            fold_depth=0.065, flare=0.22, taper=0.06,
+            seed=17 + side, nx=18, nz=30, thickness=0.055)
+        out.append(panel)
+        if lining:
+            # Thin contrasting inner edge panel; visible through the split and on motion.
+            inner = _premium_panel_mesh(
+                f"{name}_lining_{'L' if side > 0 else 'R'}",
+                t + Vector((x, -0.585, -0.80)), panel_w * 0.88, length * 0.985, lining,
+                y_front=-0.455, y_back=-0.43, folds=max(3, folds - 1),
+                fold_depth=0.025, flare=0.19, taper=0.06,
+                seed=31 + side, nx=16, nz=26, thickness=0.025)
+            out.append(inner)
+
+    back = _premium_panel_mesh(
+        name + "_back_tail", t + Vector((0, 0.57, -0.78)),
+        width * 0.98, length * 1.02, mat,
+        y_front=0.40, y_back=0.58, folds=folds,
+        fold_depth=0.09, flare=0.28, taper=0.04,
+        seed=23, nx=28, nz=32, thickness=0.06)
+    out.append(back)
+
+    # Layered lapels: broad curved strips, deliberately distinct from the torso shell.
+    for side in (-1, 1):
+        lapel = _premium_panel_mesh(
+            f"{name}_lapel_{side}", t + Vector((side * 0.34, -0.685, 0.92)),
+            0.48, 1.12, trim or mat,
+            y_front=-0.755, y_back=-0.67, folds=2,
+            fold_depth=0.018, flare=-0.08, taper=0.12,
+            seed=41 + side, nx=10, nz=18, thickness=0.045)
+        out.append(lapel)
+
+    # Raised collar layer, with a dark/lining accent behind the neck.
+    collar = rbox(name + "_raised_collar", t + Vector((0, 0.12, 0.98)),
+                  (1.48, 0.96, 0.38), trim or mat, 0.12, 4)
+    out.append(collar)
+    # A compact upper torso shell gives the coat a fitted, tailored silhouette.
+    shell_obj = rbox(name + "_upper_shell", t, (2.12, 1.16, 1.72), mat, 0.16, 5)
+    out.insert(0, shell_obj)
+    return out
+
+
+def hair_premium(name, mat, style="swept", count=18, length=0.95,
+                 width=0.42, seed=29, part="Head", accent=None):
+    """Create layered, broad anime hair locks with a scalp volume and controlled silhouette.
+    Unlike random needle spikes, each lock is a tapered, curved ribbon with a broad root,
+    a mid-lock ridge and a deliberate tip direction. Uses real mesh geometry.
+    """
+    rnd = random.Random(seed)
+    c = at(part)
+    out = [blob(name + "_scalp", c + Vector((0, 0.04, 0.16)),
+                (0.69, 0.70, 0.57), mat, subdiv=2, segs=24)]
+    # Back mass ensures the scalp is never visible between separated locks.
+    out.append(blob(name + "_back_mass", c + Vector((0, 0.34, -0.08)),
+                    (0.67, 0.42, 0.53), mat, subdiv=2, segs=20))
+    for i in range(count):
+        az = (2 * math.pi * i / count) + rnd.uniform(-0.10, 0.10)
+        root = c + Vector((0.48 * math.cos(az), 0.48 * math.sin(az), 0.40))
+        # Main silhouette direction: swept backwards and slightly down, with controlled variation.
+        side = 1 if math.cos(az) >= 0 else -1
+        if style == "long":
+            direction = Vector((0.28 * side, 0.58, -0.78))
+            L = length * rnd.uniform(1.0, 1.35)
+        elif style == "spiky":
+            direction = Vector((0.28 * side, 0.12, 0.95))
+            L = length * rnd.uniform(0.72, 1.08)
+        else:
+            direction = Vector((0.25 * side, 0.78, 0.36))
+            L = length * rnd.uniform(0.78, 1.12)
+        direction = (direction + Vector((rnd.uniform(-0.08, 0.08),
+                                         rnd.uniform(-0.08, 0.08),
+                                         rnd.uniform(-0.06, 0.06)))).normalized()
+        p0 = root
+        p1 = root + direction * (L * 0.34) + Vector((0, -0.02, 0.08))
+        p2 = root + direction * (L * 0.72) + Vector((0, 0.02, 0.02))
+        p3 = root + direction * L
+        # Smooth cubic curve sampled to give a shaped, tapered lock.
+        pts = []
+        for j in range(8):
+            t = j / 7
+            q = (1-t)**3*p0 + 3*(1-t)**2*t*p1 + 3*(1-t)*t*t*p2 + t**3*p3
+            pts.append(q)
+        widths = [width * (0.96 - 0.78 * (j / 7) ** 1.35) for j in range(8)]
+        lock = strand(f"{name}_lock_{i:02d}", pts, widths, accent or mat,
+                      thickness=0.58, center=c, segs=8, smooth=1)
+        out.append(lock)
+    # Broad fringe pieces frame the face; they are curved locks, not spikes.
+    for side in (-1, 1):
+        root = c + Vector((side * 0.30, -0.54, 0.50))
+        pts = [root,
+               root + Vector((side * 0.08, -0.13, -0.14)),
+               root + Vector((side * 0.18, -0.08, -0.36)),
+               root + Vector((side * 0.22, 0.02, -0.48))]
+        out.append(strand(f"{name}_fringe_{side}", pts,
+                          [0.40, 0.34, 0.22, 0.035], mat,
+                          thickness=0.62, center=c, segs=8, smooth=1))
+    return out
+
+
+def premium_materials(prefix="Premium", cloth="#17151d", lining="#49306b",
+                      metal="#9b8a73", leather="#30252a", glow="#8b55ff"):
+    """Consistent semi-realistic dark-fantasy material set with distinct roughness/metal response."""
+    return {
+        "cloth": painted(prefix + "_cloth", cloth, bottom="#08080d",
+                         ao=0.48, noise=0.025, rough=0.92, metal=0.0, lines=0.10),
+        "lining": painted(prefix + "_lining", lining, bottom="#171022",
+                          ao=0.36, noise=0.018, rough=0.78, metal=0.0),
+        "metal": painted(prefix + "_metal", metal, bottom="#39343b",
+                         ao=0.58, noise=0.025, rough=0.32, metal=0.72, edge=0.18),
+        "leather": painted(prefix + "_leather", leather, bottom="#100d12",
+                           ao=0.5, noise=0.04, rough=0.82, metal=0.0),
+        "glow": painted(prefix + "_glow", glow, bottom="#27134d",
+                        ao=0.2, noise=0.0, rough=0.28, metal=0.0, emit=1.0)
+    }

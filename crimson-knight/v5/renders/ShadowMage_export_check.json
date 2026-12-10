@@ -1,0 +1,166 @@
+{
+ "fbx": "ShadowMage.fbx",
+ "meshparts": {
+  "Right Arm": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Right Leg": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Torso": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Head": {
+   "tris": 846,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Left Arm": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Left Leg": {
+   "tris": 44,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Torso__coat": {
+   "tris": 4556,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Torso__lapels": {
+   "tris": 592,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Left Leg__coat_skirt": {
+   "tris": 2936,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Right Leg__coat_skirt": {
+   "tris": 2936,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Left Arm__sleeve": {
+   "tris": 2304,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Right Arm__sleeve": {
+   "tris": 2304,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Head__hood": {
+   "tris": 5796,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Head__hair": {
+   "tris": 2194,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Left Leg__shoe": {
+   "tris": 1032,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Right Leg__shoe": {
+   "tris": 1032,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  },
+  "Right Arm__dagger": {
+   "tris": 288,
+   "uv": true,
+   "mats": [
+    "ShadowMage_final",
+    "ShadowMage_glow"
+   ]
+  }
+ },
+ "errors": [],
+ "notes": [
+  "ShadowMage_atlas.png 2048px -> 1024 (Roblox limit), upload copy saved"
+ ],
+ "bounds": [
+  [
+   -2.183,
+   -1.002,
+   -0.007
+  ],
+  [
+   2.18,
+   0.993,
+   5.47
+  ]
+ ],
+ "textures": [
+  [
+   "ShadowMage_atlas.png",
+   2048,
+   2048,
+   true
+  ]
+ ],
+ "total_tris": 27036
+}
