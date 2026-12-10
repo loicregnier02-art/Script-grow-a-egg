@@ -19,7 +19,7 @@ beard_locks(): full beard / goatee + moustache with the same locks.
     ch.add('Head', 'hair', hairdo('hair', hm, style='long', seed=3))
     ch.add('Head', 'beard', beard_locks('beard', hm, length=.55))
 Coordinates: same as rbx_r6kit (faces -Y, left +X, head centre (0,0,4.5), head = 1.45 wide x 1.2 tall).
-Budget: ~230 tris per lock after the automatic LOD (o['lod']); a full long hairdo + beard ~ 12k tris, grooves are baked.
+Budget: ~200 tris per lock after the automatic LOD (o['lod']); a full long hairdo + beard ~ 12k tris, grooves are baked.
 """
 import bpy, bmesh, math, random
 from mathutils import Vector
@@ -141,7 +141,7 @@ def _resample(pts, n):
 
 # ------------------------------------------------------------------ lock mesh
 def lock(name, pts, width, mat, thick=0.32, grooves=3, groove=0.35, fork=0.22, swell=0.25, tip_w=0.35, cup=0.25,
-         rings=14, cols=9, lid=None, lod=230, flat_root=True):
+         rings=14, cols=9, lid=None, lod=200, flat_root=True):
     """One sculpted hair lock along `pts` (from comb()).
     width: root width (studs, 0.25-0.6); thick: thickness / width; grooves: strand clumps sculpted along the lock;
     groove: groove depth 0..0.6; fork: tip split depth (fraction of length, 0 = single point); swell: bulge after
@@ -227,7 +227,7 @@ def lock(name, pts, width, mat, thick=0.32, grooves=3, groove=0.35, fork=0.22, s
 def scalp(name, mat, part_x=None, crown=(0.0, 0.45), grow=0.035, nape=True):
     """Scalp shell under the locks (never a bald gap): skull surface grown by `grow`, front edge on the hairline.
     Its strands radiate from the parting / crown (attributes like a lock) so it reads as hair, not as a beret."""
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=1, location=HC)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=26, ring_count=14, radius=1, location=HC)
     o = bpy.context.object; o.name = name; me = o.data
     bm = bmesh.new(); bm.from_mesh(me)
     for v in bm.verts:

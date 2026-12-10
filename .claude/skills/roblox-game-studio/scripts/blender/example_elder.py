@@ -50,12 +50,12 @@ for side in ('Left', 'Right'):
     # oversized puffy sleeve that overhangs the arm, studded leather bracer below it
     ch.add(A, 'sleeve', [cloth(ch, 'slv' + side, A, shirt, inflate=.17, z0=-.28, folds=.5, bunch=.45, bunch_h=.5, puff=.2,
                                flare=.06, dome=.08, thick=.06),
-                         cloth(ch, 'brc' + side, A, leather, inflate=.12, z0=-.92, z1=-.36, bunch=.2, thick=.06),
+                         cloth(ch, 'brc' + side, A, leather, inflate=.12, z0=-.92, z1=-.36, bunch=.2, thick=.06, lod=1000),
                          ring('brcTop' + side, A, -.36, leather, h=.09, inflate=.15),
                          *buttons('stud' + side, A, stud, n=2, z=(-.5, -.78), r=.055, lift=.16)])
     Lg = f'{side} Leg'
     ch.add(Lg, 'boot', [cloth(ch, 'pnt' + side, Lg, pants, inflate=.08, z0=-.5, folds=.45, bunch=.8, bunch_h=.5, puff=.08),
-                        cloth(ch, 'boot' + side, Lg, boot, inflate=.08, z1=-.45, bunch=.3, bunch_h=.4, thick=.06),
+                        cloth(ch, 'boot' + side, Lg, boot, inflate=.08, z1=-.45, bunch=.3, bunch_h=.4, thick=.06, lod=1200),
                         ring('bootTop' + side, Lg, -.45, boot, h=.14, inflate=.11),
                         rbox('toe' + side, at(Lg, (0, -.52, -.86)), (1.08, .3, .28), boot, .1, 2)])
 ch.add('Head', 'hair', hairdo('hair', hairm, style='slick', seed=5, under=hairu, ponytail=1.3, tie_mat=leather))
