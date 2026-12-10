@@ -289,7 +289,7 @@ def preview(out_prefix, target=None, views=((35, 18), (-35, 18)), res=(800, 600)
     sun = bpy.data.objects.get('rbx_sun')
     if not sun:
         sun = _link(bpy.data.objects.new('rbx_sun', bpy.data.lights.new('rbx_sun', 'SUN')))
-        sun.data.energy = 2.6; sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+        sun.data.energy = 1.8; sun.rotation_euler = (math.radians(50), 0, math.radians(30))
     cam = bpy.data.objects.get('rbx_cam') or _link(bpy.data.objects.new('rbx_cam', bpy.data.cameras.new('rbx_cam')))
     cam.data.lens = 50; s.camera = cam
     paths = []
@@ -308,3 +308,91 @@ def out_dir():
     import sys
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     d = os.path.abspath(a[0] if a else 'out'); os.makedirs(d, exist_ok=True); return d
+
+def toon(name, base, shade=None, light=None, line='#140a10', folds=0.0, fold_axis='Z', fold_scale=3.0,
+         ink=0.6, rim=0.25, ao=0.5, grad=None, root=None, sheen=0.0, emit=0.0, rough=0.6, metal=0.0, seed=0.0):
+    """ANIME CEL-SHADED paint baked into the albedo (the look of the reference avatars / concept art).
+    3 flat tones (shade / base / light) from a fixed key light, ink lines in creases (concave edges) and on
+    fold strokes, light rim on convex edges, soft AO. Use for skin, cloth, armour, hair.
+      folds  : 0..1 painted cloth folds (dark strokes + light edge) running along fold_axis ('Z' = hanging cloth,
+               'X' = horizontal compression folds e.g. sleeves/pants bottoms).
+      grad   : 'attr' -> hair clumps: root colour at the root (attribute 'grad'=0) to base at the tip; sheen adds
+               the anime highlight band ("angel ring").
+    Same bake path as painted() (Emission -> bake)."""
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes; L = nt.links
+    def rgb(h): return hexcol(h)
+    def lighter(h, k): c = hexcol(h); return '#%02x%02x%02x' % tuple(int(255 * (c[i] + (1 - c[i]) * k)) for i in range(3))
+    def darker(h, k): c = hexcol(h); return '#%02x%02x%02x' % tuple(int(255 * c[i] * (1 - k)) for i in range(3))
+    shade = shade or darker(base, .45); light = light or lighter(base, .3)
+    out = N.new('ShaderNodeOutputMaterial'); geo = N.new('ShaderNodeNewGeometry')
+    def mixc(a, b, fac, blend='MIX'):
+        mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = blend
+        if isinstance(fac, (int, float)): mx.inputs['Factor'].default_value = fac
+        else: L.new(fac, mx.inputs['Factor'])
+        for sock, v in ((6, a), (7, b)):
+            if isinstance(v, tuple): mx.inputs[sock].default_value = v
+            else: L.new(v, mx.inputs[sock])
+        return mx.outputs[2]
+    def math_(op, a, b=None):
+        n = N.new('ShaderNodeMath'); n.operation = op
+        for i, v in enumerate((a, b)):
+            if v is None: continue
+            if isinstance(v, (int, float)): n.inputs[i].default_value = v
+            else: L.new(v, n.inputs[i])
+        return n.outputs[0]
+    # key light: front-top-left of the character (character faces -Y)
+    dp = N.new('ShaderNodeVectorMath'); dp.operation = 'DOT_PRODUCT'
+    L.new(geo.outputs['Normal'], dp.inputs[0]); dp.inputs[1].default_value = (0.35, -0.62, 0.70)
+    lit = math_('MULTIPLY_ADD', dp.outputs['Value'], 0.5); lit.node.inputs[2].default_value = 0.5
+    if grad == 'attr':  # hair: darken toward the root
+        at = N.new('ShaderNodeAttribute'); at.attribute_name = 'grad'
+        lit = math_('MULTIPLY', lit, math_('ADD', math_('MULTIPLY', at.outputs['Fac'], 0.45), 0.55))
+    ramp = N.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'CONSTANT'; els = ramp.color_ramp.elements
+    els[0].position = 0.0; els[0].color = rgb(shade); els[1].position = 0.40; els[1].color = rgb(base)
+    e = els.new(0.84); e.color = rgb(light)  # top faces light, front base, back/underside shade
+    L.new(lit, ramp.inputs[0]); col = ramp.outputs[0]
+    if grad == 'attr' and root:
+        at2 = N.new('ShaderNodeAttribute'); at2.attribute_name = 'grad'
+        rr = N.new('ShaderNodeMapRange'); rr.inputs[1].default_value = 0.0; rr.inputs[2].default_value = 0.35
+        L.new(at2.outputs['Fac'], rr.inputs[0])
+        col = mixc(rgb(root), col, rr.outputs[0])
+    if sheen and grad == 'attr':  # angel-ring highlight band across the clumps
+        at3 = N.new('ShaderNodeAttribute'); at3.attribute_name = 'grad'
+        band = math_('SUBTRACT', 1.0, math_('MINIMUM', math_('MULTIPLY', math_('ABSOLUTE', math_('SUBTRACT', at3.outputs['Fac'], 0.3)), 9.0), 1.0))
+        col = mixc(col, rgb(lighter(base, .6)), math_('MULTIPLY', math_('MULTIPLY', band, sheen), math_('GREATER_THAN', lit, 0.45)))
+    tc = N.new('ShaderNodeTexCoord')
+    if folds:
+        mp = N.new('ShaderNodeMapping'); L.new(tc.outputs['Object'], mp.inputs['Vector'])
+        mp.inputs['Rotation'].default_value = (0, 0, 0) if fold_axis == 'Z' else (0, math.pi / 2, 0)
+        mp.inputs['Location'].default_value = (seed, seed * 1.7, 0)
+        wv = N.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'X'; wv.wave_profile = 'SAW'
+        wv.inputs['Scale'].default_value = fold_scale; wv.inputs['Distortion'].default_value = 1.3
+        wv.inputs['Detail'].default_value = 0.0; wv.inputs['Detail Scale'].default_value = 1.0
+        sp = N.new('ShaderNodeSeparateXYZ'); L.new(mp.outputs['Vector'], sp.inputs[0])
+        cb = N.new('ShaderNodeCombineXYZ'); L.new(math_('ADD', sp.outputs['X'], sp.outputs['Y']), cb.inputs['X'])
+        L.new(sp.outputs['Y'], cb.inputs['Y']); L.new(sp.outputs['Z'], cb.inputs['Z'])
+        L.new(cb.outputs[0], wv.inputs['Vector'])  # x+y: stripes on front/back AND side faces (no camo blobs)
+        nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = fold_scale * 0.35; nz.inputs['Detail'].default_value = 0.0
+        L.new(mp.outputs['Vector'], nz.inputs['Vector'])
+        mask = math_('GREATER_THAN', nz.outputs['Fac'], 0.5)  # folds come in patches (not everywhere)
+        dark = math_('MULTIPLY', math_('GREATER_THAN', wv.outputs['Fac'], 0.86), mask)
+        litk = math_('MULTIPLY', math_('LESS_THAN', wv.outputs['Fac'], 0.10), mask)
+        col = mixc(col, rgb(shade), math_('MULTIPLY', dark, folds))
+        col = mixc(col, rgb(light), math_('MULTIPLY', litk, folds * 0.8))
+    if ink:  # creases / plate seams -> dark ink, convex edges -> rim light
+        cr = N.new('ShaderNodeMapRange'); cr.inputs[1].default_value = 0.47; cr.inputs[2].default_value = 0.40
+        L.new(geo.outputs['Pointiness'], cr.inputs[0])
+        col = mixc(col, rgb(line), math_('MULTIPLY', cr.outputs[0], ink))
+    if rim:
+        cv = N.new('ShaderNodeMapRange'); cv.inputs[1].default_value = 0.53; cv.inputs[2].default_value = 0.60
+        L.new(geo.outputs['Pointiness'], cv.inputs[0])
+        col = mixc(col, rgb(lighter(light, .45)), math_('MULTIPLY', cv.outputs[0], rim))
+    if ao:
+        aon = N.new('ShaderNodeAmbientOcclusion'); aon.samples = 16; aon.inputs['Distance'].default_value = 0.35
+        stp = N.new('ShaderNodeValToRGB'); stp.color_ramp.interpolation = 'CONSTANT'
+        stp.color_ramp.elements[0].color = (1 - ao * .55,) * 3 + (1,); stp.color_ramp.elements[1].position = 0.55
+        L.new(aon.outputs['AO'], stp.inputs[0]); col = mixc(col, stp.outputs[0], 1.0, 'MULTIPLY')
+    em = N.new('ShaderNodeEmission'); L.new(col, em.inputs['Color']); L.new(em.outputs[0], out.inputs['Surface'])
+    m['rbx_rough'] = rough; m['rbx_metal'] = metal; m['rbx_emit'] = emit
+    return m

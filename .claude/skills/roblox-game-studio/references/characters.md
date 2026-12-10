@@ -1,46 +1,64 @@
-# Personnages R6 style Roblox/anime avec RELIEF
+# Personnages R6 style Roblox/anime — modélisés PAR-DESSUS l'avatar R6 de base
 
-Regarde : `images/ref_char_r6_1.jpg`, `ref_char_r6_2.jpg`, `ref_char_r6_3.jpg` (avatars R6 visés : pirate cache-œil,
-vieux barbu, tatouages éclairs), `ref_char_anime_1/2.jpg`, puis les sorties du kit `example_knight_preview.png`
-et `example_captain_preview.png`. Anti-référence : `antiref_bad_output_sheet.jpg` (blocs nus, plume en piques plates).
+Regarde : `images/ref_char_r6_1.jpg`, `ref_char_r6_2.jpg`, `ref_char_r6_3.jpg` (pirate cache-œil métal, vieux barbu à
+tresses, perso torse nu tatoué), `ref_char_anime_1/2.jpg`, puis les sorties du kit `example_knight_preview.png`
+(chevalier concept-art), `example_captain_preview.png` (pirate), `example_brawler_preview.png` (shonen).
+Anti-référence : `antiref_bad_output_sheet.jpg` (blocs nus, armure "gonflée", plume en fils).
 
-## Principe
+## Le workflow de l'utilisateur (ses vidéos) — à suivre, pas à réinventer
 
-Un personnage = les 6 parties R6 (blocs **arrondis**, proportions R6 exactes) + des **pièces en relief** (armure,
-manteau, manches, bottes, ceinture, cheveux, barbe, cape) qui dépassent du corps de 0.05-0.3 stud. Tout partage
-**une seule texture atlas** peinte (dégradé + AO + reflets d'arêtes). Visage = Decal anime.
+1. **Partir de l'avatar R6 de base** `assets/r6_base.glb` (tête Roblox ronde, blocs biseautés, proportions exactes).
+   On ne remodèle JAMAIS le corps : on construit dessus.
+2. **Vêtements = coques du corps** : on duplique la partie (torse, bras, jambe), on la gonfle de 0.04-0.15 stud, on coupe
+   en hauteur (manche courte, pantalon jusqu'à la cheville, bottes) et on donne une épaisseur → `cloth()`. Puis les
+   détails par-dessus : col/revers/ourlets (`ring`), boutons, bretelles (`strap`), ceinture à poches (`pouch_belt`),
+   écharpe (`scarf`), revers de veste et V de col (`face_plate`).
+3. **Armure = plaques plates extrudées et nettes** posées sur les faces (`face_plate` + formes `chevron`/`shield`),
+   bandes autour des membres (`band`, encoche en V), casque anguleux (`angular_helm` + `eye_slits` en `_glow`).
+   Pas d'armure "gonflée" ronde : arêtes vives, petit biseau, plusieurs couches superposées.
+4. **Cheveux = mèche par mèche** : une calotte (`hair_cap`) puis des mèches épaisses à facettes (`clump`) plantées sur le
+   crâne : `spiky` (shonen), `bangs` (frange), `flowing` (cheveux longs / plume / queue), `braid` (tresses), barbe =
+   `flowing` dirigé vers le bas depuis le menton. 20-40 mèches larges (0.3-0.75 stud) qui se chevauchent.
+5. **Peinture cel-shading anime** `toon()` (dans `rbx_blender.py`) : 3 tons plats (ombre/base/lumière), lignes d'encre
+   dans les creux, plis de tissu peints (`folds`, `fold_axis`), liseré clair sur les arêtes, dégradé racine→pointe et
+   reflet "anneau d'ange" pour les cheveux (`grad='attr'`, `root`, `sheen`). Cuit dans UN atlas.
+6. **Visage** = Decal anime (`decals.py`), **tatouages** = Decal sur le bras/torse.
 
-## Outil : `scripts/blender/rbx_character.py`
+## Outil : `scripts/blender/rbx_r6kit.py` (+ `rbx_character.py` pour `Character`, `rbox`, `at`, `build`)
 
 ```python
-from rbx_blender import reset, out_dir, painted
-from rbx_character import *
+from rbx_blender import reset, out_dir, toon
+from rbx_r6kit import *
 reset(); OUT = out_dir()
-skin = painted('skin', '#f2b98c', '#b9764e', ao=.5)
-hairm = painted('hair', '#f4f4f8', '#8d8fa3', grad='attr', ao=.45, lines=.3)   # grad='attr' : racine sombre -> pointe claire
-ch = Character('Name'); ch.body(torso=shirt, arms=skin, legs=pants, head=skin)
-ch.add('Torso', 'coat', coat('coat', coatm, trim=gold))        # pièce = "<Part>__<nom>" dans le FBX
-ch.add('Head', 'hair', hair('hair', hairm, style='spiky'))
-ch.build(OUT, atlas=1024, face=OUT + '/face.png')               # FBX + atlas + 3 vues preview
+skin = toon('skin', '#f0c79a', shade='#c48d60', light='#ffe0bd', ink=.2, rim=.1)
+pants = toon('pants', '#3a3026', shade='#1e1812', light='#5a4a3a', folds=.6)
+jack = toon('jacket', '#5d6a2e', shade='#333c14', light='#7f8c45', folds=.8, ink=.6)
+hair = toon('hair', '#d0642a', shade='#8a3412', light='#f09a5a', root='#5a1a08', grad='attr', sheen=.5)
+ch = Character('Pirate')
+base_body(ch, {'Torso': skin, 'Head': skin, 'arms': skin, 'legs': pants})       # l'avatar R6 de base
+ch.add('Torso', 'jacket', [cloth(ch, 'jk', 'Torso', jack, inflate=.08, z0=-1.15), ring('collar', 'Torso', .92, jack)])
+ch.add('Head', 'hair', hair_cap('cap', hair) + flowing('back', hair, root=HEAD_C + Vector((0, .45, .2)),
+       direction=(0, .3, -1), count=18) + bangs('fr', hair))
+ch.build(OUT, atlas=1024, face=OUT + '/face.png')                                  # FBX + atlas + 3 vues
 ```
-Pièces : `rbox` (bloc arrondi), `plate` (plaque avec liseré + panneau en creux), `rivets`, `shell` (gaine autour d'un
-membre), `pauldron` (épaulière à lames + pics), `belt` (`pad` si par-dessus un manteau), `strap`, `cape` (plis, bord
-déchiré), `helmet`, `coat` (revers, col, pans), `sleeve` (manche bouffante + revers), `boots`, `hair`
-(`spiky` shonen / `swept` / `messy` / `long`), `beard`, `eyepatch`, `mane` (plume/crinière/fourrure), `strand` (1 mèche).
-Noms finissant par `_glow` → Neon en jeu (yeux, runes). Exemples testés : `example_knight.py` (armure complète,
-plume en vraies mèches, cape), `example_captain.py` (cheveux, barbe, cache-œil, manteau en relief, visage).
+Repère : 1 unité = 1 stud, le perso regarde **-Y**, sa GAUCHE = +X, sol z=0, centre tête `HEAD_C` (0,0,4.5).
+`part` relatif : z -1 (bas) .. 1 (haut) de la partie. `face_plate(name, part, face, pts2D, mat, depth, lift)` :
+`face` = front/back/left/right/top, points 2D en coordonnées de la face (-1..1).
+Exemples testés à copier : `example_knight.py` (armure anguleuse cramoisie, plume rouge en mèches, yeux lumineux,
+cape déchirée), `example_captain.py` (veste olive, écharpe rouge, bretelles, ceinture à poches, cache-œil métal,
+cheveux longs roux + barbe), `example_brawler.py` (cheveux en pics, gi ouvert, ceinture nouée, pantalon large).
+Pour un vieux maître barbu : `example_captain` + `braid()` dans la barbe et les cheveux, couleurs grises.
+`rbx_character.py` reste utile pour : `cape`, `pauldron`, `helmet`, `mane`, `rivets`, `plate`.
 
-## Règles de qualité (ce qui a été raté avant)
+## Règles de qualité (ce que l'utilisateur a refusé)
 
-- **Cheveux / fourrure / plume = MÈCHES LARGES** (0.4-0.8 stud) qui se chevauchent, 20-45 mèches, un volume de racine,
-  gravité, dégradé racine→pointe (`grad='attr'`). Jamais de cônes fins ni de fils.
-- **Armure détaillée** : chaque plaque a un liseré (trim) + un panneau en creux ; épaulières en 2-3 lames ; rivets ;
-  gorgerin, tassettes, genouillères, solerets ; couleurs : base + sombre + métal doré, reflets d'arêtes `edge .4-.6`.
-- **Vêtements en relief** : manteau = coque + revers + col + pans ; manches avec revers ; bottes avec semelle et
-  rabat ; ceinture/écharpe par-dessus. Le plat peint seul (Classic Shirt) ne suffit pas pour un perso principal.
-- **Rond Roblox** : biseaux 0.12-0.3, tête très arrondie (0.32), pas d'arêtes vives.
-- Budget : < 20k tris par MeshPart, 10-25k au total ; atlas 1024.
-- Relis les 3 vues (Read) ; corrige une fois si nécessaire.
+- **Base R6 visible et respectée** : tête ronde Roblox, proportions R6 ; les vêtements suivent le corps (+0.04-0.15).
+- **Relief partout** : au moins 3 niveaux superposés (corps → vêtement → détails : col, boutons, sangles, poches, plaques).
+- **Cheveux/plume** : mèches épaisses à facettes, volume à la racine, pointes nettes ; jamais de fils ni de cônes fins.
+- **Armure** : plaques nettes multicouches, V/chevrons, encoches, liserés ; couleurs base + ombre + clair + glow.
+- **Peinture** : `toon()` avec `folds` sur le tissu et `ink` ; palette 3-4 couleurs + accent ; pas de couleurs délavées.
+- Budget : 6-15k tris par perso, < 20k par MeshPart, atlas 1024.
+- Relis les 3 vues (Read) en les comparant à l'image de référence ; corrige une fois si besoin.
 
 ## Visage et tatouages : `scripts/tools/decals.py`
 

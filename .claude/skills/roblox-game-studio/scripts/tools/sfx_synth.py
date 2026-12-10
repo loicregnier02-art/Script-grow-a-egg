@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Procedural game SFX (no samples, no licence issues). Writes .ogg (via ffmpeg) or .wav.
 
-usage: python3 sfx_synth.py OUT_DIR [name ...] [--seed N] [--wav]     (no names = all)
+usage: python3 sfx_synth.py OUT_DIR [name ...] [--seed N] [--wav] [--sheet]     (no names = all)
+--sheet : spectrogram + loudness/peak/length report PNG (you cannot hear: LOOK at it — punchy hit = bright
+          vertical transient at t=0 + dense low band that dies fast; mud = flat grey smear; hiss = bright top band).
 names: punch heavy_impact whoosh slash beam_charge beam_fire explosion sparkle coin
        egg_crack hatch_fanfare ui_click ui_pop level_up portal grab_thud ground_slam
        hit_light hit_heavy dash sword_swing sword_clash armor_clank wind_burst dark_riser
        summon_boom electric_crackle fire_burst blood_splat cape_flutter rock_debris
+       punch_anime kick_anime black_flash block parry body_fall footstep land_heavy teleport charge_up
 Variations: run with different --seed and pick the best; in Roblox randomise PlaybackSpeed 0.9-1.1.
 Pro rule: every important event = 3 layers (transient click/crack + body thump/whoosh + tail reverb/debris).
 The 'hit_heavy', 'summon_boom', 'dark_riser' sounds are already layered; combine others in Lua with Kit.sound.
@@ -38,10 +41,50 @@ def verb(x, size=.6, mix=.25, tone=3500):
     ir = lp(rng.uniform(-1, 1, int(SR * size)), tone) * np.exp(-np.arange(int(SR * size)) / (SR * size / 6))
     L = len(x) + len(ir); w = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)
     w /= np.max(np.abs(w)) + 1e-9; y = np.pad(x, (0, len(ir))); return (1 - mix) * y + mix * w
+def tail(x, ms=6):
+    """Fade the last ms to 0: a layer that stops abruptly = audible click (vertical line on the spectrogram)."""
+    k = min(len(x), int(SR * ms / 1000)); x = np.array(x, float)
+    if k > 1:
+        x[-k:] *= np.linspace(1, 0, k) ** 2
+    return x
 def mix(*parts):
-    n = max(len(p) for p in parts); return sum(np.pad(p, (0, n - len(p))) for p in parts)
+    n = max(len(p) for p in parts); return sum(np.pad(tail(p), (0, n - len(p))) for p in parts)
 def at(x, delay): return np.pad(x, (int(SR * delay), 0))
 def dist(x, k=3): return np.tanh(k * x) / np.tanh(k)
+
+def _fft_filter(x, resp):
+    L = 1 << int(np.ceil(np.log2(len(x) + 1))); X = np.fft.rfft(x, L); f = np.fft.rfftfreq(L, 1 / SR)
+    return tail(np.fft.irfft(X * resp(np.maximum(f, 1e-3)), L)[:len(x)])
+def lpf(x, fc, order=4): return _fft_filter(x, lambda f: 1 / np.sqrt(1 + (f / fc) ** (2 * order)))
+def hpf(x, fc, order=4): return _fft_filter(x, lambda f: 1 / np.sqrt(1 + (fc / f) ** (2 * order)))
+def bpf(x, lo, hi, order=4): return hpf(lpf(x, hi, order), lo, order)
+def pink(d):
+    """Pink noise (-3 dB/oct): fuller, less hissy than white noise for bodies, wind, debris."""
+    return _fft_filter(rng.standard_normal(int(SR * d)), lambda f: 1 / np.sqrt(f / 20)) * 6
+def thump(d, f0, f1, decay, click=.3):
+    """Kick-drum body: fast pitch drop + tiny click. The core of every punchy hit."""
+    x = t(d); f = f1 + (f0 - f1) * np.exp(-x * 38); y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x / decay)
+    return mix(y, hpf(noise(.004), 4000) * click)
+
+def compress(x, thr=.3, ratio=4, att=.002, rel=.08):
+    """Feed-forward compressor (peak envelope). Keeps the transient, lifts the body = 'punch'."""
+    a, r = np.exp(-1 / (SR * att)), np.exp(-1 / (SR * rel)); e = 0.0; g = np.empty_like(x); ax = np.abs(x)
+    for i in range(len(x)):
+        c = a if ax[i] > e else r; e = c * e + (1 - c) * ax[i]
+        g[i] = 1.0 if e <= thr else (thr + (e - thr) / ratio) / e
+    return x * g
+def master(x, wide=.12):
+    """Mastering for game SFX: compress, normalise the LOUDEST 50 ms to -10 dBFS RMS, soft-limit to -1 dBFS,
+    decorrelated stereo room (wide=0 -> mono, for UI). Returns (n, 2)."""
+    x = compress(x / (np.max(np.abs(x)) + 1e-9))
+    w = int(SR * .05); rms = np.sqrt(np.convolve(x ** 2, np.ones(w) / w, 'same')).max() + 1e-9
+    x = x * (10 ** (-10 / 20) / rms); x = np.tanh(x / .89) * .89
+    if wide <= 0:
+        return np.stack([x, x], 1)
+    side = [lpf(np.convolve(x, rng.standard_normal(int(SR * .03)) * np.exp(-np.arange(int(SR * .03)) / (SR * .008)))[:len(x)], 6000)
+            for _ in range(2)]
+    side = [sd / (np.max(np.abs(sd)) + 1e-9) * wide for sd in side]
+    out = np.stack([x + side[0], x + side[1]], 1); return out / max(1, np.max(np.abs(out)) / .89)
 
 def punch():
     body = sine_sweep(.25, 160, 45) * env(int(SR * .25), .002, .08)
@@ -191,23 +234,98 @@ def rock_debris():
         out = mix(out, at(c, rng.uniform(0, .9) ** 1.5))
     return mix(lp(noise(.8), 300) * env(int(SR * .8), .01, .3) * .6, out)
 
+def punch_anime():
+    """Battlegrounds punch: snap + mid 'thwack' + sub thump + bone crunch, very short room."""
+    snap = hpf(noise(.015), 3500) * env(int(SR * .015), .0002, .003)
+    thwack = dist(bpf(pink(.12), 800, 3200) * env(int(SR * .12), .0005, .03), 4) * 1.3
+    body = thump(.35, 260, 48, .09)
+    crunch = bpf(noise(.06), 1800, 7000) * (rng.uniform(0, 1, int(SR * .06)) > .55) * env(int(SR * .06), .0005, .015) * .9
+    return verb(dist(mix(snap * 1.2, thwack, body * 1.1, at(crunch, .004)), 2.5), .35, .12, 2500)
+def kick_anime():
+    sw = lpf(hpf(pink(.16), 300), 3000) * np.sin(np.pi * t(.16) / .16) ** 2 * .6
+    return mix(sw, at(punch_anime() * 1.1, .12), at(thump(.5, 120, 36, .16) * .7, .12))
+def black_flash():
+    """Black-Flash style: reverse suck-in, distorted electric crack, heavy sub drop, red-hot sizzle tail."""
+    crack = mix(*[at(hpf(rng.uniform(-1, 1, L), 2000) * env(L, .0002, L / SR / 4), rng.uniform(0, .05))
+                  for L in rng.integers(300, 3000, 12)])
+    sub = thump(1.2, 140, 30, .3, click=0) * 1.4
+    mid = dist(bpf(pink(.3), 200, 1500) * env(int(SR * .3), .0005, .07), 6)
+    sizzle = bpf(noise(1.2), 3000, 9000) * (rng.uniform(0, 1, int(SR * 1.2)) > .8) * env(int(SR * 1.2), .01, .35, 3) * .35
+    hit = verb(dist(mix(crack * 1.2, sub, mid, sizzle), 3), 1.1, .22, 3000)
+    return mix(reverse_swell(mix(crack, mid) * .5, .45), at(hit, .45))
+def block():
+    """Blocked hit: muffled knock (mid 300-1500 Hz, audible on phones) + cloth + low thud, no crack."""
+    knock = dist(bpf(pink(.08), 300, 1500) * env(int(SR * .08), .0005, .02), 3)
+    return mix(knock * 1.2, lpf(thump(.25, 200, 70, .05), 900), bpf(pink(.12), 900, 3500) * env(int(SR * .12), .002, .03) * .35)
+def parry():
+    ting = metal(1.4, 1900, decay=.9) * .7
+    flash = hpf(noise(.03), 5000) * env(int(SR * .03), .0002, .006)
+    return verb(mix(flash, ting, punch_anime() * .4), .8, .25, 6000)
+def body_fall():
+    a = lpf(thump(.4, 110, 45, .1), 1200); b = bpf(pink(.25), 150, 1500) * env(int(SR * .25), .003, .07)
+    return mix(a, b * .7, at(lpf(thump(.3, 90, 40, .07), 900) * .6, .14), at(rock_debris() * .15, .05))
+def footstep():
+    return mix(bpf(pink(.09), 120, 2500) * env(int(SR * .09), .001, .02), lpf(thump(.12, 120, 60, .03, 0), 800) * .5)
+def land_heavy():
+    return mix(lpf(thump(.8, 140, 30, .25), 1500) * 1.3, bpf(pink(.5), 80, 1200) * env(int(SR * .5), .002, .12),
+               at(rock_debris() * .35, .03))
+def teleport():
+    d = .35; x = t(d) / d; zap = lp(hpf(noise(d), 1500), 2000 + 12000 * (1 - x)) * env(int(SR * d), .002, .08)
+    blip = sine_sweep(.18, 2400, 300, .5) * env(int(SR * .18), .001, .05) * .5
+    return verb(mix(zap, blip, at(thump(.2, 300, 80, .04) * .5, .01)), .5, .25, 6000)
+def charge_up():
+    d = 1.6; x = t(d) / d; f = 80 + 900 * x ** 2
+    tone = sum(np.sin(2 * np.pi * np.cumsum(f * k) / SR) / k for k in (1, 2, 3.01)) * x ** 1.5 * .3
+    air = lp(hpf(pink(d), 500), 800 + 9000 * x ** 2) * x ** 2 * .9
+    crackle = hpf(noise(d), 4000) * (rng.uniform(0, 1, int(SR * d)) > .985) * x * .8
+    return verb(mix(tone, air, crackle), .6, .2, 5000)
+
 ALL = {k: v for k, v in globals().items() if callable(v) and k in __doc__.split('names:')[1].split('Variations')[0].split()}
 
-def write(x, path, as_wav):
-    x = x / (np.max(np.abs(x)) + 1e-9) * .89
-    fade = min(len(x), int(SR * .01)); x[-fade:] *= np.linspace(1, 0, fade)
+UI = {'ui_click', 'ui_pop', 'coin', 'level_up', 'sparkle'}
+
+def write(x, path, as_wav, wide=.12):
+    x = master(x, wide)
+    fade = min(len(x), int(SR * .01)); x[-fade:] *= np.linspace(1, 0, fade)[:, None]
     wav = path + '.wav'
     with wave.open(wav, 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes())
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes())
     if as_wav:
-        return wav
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-c:a', 'libvorbis', '-q:a', '5', path + '.ogg'], check=True)
-    os.remove(wav); return path + '.ogg'
+        return wav, x
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-c:a', 'libvorbis', '-q:a', '6', path + '.ogg'], check=True)
+    os.remove(wav); return path + '.ogg', x
+
+def report(items, out):
+    """Spectrogram strip per sound (log freq 40 Hz..16 kHz, 0..1.5 s) + numbers. Read the PNG."""
+    from PIL import Image, ImageDraw
+    W, H, rows = 600, 120, []
+    for name, x in items:
+        m = x.mean(1); n = 1024; hop = 256; frames = max(1, (len(m) - n) // hop)
+        S = np.abs(np.array([np.fft.rfft(m[i * hop:i * hop + n] * np.hanning(n)) for i in range(frames)])) + 1e-9
+        db = np.clip((20 * np.log10(S / S.max()) + 70) / 70, 0, 1)
+        fq = np.fft.rfftfreq(n, 1 / SR); ys = np.geomspace(40, 16000, H)[::-1]
+        img = np.array([np.interp(ys, fq, col) for col in db]).T
+        cols = int(W * min(1, len(m) / SR / 1.5)); img = np.array(Image.fromarray((img * 255).astype(np.uint8)).resize((max(cols, 1), H)))
+        rgb = np.zeros((H, W, 3), np.uint8); v = img / 255.0
+        rgb[:, :cols] = (np.stack([v ** .7, v ** 1.6, v ** 3], -1) * 255).astype(np.uint8)
+        peak = 20 * np.log10(np.abs(x).max() + 1e-9); rms = 20 * np.log10(np.sqrt((m ** 2).mean()) + 1e-9)
+        cen = float((fq[None] * S).sum() / S.sum())
+        im = Image.fromarray(rgb); d = ImageDraw.Draw(im)
+        d.text((4, 3), f'{name}  {len(m) / SR:.2f}s  peak {peak:.1f} dB  rms {rms:.1f} dB  centroid {cen:.0f} Hz', fill=(255, 255, 255))
+        rows.append(im)
+    sh = Image.new('RGB', (W, (H + 4) * len(rows)), (20, 20, 24))
+    for i, im in enumerate(rows):
+        sh.paste(im, (0, i * (H + 4)))
+    p = os.path.join(out, '_spectro.png'); sh.save(p); return p
 
 if __name__ == '__main__':
-    args = sys.argv[1:]; as_wav = '--wav' in args; args = [a for a in args if a != '--wav']
+    args = sys.argv[1:]; as_wav = '--wav' in args; sheet = '--sheet' in args
+    args = [a for a in args if a not in ('--wav', '--sheet')]
     if '--seed' in args:
         i = args.index('--seed'); rng = np.random.default_rng(int(args[i + 1])); del args[i:i + 2]
-    out = args[0] if args else 'sfx'; os.makedirs(out, exist_ok=True)
+    out = args[0] if args else 'sfx'; os.makedirs(out, exist_ok=True); done = []
     for name in (args[1:] or ALL):
-        print('wrote', write(ALL[name](), os.path.join(out, name), as_wav))
+        p, x = write(ALL[name](), os.path.join(out, name), as_wav, 0 if name in UI else .12); done.append((name, x))
+        print('wrote', p)
+    if sheet:
+        print('sheet', report(done, out))

@@ -29,6 +29,7 @@ FPS, F1 = 24, 240
 rnd = random.Random(5)
 VFX = os.path.join(HERE, 'vfx')
 CHARS = os.path.abspath(os.environ.get('CHARS_DIR', os.path.join(HERE, 'chars')))
+ANIMS = os.path.abspath(os.environ.get('ANIMS_DIR', os.path.join(HERE, 'anims')))
 P = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0]], float)   # Roblox (x, y up, -z avant) -> Blender (x, z up, -y avant)
 def rb(v): return Vector(P @ np.asarray(v, float))
 def fr(t): return int(round(t * FPS)) + 1
@@ -56,7 +57,7 @@ def load_char(name, glow_strength):
     objs = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
     img = bpy.data.images.load(os.path.join(CHARS, f'{name}_atlas.png'))
     base = bpy.data.materials.new(name + '_m'); base.use_nodes = True; nt = base.node_tree
-    b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .45; b.inputs['Metallic'].default_value = .15
+    b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = float(os.environ.get('CHAR_ROUGH', .45)); b.inputs['Metallic'].default_value = float(os.environ.get('CHAR_METAL', .15)); b.inputs['Specular IOR Level'].default_value = float(os.environ.get('CHAR_SPEC', .5))
     tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; nt.links.new(tx.outputs[0], b.inputs['Base Color'])
     glow = bpy.data.materials.new(name + '_glow'); glow.use_nodes = True; nt = glow.node_tree
     g = nt.nodes['Principled BSDF']; tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img
@@ -77,12 +78,21 @@ def load_char(name, glow_strength):
         for o in pieces:
             mw = o.matrix_world.copy(); o.parent = e; o.matrix_world = mw
         joints[part] = e
+    face = os.path.join(CHARS, f'{name}_face.png')
+    if os.path.exists(face) and 'Head' in joints:  # visage anime = Decal (face avant de la tête)
+        bpy.ops.mesh.primitive_plane_add(size=1.2, location=(0, -.615, 4.52), rotation=(math.pi / 2, 0, 0))
+        fp = bpy.context.object; fp.name = f'{name}:face'
+        fm = bpy.data.materials.new(name + '_face'); fm.use_nodes = True; fm.blend_method = 'CLIP'
+        nt = fm.node_tree; b = nt.nodes['Principled BSDF']; tx = nt.nodes.new('ShaderNodeTexImage')
+        tx.image = bpy.data.images.load(face); nt.links.new(tx.outputs['Color'], b.inputs['Base Color'])
+        nt.links.new(tx.outputs['Alpha'], b.inputs['Alpha']); b.inputs['Roughness'].default_value = .6
+        fp.data.materials.append(fm); fp.parent = joints['Head']; fp.matrix_parent_inverse = joints['Head'].matrix_world.inverted()
     return joints, glow
 
 
 def drive(joints, spec_file, pos, yaw):
     """Échantillonne l'anim comme Roblox (easing + slerp) et clé chaque membre à chaque frame."""
-    spec = json.load(open(os.path.join(HERE, 'anims', spec_file)))
+    spec = json.load(open(os.path.join(ANIMS, spec_file)))
     tr = RA.Track(spec, RA.load_library())
     rootR = RA.euler(0, yaw, 0); rootp = np.array(pos, float) + [0, RA.HIP, 0]
     for f in range(1, F1 + 1):

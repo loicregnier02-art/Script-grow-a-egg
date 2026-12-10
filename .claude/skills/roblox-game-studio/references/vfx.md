@@ -22,7 +22,8 @@ python3 vfx_textures.py /tmp/check --sheet      # planche de contrôle (Read des
 ```
 Colorées (palette `red blue purple gold green white dark fire` : bord sombre → corps saturé → cœur blanc) :
 `slash` (croissant effilé, bord brillant), `impact` (étoile irrégulière), `spark` (étincelle étirée), `lightning`,
-`magic_circle` (cercle runique), `fire_flipbook`, `aura_flipbook` (4x4). Blanches à teinter : `wind`, `wind_ring`,
+`magic_circle` (cercle runique), `fire_flipbook`, `aura_flipbook` (4x4), `energy_flipbook` (4x4 : volutes d'énergie
+à **contour d'encre noir** et cœur blanc, style "Black Flash" ; LightEmission 0 sinon le noir disparaît). Blanches à teinter : `wind`, `wind_ring`,
 `shock_soft`, `smoke_flipbook` (4x4), `dust`, `glow`, `sparkle`, `ring`, `speedlines`, `cracks` (sombre, sol), `blood`, `spiral`.
 Nom de fichier = clé dans `Config.Assets.Images` (ex. `slash_purple`, `wind`). Ne génère que ce que les recettes utilisent.
 
@@ -36,12 +37,13 @@ Nom de fichier = clé dans `Config.Assets.Images` (ex. `slash_purple`, `wind`). 
 | `VFX.dome(cf, color, size, t)` | coque ForceField translucide qui gonfle (dôme de vent / onde de choc) |
 | `VFX.crater(pos, radius, n, debris)` | anneau de rochers (matériau du sol) qui jaillit + débris physiques + fissures |
 | `VFX.aura(part, tex, color, dark)` | aura continue (flipbook), renvoie `stop()` |
+| `VFX.energyFist(limb, palette)` | énergie qui enveloppe le poing/pied (bas du membre) pendant l'anticipation, renvoie `stop()` ; à couper au marqueur `Hit` puis `VFX.play("BlackFlash", cf, chars, palette)` |
 | `VFX.impactFrame(chars)` | 2 frames silhouettes noires/blanches + scène brûlée |
 | `VFX.grade(sat, tint, contrast, t)` / `resetGrade` / `flash` | étalonnage (désaturé gris, violet sombre…) |
 | `VFX.titleCard(text, sub, color)` | bandes noires + titre qui claque ("ARISE", nom de l'attaque) |
 | `VFX.speedLines`, `VFX.shake`, `VFX.hitStop` | lignes de vitesse écran, secousse, gel des tracks |
 
-Recettes incluses : `HitLight`, `HitHeavy`, `GroundSlam`, `Summon` (invocation d'ombre : désaturation violette,
+Recettes incluses : `HitLight`, `HitHeavy`, `BlackFlash` (éclairs rouges/noirs + volute d'énergie + impact frame), `GroundSlam`, `Summon` (invocation d'ombre : désaturation violette,
 cercle runique qui tourne, aura sombre, fumée noire, éclairs, puis à 1.4 s impact frame + dôme + onde au sol + braises +
 title card + shake). Nouvelle capacité = nouvelle entrée `VFX.RECIPES` dans un module du jeu, **pas** un nouveau script.
 Le serveur envoie un seul `FX` (`Net`) au marqueur d'anim ; chaque client appelle `VFX.play(nom, cf, ...)`.

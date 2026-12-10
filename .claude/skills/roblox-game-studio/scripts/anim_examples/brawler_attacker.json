@@ -1,0 +1,18 @@
+{
+  "name": "BrawlerCombo", "rig": "R6", "priority": "Action",
+  "keyframes": [
+    {"t": 0.00, "use": "CrossGuard", "ease": "Cubic/In"},
+    {"t": 0.12, "use": "DoubleWindUp", "ease": "Cubic/In"},
+    {"t": 0.20, "use": "Backhand", "ease": "Constant"},
+    {"t": 0.27, "use": "Backhand", "ease": "Cubic/In"},
+    {"t": 0.40, "use": "HammerUp", "ease": "Cubic/In"},
+    {"t": 0.48, "use": "HammerDown", "ease": "Constant"},
+    {"t": 0.56, "use": "HammerDown", "ease": "Cubic/Out"},
+    {"t": 0.66, "use": "ChargeLow", "ease": "Cubic/In"},
+    {"t": 0.74, "use": "HighKick", "ease": "Constant"},
+    {"t": 0.84, "use": "HighKick", "ease": "Cubic/InOut"},
+    {"t": 1.15, "use": "CrossGuard", "ease": "Cubic/Out"},
+    {"t": 1.40, "use": "CrossGuard"}
+  ],
+  "markers": [{"t": 0.20, "name": "Hit", "value": "1"}, {"t": 0.48, "name": "Hit", "value": "2"}, {"t": 0.74, "name": "Hit", "value": "launch"}]
+}

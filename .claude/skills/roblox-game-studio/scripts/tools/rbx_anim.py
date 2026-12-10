@@ -27,6 +27,9 @@ segment TO the next key: Linear Constant Cubic CubicV2 Elastic Bounce / In Out I
 R6 axes (parent space; +X right, +Y up, -Z forward). rx+ swings a limb forward/up (90 = arm straight
 forward, 180 = overhead); Right limb rz+ / Left limb rz- = out to the side; Torso rx- leans forward,
 ry+ turns left, pos moves the whole upper body (crouch = pos y -0.5..-1.2); Head rx- looks down.
+IK: instead of rot, a limb can take {"reach": [x, y, z], "twist": deg} = where its HAND/FOOT goes, in Torso space
+(torso centre 0, +X right, +Y up, -Z forward; e.g. punch [0.3, 0.6, -3.2], cross-block [-0.9, 1.1, -1.2] twist 90,
+high kick [0.4, 1.0, -2.8]). The tool aims the limb and detaches it as needed. "twist" also works with rot.
 pos on limbs DETACHES them from the socket (e.g. Right Arm pos [0.3, 0, -0.6] = arm pushed out and
 forward): use it, R6 has no elbows/knees, offsets are how pros fake extension and bent knees.
 """
@@ -119,10 +122,64 @@ def load_library():
 def mirror(pose):
     out = {}
     for j, v in pose.items():
-        rot, pos = (v, [0, 0, 0]) if isinstance(v, list) else (v.get('rot', [0, 0, 0]), v.get('pos', [0, 0, 0]))
         j2 = j.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')
+        if isinstance(v, dict) and 'reach' in v:
+            r = v['reach']; out[j2] = dict(v, reach=[-r[0], r[1], r[2]], twist=-v.get('twist', 0)); continue
+        rot, pos = (v, [0, 0, 0]) if isinstance(v, list) else (v.get('rot', [0, 0, 0]), v.get('pos', [0, 0, 0]))
         out[j2] = {'rot': [rot[0], -rot[1], -rot[2]], 'pos': [-pos[0], pos[1], pos[2]]}
+        if isinstance(v, dict) and v.get('twist'):
+            out[j2]['twist'] = -v['twist']
     return out
+
+# ------------------------------------------------------------------ IK: hand / foot targets ("reach")
+LIMB_IK = {  # joint point J (Torso space), hand/foot offset v from J at rest, visual pivot S (top of limb)
+    'Right Arm': ((1, .5, 0), (.5, -1.5, 0), (1.5, 1.0, 0)), 'Left Arm': ((-1, .5, 0), (-.5, -1.5, 0), (-1.5, 1.0, 0)),
+    'Right Leg': ((1, -1, 0), (-.5, -2, 0), (.5, -1.0, 0)), 'Left Leg': ((-1, -1, 0), (.5, -2, 0), (-.5, -1.0, 0))}
+
+def to_euler(R):
+    """Inverse of euler(): R = Rx Ry Rz (CFrame.Angles order) -> degrees."""
+    ry = math.asin(max(-1.0, min(1.0, R[0, 2])))
+    return [round(math.degrees(math.atan2(-R[1, 2], R[2, 2])), 2), round(math.degrees(ry), 2), round(math.degrees(math.atan2(-R[0, 1], R[0, 0])), 2)]
+
+def align(a, b):
+    """Smallest rotation matrix taking unit vector a to unit vector b."""
+    a, b = np.array(a, float) / np.linalg.norm(a), np.array(b, float) / np.linalg.norm(b)
+    v = np.cross(a, b); c = float(np.dot(a, b))
+    if c < -0.9999:
+        ax = np.cross(a, [1, 0, 0]) if abs(a[0]) < .9 else np.cross(a, [0, 0, 1]); ax /= np.linalg.norm(ax)
+        return 2 * np.outer(ax, ax) - I3
+    K = M([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return I3 + K + K @ K / (1 + c)
+
+def solve_limb(joint, val):
+    """{"reach": [x,y,z], "twist": deg, "max": studs} -> {"rot", "pos"}. reach = where the HAND / FOOT
+    (bottom centre of the limb) must be, in Torso space (+X character's right, +Y up, -Z forward; torso centre = 0).
+    The limb points from its shoulder/hip toward the target and is DETACHED (pos) by whatever is needed to land
+    exactly on it — that is the pro R6 trick. twist rolls the limb around its own length (shows its flat side)."""
+    J, v, S = (np.array(x, float) for x in LIMB_IK[joint]); H = np.array(val['reach'], float)
+    d = H - S
+    if np.linalg.norm(d) < 1e-3:
+        d = np.array([0, -1.0, 0])
+    R = align([0, -1, 0], d)
+    tw = math.radians(val.get('twist', 0))
+    if tw:
+        u = d / np.linalg.norm(d); K = M([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]])
+        R = (I3 + math.sin(tw) * K + (1 - math.cos(tw)) * K @ K) @ R
+    pos = H - (J + R @ v)
+    mx = val.get('max', 1.0)  # max detach in studs: farther targets are only approached (keeps limbs believable)
+    if np.linalg.norm(pos) > mx:
+        pos = pos / np.linalg.norm(pos) * mx
+    extra = np.array(val.get('pos', [0, 0, 0]), float)
+    return {'rot': to_euler(R), 'pos': [round(float(x), 3) for x in pos + extra]}
+
+def normalize(joint, val):
+    """Expand reach / twist into plain rot+pos."""
+    if isinstance(val, dict) and 'reach' in val:
+        return solve_limb(joint, val)
+    if isinstance(val, dict) and val.get('twist'):
+        R = euler(*val.get('rot', [0, 0, 0])) @ euler(0, val['twist'], 0)
+        return {'rot': to_euler(R), 'pos': val.get('pos', [0, 0, 0])}
+    return val
 
 def resolve(spec, lib):
     kfs = sorted(spec['keyframes'], key=lambda k: k['t'])
@@ -134,7 +191,7 @@ def resolve(spec, lib):
                 sys.exit(f'unknown pose "{u}" (library: {", ".join(sorted(lib))})')
             pose.update(mirror(lib[u]) if k.get('mirror') else lib[u])
         pose.update(k.get('pose', {}))
-        k['_pose'] = pose
+        k['_pose'] = {j: normalize(j, v) for j, v in pose.items()}
     return kfs
 
 def joint_transform(rig_rot, name, val):
@@ -351,15 +408,18 @@ def render_video(actors, out_path, duration, fps=30, size=(1080, 480), views=('f
     proc.stdin.close(); proc.wait()
     return reports
 
-def render_sheet(track, out_path):
+def render_sheet(track, out_path, cols=5, W=340):
+    """Keyframe poses, 2 views each (3/4 front over side), wrapped in rows of `cols` so they stay readable."""
     from PIL import Image, ImageDraw
-    W = 240; ks = track.kfs; img = Image.new('RGB', (W * len(ks), W * 2), (46, 46, 50)); d = ImageDraw.Draw(img)
+    ks = track.kfs; cols = min(cols, len(ks)); rows = (len(ks) + cols - 1) // cols
+    img = Image.new('RGB', (W * cols, W * 2 * rows), (46, 46, 50)); d = ImageDraw.Draw(img)
     for fi, k in enumerate(ks):
-        tr, _ = track.sample(k['t'])
+        tr, _ = track.sample(k['t']); gx, gy = fi % cols, fi // cols
         w = r6_world(tr, I3, np.array([0, HIP, 0.0]))
         for vi, view in enumerate(('front34', 'side')):
-            draw_view(d, [(w, PALETTES[0])], VIEWS[view], fi * W + W / 2, vi * W + W * 0.52, 30, np.array([0, 2.5, 0]))
-        d.text((fi * W + 6, 4), f"t={k['t']:.2f} {k.get('use', '') if isinstance(k.get('use', ''), str) else '+'.join(k['use'])}", fill=(235, 235, 235))
+            draw_view(d, [(w, PALETTES[0])], VIEWS[view], gx * W + W / 2, (gy * 2 + vi) * W + W * 0.55, W / 8, np.array([0, 2.5, 0]))
+        d.text((gx * W + 6, gy * 2 * W + 4), f"t={k['t']:.2f} {k.get('use', '') if isinstance(k.get('use', ''), str) else '+'.join(k['use'])}", fill=(235, 235, 235))
+        d.line([(gx * W, gy * 2 * W), (gx * W, (gy + 1) * 2 * W)], fill=(70, 70, 76))
     img.save(out_path); return out_path
 
 # ------------------------------------------------------------------ cli
