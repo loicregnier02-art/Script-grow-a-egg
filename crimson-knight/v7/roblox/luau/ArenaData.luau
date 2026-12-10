@@ -1,7 +1,7 @@
 --!strict
 -- GÉNÉRÉ par crimson-knight/v7/arena.py : ne pas éditer à la main (relancer le script).
 -- Arène de l'éveil (salle du trône) : pièces en coordonnées Roblox, centrées sur le cercle d'invocation
--- du tapis = (0, 0, 7) ; lanceur en (0, 0, 0) regardant -Z.
+-- du tapis = (0, 0, -7) ; lanceur en (0, 0, 0) regardant -Z (vers le trône).
 return {
 	materials = {
 		floor = { color = "#3a2326", material = "Slate", neon = false },
