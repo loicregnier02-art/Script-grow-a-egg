@@ -384,7 +384,8 @@ class Character:
         img.filepath_raw = out_png; img.file_format = 'PNG'; img.save()
         glow = {i for i, m in enumerate(obj.data.materials) if m.get('rbx_emit', 0) > 0}
         final = bpy.data.materials.new(self.name + '_final'); final.use_nodes = True
-        nt = final.node_tree; bsdf = nt.nodes['Principled BSDF']; bsdf.inputs['Roughness'].default_value = 0.6
+        nt = final.node_tree; bsdf = nt.nodes['Principled BSDF']; bsdf.inputs['Roughness'].default_value = 0.85
+        bsdf.inputs['Specular IOR Level'].default_value = 0.15  # Roblox Plastic-like: no white sheen washing colours
         tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; nt.links.new(tx.outputs[0], bsdf.inputs['Base Color'])
         glowm = bpy.data.materials.new(self.name + '_glow'); glowm.use_nodes = True
         gb = glowm.node_tree.nodes['Principled BSDF']; gb.inputs['Emission Strength'].default_value = 6

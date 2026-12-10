@@ -1,0 +1,13 @@
+{
+  "name": "BrawlerVictim", "rig": "R6", "priority": "Action2",
+  "keyframes": [
+    {"t": 0.00, "use": "Guard", "mirror": true, "ease": "Constant"},
+    {"t": 0.20, "use": "Stagger", "ease": "Cubic/Out"},
+    {"t": 0.40, "use": "Guard", "mirror": true, "ease": "Constant"},
+    {"t": 0.48, "use": "HitFront", "pose": {"Torso": {"rot": [-35, 10, 0], "pos": [0, -0.8, 0.3]}, "Head": [-30, 0, 0]}, "ease": "Cubic/Out"},
+    {"t": 0.70, "use": "Guard", "mirror": true, "ease": "Constant"},
+    {"t": 0.74, "use": "HitBig", "air": true, "ease": "Cubic/Out"},
+    {"t": 1.05, "use": "HitBig", "air": true, "ease": "Bounce/Out"},
+    {"t": 1.40, "use": "DownedSit"}
+  ]
+}

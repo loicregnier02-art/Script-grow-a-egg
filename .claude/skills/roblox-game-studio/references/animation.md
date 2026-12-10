@@ -17,25 +17,48 @@ ffmpeg -v error -i OUT/X.mp4 -vf "fps=4,scale=360:-1,tile=5x3" -frames:v 1 OUT/X
 - **Auto-plant** : chaque clé au sol corrige la hauteur du Torso pour que le pied le plus bas touche le sol.
   `"air": true` pour les sauts, projections, invocations qui sortent du sol (le preview cache ce qui est sous le sol).
 - Le rapport "contact sol" doit dire OK. Toujours lire la planche/vidéo avant de livrer, corriger, régénérer (max 2 itérations).
-- Bibliothèque `poses_r6.json` (28 poses, toutes déjà "détachées") : Rest Idle Guard JabExtend WindUp CrossExtend
-  Uppercut Hook KickFront KickSide Block HitFront HitBig LieBack Kneel SuperLand Crouch AirTuck Dash Grab
-  LiftOverhead Slam CommandForward SummonRaise PowerUp SwordReady SwordOverhead SwordSlashEnd.
+- Bibliothèque `poses_r6.json` (42 poses, toutes déjà "détachées") — classiques : Rest Idle Guard JabExtend WindUp
+  CrossExtend Uppercut Hook KickFront KickSide Block HitFront HitBig LieBack Kneel SuperLand Crouch AirTuck Dash Grab
+  LiftOverhead Slam CommandForward SummonRaise PowerUp SwordReady SwordOverhead SwordSlashEnd ;
+  **IK (reach/twist, style vidéos de réf)** : CrossGuard ForearmBlock DoubleWindUp Backhand HammerUp HammerDown
+  ElbowStrike HighKick SideKick AxeKickUp Lunge ChargeLow DownedSit Stagger.
   **Compose** (`"use": ["Guard", "JabExtend"]`) et surcharge ; ajoute une pose à la lib plutôt que répéter des chiffres.
-- Exemples testés : `anim_examples/combo_*.json` (combo boxe + victime), `anim_examples/summon_*.json`
-  (invocation : le lanceur lève la main, le soldat sort du sol à genoux, se relève ; marqueurs `Circle`, `Arise`, `Land`, `EyesGlow`).
+- Exemples testés : `anim_examples/brawler_*.json` (**le modèle à suivre**, rendu : `images/example_anim_brawler_frames.jpg` : garde croisée → double armé → revers →
+  marteau à deux mains → high kick qui lance la victime, qui finit assise au sol), `anim_examples/combo_*.json`
+  (boxe), `anim_examples/summon_*.json` (invocation : lanceur main levée, soldat qui sort du sol, marqueurs `Circle`, `Arise`, `Land`, `EyesGlow`).
 
 Repère (espace parent, degrés, CFrame.Angles X,Y,Z ; studs) : bras/jambe `rx+` = vers l'avant/haut (90 = tendu
 devant, 180 = au-dessus) ; Right `rz+` / Left `rz-` = écarter ; Torso `rx-` = pencher en avant, `ry+` = tourner à
 gauche, `pos` = déplacer tout le haut du corps ; Head `rx-` = baisser la tête.
 
-## La règle R6 : DÉTACHER les membres (`pos`)
+## La règle R6 : on ne PLIE pas, on DÉPLACE et on TOURNE les pièces
 
-R6 n'a ni coude ni genou. Les animateurs pros **décalent les membres de leur socket** avec `pos` sur le Motor6D :
-- coup de poing tendu : bras `pos [±0.3, 0.05, -1.0..-1.1]` (le bras part loin devant, détaché de l'épaule) ;
-- garde : bras ramenés devant le visage `pos [±0.3, 0.4, -0.5]` + `rot [80-90, 0, ±25-40]` ;
-- jambes écartées : `rot [±30-40, 0, ±28-42]` + `pos [±0.1, 0.25, 0]` → la jambe "plie" visuellement ;
-- bras qui s'écartent du corps (bloqué, puissance, choc) : `pos [±0.2-0.4, …]` vers l'extérieur.
-Si une clé a tous ses `pos` à 0 et des rotations < 20°, elle est raide : **refais-la**.
+R6 = 6 blocs rigides, ni coude ni genou. Un animateur R6 pro ne cherche pas à plier : il **décroche** le bloc de son
+socket, le **place** où la main/le pied doit être, et le **fait pivoter sur lui-même** pour montrer sa face plate.
+L'utilisateur l'exige : "au lieu de plier, déplacer les parties ; décoller le bras du torse ; le bras va se tourner".
+
+**Outil : `reach` (IK) — pense en "où va la main", pas en angles.**
+```json
+"Right Arm": {"reach": [0.3, 0.6, -3.2]}                 // direct : poing loin devant, bras décroché de l'épaule
+"Left Arm":  {"reach": [0.9, 1.1, -1.2], "twist": 90}    // avant-bras croisé DEVANT le visage, face plate vers l'ennemi
+"Right Leg": {"reach": [0.5, 0.5, -2.4], "twist": 20}    // high kick (pied à hauteur de torse)
+"Right Arm": {"reach": [2.6, 0.6, 1.4], "twist": 40, "max": 1.4}   // armé large derrière, décroché jusqu'à 1.4 stud
+```
+- Espace **Torso** : centre du torse = 0, +X = droite du perso, +Y = haut, **-Z = devant**. Épaules à y 0.5..1, hanches y -1.
+  Bras = 2 studs, jambe = 2 studs : une cible à > 2 studs de l'épaule ⇒ le bloc se décroche (limité par `max`, défaut 1 stud).
+- `twist` (degrés) = rotation du bloc **autour de sa longueur** : 60-90° pour les gardes/blocages (on voit la face large),
+  30-50° sur les coups (effet de vrille), signe opposé sur l'autre bras. Marche aussi avec `rot`.
+- `mirror` inverse automatiquement reach.x et twist.
+- **Croiser la ligne médiane** est normal (bras gauche à x +0.9 devant le torse) ; les blocs peuvent **s'interpénétrer**
+  légèrement (bras dans le torse, avant-bras l'un dans l'autre) : en R6 ça se lit comme de la profondeur, pas comme un bug.
+- Torse : grosses valeurs (`rx` ±20-35, `ry` ±40-70, `rz` ±10-25, `pos y` -0.3..-1.2) — c'est lui qui vend le mouvement.
+- Jambes en appui : `rot [±25-40, 0, ±20-40]` + `pos [±0.1, 0.2-0.3, 0]` (la jambe remonte dans la hanche = genou plié).
+
+Contrôle qualité d'une clé (refais-la si un point échoue) :
+1. au moins un membre décroché (`pos` ≠ 0 ou `reach` loin) et un membre avec `twist` ;
+2. bras asymétriques, jamais pendants le long du corps ;
+3. torse tourné/penché ≥ 15° ; silhouette lisible de face ET de profil sur la planche ;
+4. coups : la main/le pied finit **dans** la hitbox de la victime (≈ 3-4 studs devant), pas à côté.
 
 ## Ce que montre la référence boxe (à reproduire)
 
@@ -50,6 +73,7 @@ Si une clé a tous ses `pos` à 0 et des rotations < 20°, elle est raide : **re
 - **Combo comptés** (x1…x10, "double block break") : chaque coup alterne bras/côté (`mirror`) et varie la hauteur
   (crochet, uppercut, direct) ; le dernier est plus lent à l'anticipation et beaucoup plus fort (VFX + hit-stop).
 - **Caméra proche** sur le coup final (plan serré visages / poings) ; décor désaturé gris pour faire ressortir les VFX blancs.
+- **Poings enveloppés d'énergie** (style "Black Flash") : `VFX.energyFist(arm, "red"|"blue")` sur l'anticipation, explosion au marqueur Hit.
 
 ## Timing et easing
 

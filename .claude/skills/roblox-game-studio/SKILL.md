@@ -33,15 +33,16 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 |---|---|---|
 | Blender 4.x (headless) | modèles 3D, rig, anims de créatures, rendus de contrôle | `blender -b --factory-startup -P script.py -- OUT` |
 | `scripts/blender/rbx_blender.py` | kit : `blob/limb/prim/spikes/painted/finalize/bake_painted/rig/key_pose/export_fbx/preview` | importé par tes scripts Blender |
-| `scripts/blender/rbx_character.py` | **personnages R6 en relief** : armure, manteau, manches, bottes, cheveux/barbe/plume en mèches, cape, casque ; atlas unique, MeshParts nommées | voir `references/characters.md` |
-| `scripts/blender/example_*.py` | exemples testés : `crab_mount` (monture), `knight` (armure + plume), `captain` (cheveux, barbe, cache-œil, manteau) | copier/adapter |
+| `scripts/blender/rbx_r6kit.py` + `assets/r6_base.glb` | **personnages modélisés PAR-DESSUS l'avatar R6 de base** (workflow de l'utilisateur) : vêtements-coques `cloth`, cols/boutons/bretelles/ceinture à poches/écharpe, plaques d'armure nettes `face_plate`/`band`/`angular_helm`, cheveux mèche par mèche `spiky/bangs/flowing/braid` ; peinture cel-shading `toon()` | voir `references/characters.md` |
+| `scripts/blender/rbx_character.py` | `Character` (assemblage, atlas, FBX, 3 vues) + cape, épaulières, casque, crinière | idem |
+| `scripts/blender/example_*.py` | exemples testés : `crab_mount` (monture), `knight` (chevalier concept-art : armure anguleuse, plume, cape), `captain` (pirate : veste, écharpe, bretelles, cheveux longs, barbe, cache-œil), `brawler` (shonen : pics, gi, pantalon large) | copier/adapter |
 | `scripts/blender/vfx_meshes.py` | meshes VFX optionnels : crown, ring, dome, swirl, slash, pillar, spikes | `blender -b -P vfx_meshes.py -- OUT crown` |
-| `scripts/tools/vfx_textures.py` | textures VFX pro en couches (slash, impact, wind, smoke/fire/aura flipbooks, magic_circle, lightning, blood…) + palettes | `python3 vfx_textures.py OUT [noms] --palette purple [--sheet]` |
+| `scripts/tools/vfx_textures.py` | textures VFX pro en couches (slash, impact, wind, smoke/fire/aura/energy flipbooks, magic_circle, lightning, blood…) + palettes | `python3 vfx_textures.py OUT [noms] --palette purple [--sheet]` |
 | `scripts/tools/decals.py` | visages anime (yeux, sourcils, bouche, cicatrice, cache-œil) et tatouages (éclairs…) | `python3 decals.py face OUT.png --eyes angry ...` |
-| `scripts/tools/sfx_synth.py` | 31 SFX procéduraux .ogg, dont combat/cinéma en couches (hit_heavy, sword_clash, dark_riser, summon_boom…) | `python3 sfx_synth.py OUT [noms] [--seed N]` |
-| `scripts/tools/rbx_anim.py` + `poses_r6.json` | anims R6 en JSON -> `.rbxmx` ; bibliothèque de 28 poses ; planche + **vidéo** + contrôle du sol ; scènes multi-acteurs | `python3 rbx_anim.py spec.json OUT --sheet --video` / `--scene scene.json OUT` |
-| `scripts/anim_examples/` | combo boxe attaquant/victime, invocation lanceur/invoqué (+ scènes) | copier/adapter |
-| `luau/` | runtime : `Net` (remotes sécurisés), `Kit` (sons, anims, hitbox, knockback), `VFX` (sprites, presets, crater, dôme, aura, impact frames, title card, recettes), `R6Rig` (FBX perso -> rig R6 animable), `Data` (sauvegarde) | copier dans `src/` |
+| `scripts/tools/sfx_synth.py` | 41 SFX procéduraux masterisés (stéréo, compressés, même niveau), dont battlegrounds (punch_anime, kick_anime, black_flash, block, parry, body_fall…) ; `--sheet` = spectrogramme pour vérifier sans entendre | `python3 sfx_synth.py OUT [noms] --sheet` |
+| `scripts/tools/rbx_anim.py` + `poses_r6.json` | anims R6 en JSON -> `.rbxmx` ; **IK `reach`/`twist`** (place la main/le pied, le membre se décroche et tourne) ; 42 poses ; planche + **vidéo** + contrôle du sol ; scènes multi-acteurs | `python3 rbx_anim.py spec.json OUT --sheet --video` / `--scene scene.json OUT` |
+| `scripts/anim_examples/` | `brawler_*` (combo IK de référence + victime au sol), combo boxe, invocation lanceur/invoqué (+ scènes) | copier/adapter |
+| `luau/` | runtime : `Net` (remotes sécurisés), `Kit` (sons, anims, hitbox, knockback), `VFX` (sprites, presets, crater, dôme, aura, poing d'énergie, impact frames, title card, recettes), `R6Rig` (FBX perso -> rig R6 animable), `CityGen` (ville procédurale complète : rues, tours, immeubles, maisons, parcs, props, lumière), `Data` (sauvegarde) | copier dans `src/` |
 | Rojo / Selene / StyLua / Luau | sync fichiers -> Studio, lint, format, analyse | voir `scripts/setup.sh` |
 | ffmpeg, Pillow, numpy | audio, images | |
 | Connecteurs optionnels | génération image->3D, recherche/génération de SFX, images de concept (ex. Higgsfield `generate_3d`, `search_sound_effects`, `generate_image`) | **demander avant** : coûte des crédits |
@@ -61,7 +62,7 @@ plante sur `libEGL`/`numpy` : `apt-get install -y libegl1 libgl1 python3-numpy`.
    - personnages style anime : `references/characters.md`
    - animations : `references/animation.md`
    - VFX : `references/vfx.md` ; SFX : `references/sfx.md`
-   - map, lumière, ambiance : `references/building.md`
+   - map, **ville complète** (`CityGen`), lumière, ambiance : `references/building.md`
 5. **Intégration** : uploader les assets (Studio ou Open Cloud), mettre les IDs dans les configs.
 6. **Vérification** : `selene src`, `stylua --check src`, `luau-analyze` si dispo ; rendus Blender relus avec Read ;
    vidéo/planche `rbx_anim.py --video` relue (frames en mosaïque) ; planche `vfx_textures.py --sheet` ; checklist perf.
@@ -81,14 +82,17 @@ plante sur `libEGL`/`numpy` : `apt-get install -y libegl1 libgl1 python3-numpy`.
 
 Compare chaque asset aux références ET à l'anti-référence `references/images/antiref_bad_output_sheet.jpg`.
 Interdit :
-- **Membres R6 collés au corps / poses raides** → poses de `poses_r6.json`, `pos` sur les membres, posture basse et
-  large, torse tourné, anticipation + overshoot (`references/animation.md`).
+- **Membres R6 collés au corps / qui "plient" / poses raides** → en R6 on DÉPLACE et on TOURNE les blocs : `reach` (la main/le
+  pied va où il faut, le membre se décroche de l'épaule), `twist` (le bras pivote sur lui-même), bras croisés devant,
+  posture basse et large, torse tourné, anticipation + overshoot (`references/animation.md`).
 - **Cheveux/plume/fourrure en fils ou piques fines** → mèches larges qui se chevauchent (`hair`, `mane`, `beard`).
-- **Personnage = blocs nus** → pièces en relief (armure détaillée avec liserés, manteau, manches, bottes, ceinture),
-  visage anime en Decal, une palette de 3-4 couleurs + métal.
+- **Personnage = blocs nus ou modélisé from scratch** → partir de `assets/r6_base.glb` et modéliser PAR-DESSUS :
+  vêtements-coques + détails, armure en plaques nettes, cheveux mèche par mèche, peinture `toon()` cel-shading,
+  visage anime en Decal (`references/characters.md`).
 - **VFX en sphères facettées, tubes fins, Neon plein** → couches texturées (flash + forme + étincelles/vent + fumée),
   timing rapide/lent, étalonnage, impact frames, son, shake (`references/vfx.md`).
-- **SFX d'une seule couche** → transitoire + corps + queue, calé sur le même tableau de temps (`references/sfx.md`).
+- **SFX mous/d'une seule couche** → connecteur SFX ou Creator Store pour le réaliste ; sinon synthèse battlegrounds
+  masterisée, transitoire + corps + queue, vérifiée au spectrogramme, calée sur les marqueurs (`references/sfx.md`).
 
 Montures : silhouettes exagérées, dégradé peint + AO cuit, accessoires narratifs (île, bateau, selle), 8-15k tris.
 

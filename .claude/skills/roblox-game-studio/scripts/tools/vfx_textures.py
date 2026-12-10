@@ -241,6 +241,25 @@ def aura_flipbook(S, pal):
         return a, np.clip(a * 1.1, 0, 1)
     a, v = _flip(S, frame); return rgba(ramp(v, pal), a)
 
+def energy_flipbook(S, pal):
+    """4x4 "Black Flash" energy wisps: curling tendrils with a thick BLACK ink outline and a white-hot core.
+    Wrap fists/feet/weapons (VFX.energyFist). Use LightEmission 0 so the black outline stays black."""
+    def frame(cell, t, i):
+        c = Canvas(cell); n = fbm(cell, seed=90 + i, base=3); m = fbm(cell, seed=140, base=6)
+        ang = c.a * 2 + c.r * (4 + 3 * t) + (n - .5) * 5.0 + i * 0.9
+        strands = (np.sin(ang) * 0.5 + 0.5) ** 0.35         # 2 irregular curling tendrils, heavy noise warp
+        fall = ss(0.95, 0.35 - 0.2 * t, c.r + (m - .5) * .35)
+        raw = (1 - strands) * 2.0 * fall * (0.6 + 0.8 * m) - t * 0.4; body = np.clip(raw, 0, 1)
+        core = ss(0.45, 0.8, body); edge = ss(0.08, 0.22, body)
+        a = np.clip(edge * (1.05 - t * 0.5), 0, 1)
+        hot = ss(1.25, 1.9, raw)
+        v = np.where(core > 0, 0.3 + 0.2 * core + 0.5 * hot, 0.0)  # saturated colour, thin white-hot centre    # outside core = ink (palette stop 0 = near black)
+        return a, v
+    a, v = _flip(S, frame)
+    rgb = ramp(v, pal); ink = (v <= 0.001)[..., None]
+    rgb = np.where(ink, np.array([0.02, 0.0, 0.02]), rgb)
+    return rgba(rgb, a)
+
 def dust(S, _pal=None):
     c = Canvas(S); n = fbm(S, seed=13)
     return white(np.clip(ss(1, .3, c.r + (n - .5) * .5) * (0.4 + 0.6 * n), 0, 1) * 0.85)
@@ -253,8 +272,8 @@ def spiral(S, _pal=None, arms=8):
 ALL = dict(slash=slash, wind=wind, wind_ring=wind_ring, shock_soft=shock_soft, impact=impact, spark=spark,
            lightning=lightning, blood=blood, magic_circle=magic_circle, glow=glow, sparkle=sparkle, ring=ring,
            speedlines=speedlines, cracks=cracks, fire_flipbook=fire_flipbook, smoke_flipbook=smoke_flipbook,
-           aura_flipbook=aura_flipbook, dust=dust, spiral=spiral)
-COLOURED = {'slash', 'impact', 'spark', 'lightning', 'magic_circle', 'fire_flipbook', 'aura_flipbook'}
+           aura_flipbook=aura_flipbook, energy_flipbook=energy_flipbook, dust=dust, spiral=spiral)
+COLOURED = {'slash', 'impact', 'spark', 'lightning', 'magic_circle', 'fire_flipbook', 'aura_flipbook', 'energy_flipbook'}
 
 def make(name, out, palette='red', size=512):
     img = ALL[name](size, PALETTES[palette])

@@ -10,6 +10,28 @@
 - Grille de gameplay lisible : zones claires (spawn, boutique d'œufs, arène, zone de montures), chemins larges,
   points de repère hauts (phare, épave géante) pour l'orientation.
 
+## Ville complète : `luau/CityGen.luau`
+
+```lua
+local CityGen = require(game.ReplicatedStorage.Shared.CityGen)   -- barre de commande Studio / Studio MCP, UNE fois
+CityGen.build({ seed = 7, blocks = 6 })        -- 6x6 pâtés (~1000x1000 studs), puis sauvegarder la place
+CityGen.lighting("sunset")                      -- "day" | "sunset" | "night" (lampadaires allumés, bloom)
+```
+- Grille de rues (asphalte, pointillés, passages piétons, trottoirs à bordure), **quartiers par distance au centre** :
+  centre = tours de verre 110-260 studs (dalles + bandeaux vitrés + meneaux, retrait + antenne à feu rouge sur les plus
+  hautes), anneau = immeubles brique/béton avec vitrines et auvents au rez-de-chaussée, périphérie = maisons à toit en
+  pente avec jardin et clôture ; ~8 % de pâtés en **parcs** (fontaine, arbres, bancs, allées).
+- Props : lampadaires (SpotLight) tous les 35 studs, arbres, bancs, bouches à incendie, voitures garées.
+- **Remplacer les primitives par tes modèles Blender** : `CityGen.build({ props = { Lamp = m1, Tree = m2, Bench = m3, Car = m4 } })`
+  (pivot = centre de la base, face -Z). Un modèle par type, cloné : la mémoire reste partagée.
+- Options : `blockSize` (140), `roadWidth` (30), `sidewalk` (10), `lampEvery`, `parkChance`, `cars`, `origin`, `parent`.
+- Pour un style précis (ville japonaise, médiévale, futuriste) : copie les fonctions `tower/apartment/house` et change
+  palettes/formes ; garde la grille et les props. Repères de gameplay (arène, boutique, spawn) = pâtés réservés : construis
+  la ville puis remplace le contenu de ces pâtés.
+- Perf : ~2-4k Parts pour 6x6 ; au-delà de 4x4 active `StreamingEnabled`. Les fenêtres sont des bandeaux, pas des Parts
+  individuelles (ne "améliore" pas en ajoutant une Part par fenêtre).
+- **Non testé dans Studio depuis ici** : après le build, regarde la ville en jeu/Studio et corrige (toits, hauteurs).
+
 ## Ambiance (style cartoon lumineux des références)
 
 ```lua

@@ -1,0 +1,7 @@
+{
+  "name": "BrawlerScene",
+  "actors": [
+    {"anim": "brawler_attacker.json", "pos": [0, 0, 0], "yaw": 0, "palette": 0},
+    {"anim": "brawler_victim.json", "pos": [0, 0, -4.0], "yaw": 180, "palette": 1}
+  ]
+}

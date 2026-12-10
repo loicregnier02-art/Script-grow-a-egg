@@ -98,7 +98,8 @@ function VFX.particles(parent: Instance, p: { [string]: any }): ParticleEmitter
 end
 
 -- ONE flat textured sprite lying in the plane whose normal is cf.UpVector (slash, ring, magic circle,
--- ground wave). size = {{0, s0}, {.15, s1}, {1, s2}}; facing=true -> camera-facing instead (impact stars).
+-- ground wave). size = {{0, s0}, {.15, s1}, {1, s2}}; facing=true -> camera-facing instead (impact stars);
+-- flip=true -> 4x4 flipbook texture (fire/smoke/aura/energy_flipbook); light=0 keeps dark ink outlines dark.
 function VFX.sprite(cf: CFrame, tex: string, o: { [string]: any }): ParticleEmitter
 	local p = VFX.carrier(cf)
 	local life = o.life or 0.4
@@ -116,6 +117,7 @@ function VFX.sprite(cf: CFrame, tex: string, o: { [string]: any }): ParticleEmit
 		Brightness = o.bright or 1,
 		ZOffset = o.z or 0,
 		Squash = o.squash or 0,
+		Flipbook = o.flip or nil,
 		Emit = 1,
 	})
 	Debris:AddItem(p, life + 0.1)
@@ -214,6 +216,24 @@ function VFX.aura(part: BasePart, tex: string?, color: Color3?, dark: boolean?):
 	return function()
 		e.Enabled = false
 		Debris:AddItem(e, 1)
+	end
+end
+
+-- Energy wrapped around a fist/foot/weapon ("Black Flash" style: coloured wisps with a BLACK ink outline).
+-- part = limb (Right Arm...), palette = "red" | "blue" | "purple" | "gold". Returns stop(). Bottom of the limb = hand.
+function VFX.energyFist(part: BasePart, palette: string?): () -> ()
+	local pal = palette or "red"
+	local att = Instance.new("Attachment")
+	att.Position = Vector3.new(0, -part.Size.Y / 2 + 0.2, 0)
+	att.Parent = part
+	local e = VFX.particles(att, {
+		Texture = "energy_flipbook_" .. pal, Flipbook = true, Rate = 45, Lifetime = { 0.18, 0.3 }, Speed = { 0.5, 2 },
+		SpreadAngle = Vector2.new(180, 180), Size = { { 0, 1.2 }, { 0.4, 2.6 }, { 1, 2.2 } }, Transparency = { { 0, 0 }, { 0.8, 0 }, { 1, 1 } },
+		Rotation = { 0, 360 }, RotSpeed = { -400, 400 }, LightEmission = 0, ZOffset = 0.6, LockedToPart = true,
+	})
+	return function()
+		e.Enabled = false
+		Debris:AddItem(att, 0.5)
 	end
 end
 
@@ -371,6 +391,24 @@ VFX.RECIPES = {
 		task.delay(0.05, VFX.emit, "smoke", cf, { Emit = 6 })
 		VFX.speedLines(0.35)
 		VFX.shake(3, 0.3)
+	end,
+	-- "Black Flash"-style hit: black/red lightning + inverted impact frame + energy burst. cf = contact point.
+	BlackFlash = function(cf: CFrame, chars: { Model }?, palette: string?)
+		local pal = palette or "red"
+		if chars then
+			VFX.impactFrame(chars, 0.12)
+		end
+		VFX.flash(Color3.fromRGB(255, 90, 90), -0.25, 0.15)
+		for k = 1, 3 do
+			VFX.sprite(cf, "lightning_" .. pal, { facing = true, life = 0.14 + k * 0.03, rot = { 0, 360 }, size = 9 + k * 4 })
+		end
+		VFX.sprite(cf, "energy_flipbook_" .. pal, { facing = true, life = 0.35, rot = { 0, 360 }, flip = true, light = 0,
+			size = { { 0, 4 }, { 0.3, 12 }, { 1, 14 } } })
+		VFX.sprite(cf, "impact_white", { facing = true, life = 0.1, rot = { 0, 360 }, size = { { 0, 3 }, { 1, 10 } } })
+		VFX.sprite(cf * CFrame.Angles(math.rad(90), 0, 0), "wind", { life = 0.4, spin = 400, size = { { 0, 4 }, { 1, 22 } } })
+		VFX.emit("sparks", cf, { Emit = 24, Texture = "spark_" .. pal, Speed = { 70, 140 } })
+		VFX.speedLines(0.3)
+		VFX.shake(4, 0.35)
 	end,
 	GroundSlam = function(cf: CFrame)
 		VFX.crater(cf.Position, 7, 14, 10)
