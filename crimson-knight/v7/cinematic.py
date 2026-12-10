@@ -257,7 +257,7 @@ def build_set():
     # persos : key doux + liseré froid de dos (lecture de silhouette dans une salle sombre), sans rouge sur le mage
     L('MageKey', 'AREA', (4.5, -4.5, 6.5), 420, '#c8ccff', look=(0, 0, 3.2), size=5)
     L('MageRim', 'SPOT', (-1.5, 7, 7.5), 2600, '#9fb4ff', look=(0, 0, 3.2), spot_size=math.radians(30), spot_blend=.5)
-    kk = L('KnightKey', 'AREA', (-5.5, -2.5, 6.5), 0, '#ffd8d0', look=(0, -7, 3), size=5)
+    kk = L('KnightKey', 'AREA', (-5.5, -2.5, 6.5), 0, '#e8e4ff', look=(0, -7, 3), size=5)
     kr = L('KnightRim', 'SPOT', (1.5, -15, 8), 0, '#8fa8ff', look=(0, -7, 3), spot_size=math.radians(28), spot_blend=.5)
     pool = L('PoolGlow', 'POINT', (0, -7, .6), 0, '#6a4cff', shadow_soft_size=3)
     # braseros : flamme qui vacille (bruit sur l'énergie)
@@ -335,10 +335,10 @@ def vfx(hand, kJ, mk, mageJ):
         keys(o, [(f, s * .6, 1, 0, rnd.uniform(-.05, .05), None), (f + L, s, .9, .99, rnd.uniform(-.1, .1), None)])
 
     # --- Arise : fissures lumineuses, anneau de vent NOIR, tentacules à liseré, gerbe de flammes et volutes d'encre
-    cr = smat('shadow_cracks_purple', 'add', strength=2.4)
+    cr = smat('shadow_cracks_purple', 'add', strength=1.3)
     o = sprite(cr, KP + Vector((0, 0, .09)), face=False)
-    keys(o, [(fA - 2, 6, 0, 0, 0, None), (fA, 16, 1, 0, .03, None), (fA + 3, 19, 1, 0, .04, None), (fA + 30, 19, .45, 0, .05, None),
-             (fK + 20, 19, .18, 0, .06, None), (F1, 19, .1, 0, .07, None)])
+    keys(o, [(fA - 2, 6, 0, 0, 0, None), (fA, 16, 1, 0, .03, None), (fA + 3, 19, 1, 0, .04, None), (fA + 30, 19, .3, 0, .05, None),
+             (fK + 20, 19, .06, 0, .06, None), (F1, 19, 0, 0, .07, None)])
     wr = smat('wind_ring', 'alpha', tint='#000000', strength=0)
     for k, (d0, d1, L) in enumerate(((5, 30, 12), (3, 20, 16))):
         o = sprite(wr, KP + Vector((0, 0, .3 + .25 * k)), face=False)
@@ -387,8 +387,8 @@ def vfx(hand, kJ, mk, mageJ):
 
     # --- Emerge : flammes d'ombre accrochées au torse du chevalier (1.3 s), puis aura qui retombe
     flameP = smat('shadow_flame_flipbook_purple', 'alpha', strength=1.2, flip=True)
-    for f in range(fA + 2, fK + 10, 2):
-        o = sprite(flameD if rnd.random() < .75 else flameP, Vector((rnd.uniform(-1.1, 1.1), rnd.uniform(-.5, .6), rnd.uniform(-1, 1.6))),
+    for f in range(fA + 2, fK + 10, 3):
+        o = sprite(flameD, Vector((rnd.uniform(-1.1, 1.1), rnd.uniform(-.5, .6), rnd.uniform(-1, 1.6))),
                    parent=kJ['Torso'])
         L = rnd.randint(12, 18); s = rnd.uniform(1.6, 2.8) * (1.0 if f < fL + 12 else .6)
         keys(o, [(f, s * .6, .95, 0, rnd.uniform(-.03, .03), None), (f + L, s, .8, .99, rnd.uniform(-.06, .06), None)])
@@ -529,7 +529,7 @@ for o in bpy.data.objects:
         for f, hd in ((1, True), (fA - 1, True), (fA, False)):
             o.hide_render = hd; o.keyframe_insert('hide_render', frame=f)
 # lumières de l'invoqué et de la flaque, calées sur les marqueurs
-for lt, ks in ((kKey, ((1, 0), (fA - 2, 0), (fA + 2, 900), (F1, 900))), (kRim, ((1, 0), (fA - 2, 0), (fA + 2, 2800), (F1, 2400))),
+for lt, ks in ((kKey, ((1, 0), (fA - 2, 0), (fA + 2, 520), (F1, 520))), (kRim, ((1, 0), (fA - 2, 0), (fA + 2, 2800), (F1, 2400))),
                (pool, ((1, 0), (fG, 0), (fG + 20, 220), (fA - 1, 380), (fA, 2600), (fA + 8, 600), (fA + 40, 180), (F1, 120)))):
     for f, v in ks:
         lt.data.energy = v; lt.data.keyframe_insert('energy', frame=f)
