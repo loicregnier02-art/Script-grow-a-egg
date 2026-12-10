@@ -304,10 +304,75 @@ def _face_plane(png):
     nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0])
     o.data.materials.append(m)
 
+def _s2a(hi):
+    """High -> low bake settings (rays from just outside the low surface, inward, onto the sculpted high mesh)."""
+    return dict(use_selected_to_active=True, cage_extrusion=0.07, max_ray_distance=0.25) if hi else {}
+
+def _bake_light(obj, albedo, size, samples, hi=None, key=(0.6, -0.5, 0.62), soft=0.25, ambient=0.5, bevel=0.07,
+                shadow=(0.42, 0.38, 0.56), high=(1.10, 1.05, 0.97), crisp=0.6,
+                sheen_amt=0.15, sheen_col=(0.75, 0.8, 1.0)):
+    """Painterly volume: bake diffuse lighting of the WHOLE character (white clay, bevel-rounded normals, one soft
+    key light + sky) and multiply it into the albedo with a cool shadow tint / warm highlight. Gives the cast
+    shadows (scarf on jacket, hair on face, plate over plate), the soft rounding of every box edge and the
+    top-lit -> bottom-dark falloff that hand-painted Roblox avatars have. Glow materials are left untouched."""
+    import numpy as np
+    s = bpy.context.scene
+    w = s.world or bpy.data.worlds.new('bake_w'); s.world = w; w.use_nodes = True
+    bg = w.node_tree.nodes['Background']; old_bg = tuple(bg.inputs[0].default_value); old_st = bg.inputs[1].default_value
+    bg.inputs[0].default_value = (ambient, ambient, ambient * 1.08, 1); bg.inputs[1].default_value = 1.0
+    sun = _link(bpy.data.objects.new('bake_sun', bpy.data.lights.new('bake_sun', 'SUN')))
+    sun.data.energy = 3.0; sun.data.angle = soft
+    sun.rotation_euler = Vector(key).normalized().to_track_quat('Z', 'Y').to_euler()  # light travels along -Z
+    fill = _link(bpy.data.objects.new('bake_fill', bpy.data.lights.new('bake_fill', 'SUN')))  # back/top fill: backs keep form
+    fill.data.energy = 1.1; fill.data.angle = 0.6
+    fill.rotation_euler = Vector((-key[0], -key[1] * 1.2, 0.9)).normalized().to_track_quat('Z', 'Y').to_euler()
+    clay = bpy.data.materials.new('bake_clay'); clay.use_nodes = True; nt = clay.node_tree; nt.nodes.clear()
+    dif = nt.nodes.new('ShaderNodeBsdfDiffuse'); bv = nt.nodes.new('ShaderNodeBevel'); bv.samples = 4
+    bv.inputs['Radius'].default_value = bevel; nt.links.new(bv.outputs[0], dif.inputs['Normal'])
+    o1 = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(dif.outputs[0], o1.inputs[0])
+    glowm = bpy.data.materials.new('bake_glow'); glowm.use_nodes = True; g = glowm.node_tree; g.nodes.clear()
+    em = g.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 50
+    o2 = g.nodes.new('ShaderNodeOutputMaterial'); g.links.new(em.outputs[0], o2.inputs[0])
+    limg = bpy.data.images.new('bake_light', size, size, alpha=False, float_buffer=True); limg.colorspace_settings.name = 'Non-Color'
+    for m in (clay, glowm):
+        n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = limg; m.node_tree.nodes.active = n
+    objs = [obj] + ([hi] if hi else [])
+    saved = [[sl.material for sl in o.material_slots] for o in objs]
+    for o in objs:
+        for sl in o.material_slots:
+            sl.material = glowm if (sl.material and sl.material.get('rbx_emit', 0) > 0) else clay
+    s.cycles.samples = samples
+    _select_only(objs); bpy.ops.object.bake(type='COMBINED', pass_filter={'DIRECT', 'INDIRECT', 'DIFFUSE', 'EMIT'}, margin=4, **_s2a(hi))
+    for o, sv in zip(objs, saved):
+        for sl, m in zip(o.material_slots, sv):
+            sl.material = m
+    bpy.data.objects.remove(sun); bpy.data.objects.remove(fill); bg.inputs[0].default_value = old_bg; bg.inputs[1].default_value = old_st
+    n = size * size
+    A = np.empty(n * 4, np.float32); albedo.pixels.foreach_get(A); A = A.reshape(-1, 4)
+    Lr = np.empty(n * 4, np.float32); limg.pixels.foreach_get(Lr); Lr = Lr.reshape(-1, 4)[:, :3].mean(1)
+    glow = Lr > 8; valid = (Lr > 1e-4) & ~glow
+    t = np.clip(Lr / (np.percentile(Lr[valid], 97) + 1e-6), 0, 1.25) if valid.any() else np.ones(n)
+    sm = np.clip((t - 0.18) / 0.6, 0, 1); sm = sm * sm * (3 - 2 * sm)
+    t = (1 - crisp) * np.clip(t, 0, 1) + crisp * sm + np.clip(t - 1, 0, .25)    # firmer shadow terminator
+    S, H = np.array(shadow, np.float32), np.array(high, np.float32)
+    k = np.clip(t / 0.62, 0, 1)[:, None]; k2 = np.clip((t - 0.62) / 0.5, 0, 1)[:, None]
+    f = S + (1 - S) * k; f = f + (H - 1) * k2
+    # additive sheen on lit ridges: dark fabrics (black coats) still show their folds, like anime painting
+    hue = A[:, :3] / (A[:, :3].max(1, keepdims=True) + 1e-4)             # sheen takes the fabric's own hue
+    tint = 0.35 * np.array(sheen_col, np.float32) + 0.65 * hue
+    sheen = (np.clip((t - 0.62) / 0.38, 0, 1) ** 1.5 * sheen_amt)[:, None] * tint
+    rgb = np.where(glow[:, None], A[:, :3], np.clip(A[:, :3] * f + sheen * (1 - A[:, :3]) * (0.4 + 0.6 * (1 - A[:, :3].max(1, keepdims=True))), 0, 1))
+    A[:, :3] = rgb; albedo.pixels.foreach_set(A.ravel())
+    bpy.data.images.remove(limg); print('[rbx] light baked into atlas')
+
 # ------------------------------------------------------------------ assembly / export
 class Character:
-    def __init__(self, name):
+    def __init__(self, name, light=True):
+        """light: True / dict(key=(x,y,z), soft=.25, ambient=.32, bevel=.07, shadow=(r,g,b), high=(r,g,b), crisp=.5)
+        -> bake REAL lighting into the atlas (soft key light + cast shadows between pieces + rounded edges + AO).
+        This is what makes clothes/armour read as 3D volumes in Roblox (hand-painted look of the references)."""
         self.name = name; self.pieces = []  # (part, piece_name, [objs])
+        self.light = (light if isinstance(light, dict) else {}) if light else None
 
     def body(self, torso, arms=None, legs=None, head=None, bevel=0.14):
         for part, (c, s) in R6.items():
@@ -322,10 +387,16 @@ class Character:
             flat.extend(o if isinstance(o, list) else [o])
         self.pieces.append((part, piece, flat)); return flat
 
-    def build(self, out_dir, atlas=1024, samples=24, max_tris=18000, views=((25, 8), (155, 8), (90, 5)), face=None):
-        """Apply, tag, join, unwrap, bake one atlas, split back into named MeshParts, export FBX + previews.
+    GROUPS = {'Head': ('Head',), 'Torso': ('Torso',), 'Arms': ('Left Arm', 'Right Arm'), 'Legs': ('Left Leg', 'Right Leg')}
+
+    def build(self, out_dir, atlas=1024, samples=24, max_tris=18000, views=((25, 8), (155, 8), (90, 5)), face=None,
+              split=True):
+        """Apply, tag, (decimate sculpted pieces), unwrap, bake, split back into named MeshParts, export FBX + previews.
+        split=True : one 1024 atlas PER GROUP (Head, Torso, Arms, Legs) = 4x the texel density of a single atlas
+                     (each MeshPart has its own TextureID in Roblox; R6Rig.build(model, {textures = {...}})).
+        Every group is baked from the FULL high-detail character, so shadows/folds cross groups correctly.
         face: PNG from tools/decals.py, shown on the head in the preview only (in Roblox it is a Decal, Face=Front)."""
-        os.makedirs(out_dir, exist_ok=True); all_objs = []; names = []
+        os.makedirs(out_dir, exist_ok=True); all_objs = []; names = []; highs = []; lods = 0
         for idx, (part, piece, objs) in enumerate(self.pieces):
             nm = part if piece is None else f'{part}__{piece}'
             names.append(nm)
@@ -340,27 +411,45 @@ class Character:
                     p.value = idx
                 if 'grad' not in me.attributes:
                     g = me.attributes.new('grad', 'FLOAT', 'POINT')
-                all_objs.append(o)
-        _select_only(all_objs); bpy.ops.object.join(); big = bpy.context.object; big.name = self.name
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.003)
-        bpy.ops.object.mode_set(mode='OBJECT')
-        tex = os.path.join(out_dir, f'{self.name}_atlas.png'); self._bake(big, tex, atlas, samples)
-        # split by piece index
-        me = big.data; idxs = sorted({p.value for p in me.attributes['piece'].data}); parts = []
-        for i in idxs:
-            _select_only([big]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT')
-            bpy.ops.object.mode_set(mode='OBJECT')
-            vals = big.data.attributes['piece'].data
-            for p, v in zip(big.data.polygons, vals):
-                p.select = (v.value == i)
-            if not any(p.select for p in big.data.polygons):
+                hi = o.copy(); hi.data = o.data.copy(); _link(hi); highs.append(hi)   # bake source (full detail)
+                if o.get('lod') and tri_count(o) > o['lod']:  # export copy: decimated, keeps the silhouette
+                    dec = o.modifiers.new('dec', 'DECIMATE'); dec.ratio = max(0.02, o['lod'] / tri_count(o))
+                    _select_only([o]); bpy.ops.object.modifier_apply(modifier='dec'); lods += 1
+                o['rbx_part'] = part; all_objs.append(o)
+        hi_obj = None
+        if lods or split:
+            _select_only(highs); bpy.ops.object.join(); hi_obj = bpy.context.object; hi_obj.name = self.name + '_HI'
+        else:
+            for h in highs:
+                bpy.data.objects.remove(h, do_unlink=True)
+        groups = self.GROUPS if split else {'atlas': tuple(R6)}
+        parts = []; texs = {}
+        by_group = {g: [o for o in all_objs if o['rbx_part'] in gp] for g, gp in groups.items()}  # before joins kill refs
+        for gname, objs in by_group.items():
+            if not objs:
                 continue
-            bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
-            new = [o for o in bpy.context.selected_objects if o != big][0]
-            new.name = new.data.name = names[i]; parts.append(new)
-            bpy.ops.object.select_all(action='DESELECT')
-        bpy.data.objects.remove(big)
+            _select_only(objs); bpy.ops.object.join(); big = bpy.context.object; big.name = f'{self.name}_{gname}'
+            bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+            bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002)
+            bpy.ops.uv.pack_islands(rotate=True, margin=0.004)
+            bpy.ops.object.mode_set(mode='OBJECT')
+            tex = os.path.join(out_dir, f'{self.name}_{gname}.png'); self._bake(big, tex, atlas, samples, hi_obj, gname)
+            texs[gname] = tex
+            me = big.data; idxs = sorted({p.value for p in me.attributes['piece'].data})
+            for i in idxs:  # split back by piece index
+                _select_only([big]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT')
+                bpy.ops.object.mode_set(mode='OBJECT')
+                for p, v in zip(big.data.polygons, big.data.attributes['piece'].data):
+                    p.select = (v.value == i)
+                if not any(p.select for p in big.data.polygons):
+                    continue
+                bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
+                new = [o for o in bpy.context.selected_objects if o != big][0]
+                new.name = new.data.name = names[i]; parts.append(new)
+                bpy.ops.object.select_all(action='DESELECT')
+            bpy.data.objects.remove(big)
+        if hi_obj:
+            bpy.data.objects.remove(hi_obj, do_unlink=True)
         for o in parts:
             _select_only([o]); bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
         tris = sum(tri_count(o) for o in parts)
@@ -368,26 +457,30 @@ class Character:
             if tri_count(o) > max_tris:
                 print(f'[rbx] WARNING {o.name}: {tri_count(o)} tris > {max_tris} (Roblox limit 20k per MeshPart)')
         export_fbx(parts, os.path.join(out_dir, f'{self.name}.fbx'))
-        print(f'[rbx] {self.name}: {len(parts)} MeshParts, {tris} tris, atlas {tex}')
+        print(f'[rbx] {self.name}: {len(parts)} MeshParts, {tris} tris, textures {", ".join(os.path.basename(t) for t in texs.values())}')
         if face:
             _face_plane(face)
-        prev = preview(os.path.join(out_dir, f'{self.name}_preview'), views=views, res=(700, 800))
+        sc = float(os.environ.get('RBX_PREVIEW_SCALE', 1))
+        prev = preview(os.path.join(out_dir, f'{self.name}_preview'), views=views, res=(int(700 * sc), int(800 * sc)))
         return parts, prev
 
-    def _bake(self, obj, out_png, size, samples):
+    def _bake(self, obj, out_png, size, samples, hi=None, tag=''):
         s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = samples
         s.cycles.device = 'CPU'; s.cycles.use_denoising = False
         img = bpy.data.images.new(os.path.basename(out_png), size, size, alpha=False)
         for m in obj.data.materials:
             n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = img; m.node_tree.nodes.active = n
-        _select_only([obj]); bpy.ops.object.bake(type='EMIT', margin=4)
+        s.cycles.samples = 4  # flat emission: a few AA samples are enough
+        _select_only([obj] + ([hi] if hi else [])); bpy.ops.object.bake(type='EMIT', margin=4, **_s2a(hi))
+        if self.light is not None:
+            _bake_light(obj, img, size, samples, hi=hi, **self.light)
         img.filepath_raw = out_png; img.file_format = 'PNG'; img.save()
         glow = {i for i, m in enumerate(obj.data.materials) if m.get('rbx_emit', 0) > 0}
-        final = bpy.data.materials.new(self.name + '_final'); final.use_nodes = True
+        final = bpy.data.materials.new(f'{self.name}_{tag}'); final.use_nodes = True
         nt = final.node_tree; bsdf = nt.nodes['Principled BSDF']; bsdf.inputs['Roughness'].default_value = 0.85
         bsdf.inputs['Specular IOR Level'].default_value = 0.15  # Roblox Plastic-like: no white sheen washing colours
         tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; nt.links.new(tx.outputs[0], bsdf.inputs['Base Color'])
-        glowm = bpy.data.materials.new(self.name + '_glow'); glowm.use_nodes = True
+        glowm = bpy.data.materials.new(f'{self.name}_{tag}_glow'); glowm.use_nodes = True
         gb = glowm.node_tree.nodes['Principled BSDF']; gb.inputs['Emission Strength'].default_value = 6
         nt2 = glowm.node_tree; tx2 = nt2.nodes.new('ShaderNodeTexImage'); tx2.image = img
         nt2.links.new(tx2.outputs[0], gb.inputs['Base Color']); nt2.links.new(tx2.outputs[0], gb.inputs['Emission Color'])

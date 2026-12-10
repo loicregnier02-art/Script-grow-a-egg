@@ -35,7 +35,7 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 | `scripts/blender/rbx_blender.py` | kit : `blob/limb/prim/spikes/painted/finalize/bake_painted/rig/key_pose/export_fbx/preview` | importé par tes scripts Blender |
 | `scripts/blender/rbx_r6kit.py` + `assets/r6_base.glb` | **personnages modélisés PAR-DESSUS l'avatar R6 de base** (workflow de l'utilisateur) : vêtements-coques `cloth`, cols/boutons/bretelles/ceinture à poches/écharpe, plaques d'armure nettes `face_plate`/`band`/`angular_helm`, cheveux mèche par mèche `spiky/bangs/flowing/braid` ; peinture cel-shading `toon()` | voir `references/characters.md` |
 | `scripts/blender/rbx_character.py` | `Character` (assemblage, atlas, FBX, 3 vues) + cape, épaulières, casque, crinière | idem |
-| `scripts/blender/example_*.py` | exemples testés : `crab_mount` (monture), `knight` (chevalier concept-art : armure anguleuse, plume, cape), `captain` (pirate : veste, écharpe, bretelles, cheveux longs, barbe, cache-œil), `brawler` (shonen : pics, gi, pantalon large) | copier/adapter |
+| `scripts/blender/example_*.py` | exemples testés : `crab_mount` (monture), `knight` (chevalier concept-art : armure anguleuse, plume, cape), `captain` (pirate : veste, écharpe, bretelles, cheveux longs, barbe, cache-œil), `brawler` (shonen : pics, gi, pantalon large), **`monarch` (long manteau à capuche, plis sculptés : LA référence vêtements 3D)** | copier/adapter |
 | `scripts/blender/vfx_meshes.py` | meshes VFX optionnels : crown, ring, dome, swirl, slash, pillar, spikes | `blender -b -P vfx_meshes.py -- OUT crown` |
 | `scripts/tools/vfx_textures.py` | textures VFX pro en couches (slash, impact, wind, smoke/fire/aura/energy flipbooks, magic_circle, lightning, blood…) + palettes | `python3 vfx_textures.py OUT [noms] --palette purple [--sheet]` |
 | `scripts/tools/decals.py` | visages anime (yeux, sourcils, bouche, cicatrice, cache-œil) et tatouages (éclairs…) | `python3 decals.py face OUT.png --eyes angry ...` |
@@ -86,9 +86,10 @@ Interdit :
   pied va où il faut, le membre se décroche de l'épaule), `twist` (le bras pivote sur lui-même), bras croisés devant,
   posture basse et large, torse tourné, anticipation + overshoot (`references/animation.md`).
 - **Cheveux/plume/fourrure en fils ou piques fines** → mèches larges qui se chevauchent (`hair`, `mane`, `beard`).
-- **Personnage = blocs nus ou modélisé from scratch** → partir de `assets/r6_base.glb` et modéliser PAR-DESSUS :
-  vêtements-coques + détails, armure en plaques nettes, cheveux mèche par mèche, peinture `toon()` cel-shading,
-  visage anime en Decal (`references/characters.md`).
+- **Personnage = blocs nus, ou vêtements "2D" collés au corps (refusé 3 fois)** → partir de `assets/r6_base.glb`,
+  modéliser PAR-DESSUS ; plis SCULPTÉS (`cloth(folds=, bunch=, flare=)`), couches qui se décollent (pans, revers, capuche,
+  poignets), lumière + ombres CUITES dans les textures (`Character` le fait), 4 textures 1024 ; armure à panneaux
+  surélevés ; cheveux mèche par mèche ; visage en Decal. Vérifie aussi la vue de DOS (`references/characters.md`).
 - **VFX en sphères facettées, tubes fins, Neon plein** → couches texturées (flash + forme + étincelles/vent + fumée),
   timing rapide/lent, étalonnage, impact frames, son, shake (`references/vfx.md`).
 - **SFX mous/d'une seule couche** → connecteur SFX ou Creator Store pour le réaliste ; sinon synthèse battlegrounds

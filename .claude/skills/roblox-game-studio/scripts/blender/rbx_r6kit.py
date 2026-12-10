@@ -76,42 +76,128 @@ def base_body(ch, mats, glb=None):
         ch.pieces.append((part, None, [o])); ch.base[part] = o
 
 # ------------------------------------------------------------------ clothes
-def cloth(ch, name, part, mat, inflate=0.05, z0=-1.0, z1=1.0, thick=0.04):
-    """Clothing shell: copy of the body part pushed out by `inflate`, kept between relative heights z0..z1
-    (-1 = bottom of the part, 1 = top), with a rim thickness. Sleeves: z0=-.2; shorts: z0=0; boots: z1=-.4."""
+def _smooth(me, angle=50):
+    for p in me.polygons:
+        p.use_smooth = True
+    if hasattr(me, 'use_auto_smooth'):
+        me.use_auto_smooth = True; me.auto_smooth_angle = math.radians(angle)
+
+def cloth(ch, name, part, mat, inflate=0.08, z0=-1.0, z1=1.0, thick=0.05, folds=0.0, fold_spacing=0.42, bunch=0.0,
+          bunch_h=0.45, flare=0.0, puff=0.0, open_front=0.0, open_inner=False, open_back=0.0, dome=0.0, detail=4, lod=2400, seed=0):
+    """Clothing shell with REAL 3D cloth (not a box sticker): copy of the body part pushed out by `inflate`,
+    cut between relative heights z0..z1 (-1 bottom, 1 top), subdivided and sculpted:
+      folds      : 0..1 vertical gravity folds (ridges + valleys, stronger toward the hem). Coats .7-1, shirts .3-.5.
+      bunch      : 0..1 horizontal compression rings in the lowest `bunch_h` studs (pants on boots, sleeve at cuff).
+      flare      : studs the hem opens outward (coat tails .2-.4, sleeve cuff .05-.1, bell pants .15).
+      puff       : studs of bulge in the middle (puffy sleeves/pants .05-.12).
+      open_front : width of an open front (open coat/jacket shows the shirt), open_back: back slit width.
+      open_inner : legs: no cloth on the inner side (coat tails per leg that move with the leg).
+      dome       : studs the top face bulges up (rounded shoulders on sleeves .05-.08).
+      Details ON this cloth (straps, buttons, plates, scarf) need lift >= inflate + puff + flare + 0.05 or they sink in.
+      detail/lod : sculpted at high resolution (simple subdiv `detail`), exported DECIMATED to ~`lod` tris; the
+                   fine folds + their shadows are baked from the high mesh into the atlas (Character.build does it).
+    Smooth shaded, rim thickness `thick` (the visible edge of the cloth = depth)."""
     src = ch.base.get(part) if getattr(ch, 'base', None) else None
-    c, s = R6[part]
+    c, s = R6[part]; c = Vector(c)
     if src is None:
         return rbox(name, at(part, (0, 0, (z0 + z1) / 2 * s[2] / 2)), (s[0] + 2 * inflate, s[1] + 2 * inflate, (z1 - z0) * s[2] / 2), mat, .1)
     me = src.data.copy(); o = _link(bpy.data.objects.new(name, me))
     bm = bmesh.new(); bm.from_mesh(me)
     for v in bm.verts:
-        d = v.co - Vector(c); k = Vector((max(abs(d.x) / (s[0] / 2), 1e-3), max(abs(d.y) / (s[1] / 2), 1e-3), max(abs(d.z) / (s[2] / 2), 1e-3)))
+        d = v.co - c; k = Vector((max(abs(d.x) / (s[0] / 2), 1e-3), max(abs(d.y) / (s[1] / 2), 1e-3), max(abs(d.z) / (s[2] / 2), 1e-3)))
         v.co = v.co + Vector((math.copysign(inflate, d.x) * min(1, k.x * 1.2), math.copysign(inflate, d.y) * min(1, k.y * 1.2),
                               math.copysign(inflate, d.z) * min(1, k.z * 1.2)))
-    for zc, keep_above in ((c[2] + z0 * s[2] / 2, True), (c[2] + z1 * s[2] / 2, False)):
+    if detail:  # dense grid for real folds (only the bake source keeps it; export is decimated to `lod`)
+        bm.to_mesh(me); bm.free()
+        sub = o.modifiers.new('sub', 'SUBSURF'); sub.subdivision_type = 'SIMPLE'; sub.levels = sub.render_levels = detail
+        me2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        o.modifiers.remove(sub); o.data = me2; me = me2; bm = bmesh.new(); bm.from_mesh(me)
+    for zc, keep_above in ((c.z + z0 * s[2] / 2, True), (c.z + z1 * s[2] / 2, False)):
         if (keep_above and z0 <= -0.999) or (not keep_above and z1 >= 0.999):
             continue
-        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
-        r = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, zc), plane_no=(0, 0, 1))
-        dead = [f for f in bm.faces if (f.calc_center_median().z < zc) == keep_above]
-        bmesh.ops.delete(bm, geom=dead, context='FACES')
-    bm.to_mesh(me); bm.free()
-    for p in me.polygons:
-        p.use_smooth = False
-    sol = o.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = thick; sol.offset = -1
+        r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, zc), plane_no=(0, 0, 1))
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.calc_center_median().z < zc) == keep_above], context='FACES')
+    def cut(co, no):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no)
+    dead = set()
+    if open_front or open_back:  # straight vertical cuts -> clean opening edges
+        g = (open_front or open_back) / 2
+        cut((c.x + g, 0, 0), (1, 0, 0)); cut((c.x - g, 0, 0), (1, 0, 0))
+        for f in bm.faces:
+            m = f.calc_center_median() - c
+            if abs(m.x) < g and ((open_front and m.y < -.3) or (open_back and m.y > .3 and m.z < 0)):
+                dead.add(f)
+    if open_inner:
+        sx = 1 if part.startswith('Left') else -1          # Left Leg is at +X: its inner side faces -X
+        xi = c.x - sx * (s[0] / 2 + inflate - 0.1)
+        cut((xi, 0, 0), (1, 0, 0))
+        for f in bm.faces:
+            if (f.calc_center_median().x - xi) * sx < 0:
+                dead.add(f)
+    if dead:
+        bmesh.ops.delete(bm, geom=list(dead), context='FACES')
+    zt, zb = c.z + z1 * s[2] / 2, c.z + z0 * s[2] / 2; H = max(zt - zb, 1e-3)
+    bm.normal_update(); rnd = random.Random(seed + len(name))
+    ph = [rnd.uniform(0, 6.3) for _ in range(4)]
+    for v in bm.verts:
+        d = v.co - c; t = min(1, max(0, (zt - v.co.z) / H))               # 0 top .. 1 hem
+        out = Vector((d.x, d.y, 0)); out = out.normalized() if out.length > 1e-4 else Vector((0, 0, 0))
+        nrm = v.normal.copy(); side = Vector((nrm.x, nrm.y, 0))
+        disp = 0.0
+        if folds:  # sharp ridges (abs-sine) whose phase wanders with height = hanging cloth folds
+            u = (d.x + d.y) / fold_spacing * math.pi + 0.8 * math.sin(v.co.z * 2.1 + ph[0]) + ph[1]
+            ridge = (1 - abs(math.sin(u))) ** 2.5 - 0.35
+            disp += folds * 0.12 * ridge * (0.35 + 0.65 * t ** 1.3)
+        if bunch:
+            hb = (v.co.z - zb) / max(bunch_h, 1e-3)
+            if hb < 1:
+                w = 1 - hb; u2 = (v.co.z - zb) / 0.2 * math.pi + 0.6 * math.sin((d.x - d.y) * 3 + ph[2])
+                disp += bunch * 0.09 * ((1 - abs(math.sin(u2))) ** 2 - 0.3) * w
+        v.co += nrm * disp * (1 if side.length > .3 else .3)
+        v.co += out * (flare * t ** 1.6 + puff * math.sin(math.pi * t))
+        if dome and nrm.z > .5:
+            r2 = min(1, (d.x / (s[0] / 2 + inflate)) ** 2 + (d.y / (s[1] / 2 + inflate)) ** 2)
+            v.co.z += dome * (1 - r2)
+    bm.to_mesh(me); bm.free(); _smooth(me)
+    if detail:
+        o['lod'] = lod
+    sol = o.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = thick; sol.offset = -1; sol.use_even_offset = False  # even offset spikes on sharp fold ridges
     return assign(o, mat)
+
+def hood(name, mat, back_drop=0.55, rim=0.17):
+    """Lowered hood: thick fabric roll around the neck (open at the front) + the hood bag lying on the upper back.
+    Big soft volumes = strong cast shadows on the coat after the light bake (reads as real cloth)."""
+    t = Vector(R6['Torso'][0]); top = t.z + 1.0
+    bpy.ops.mesh.primitive_torus_add(major_radius=.62, minor_radius=rim, major_segments=28, minor_segments=10,
+                                     location=(0, .1, top + .05))
+    o = bpy.context.object; o.name = name + '_roll'; o.scale = (1.3, 1.0, .8)
+    bpy.ops.object.transform_apply(scale=True)
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -.32], context='VERTS')   # open front
+    bm.to_mesh(o.data); bm.free(); _smooth(o.data, 80); assign(o, mat)
+    bag = blob(name + '_bag', (0, .6, top - back_drop * .55), (.72, .26, back_drop * .62), mat, rot=(-12, 0, 0), subdiv=1, segs=16)
+    fold = blob(name + '_fold', (0, .66, top - .1), (.62, .22, .2), mat, subdiv=1, segs=14)
+    return [o, bag, fold]
+
+def lapels(name, mat, gap=0.5, width=0.22, depth=0.06, lift=0.1, length=1.0):
+    """Folded-back lapels along an open front (coat/jacket): two long thick strips that stand off the coat."""
+    out = []
+    for sx in (1, -1):
+        g = gap / 2 / 1.0  # torso half width = 1 stud -> face coords
+        pts = [(g * sx, 1.0), ((g + width) * sx, 1.0), ((g + width * .55) * sx, 1 - length), (g * sx, 1 - length * 1.05)]
+        out.append(face_plate(f'{name}{sx}', 'Torso', 'front', pts if sx > 0 else pts[::-1], mat, depth=depth, lift=lift, bevel=.02))
+    return out
 
 def ring(name, part, z, mat, h=0.16, inflate=0.1, bevel=0.03):
     """Collar / cuff / hem band around a part at relative height z (-1..1)."""
     c, s = R6[part]
     return rbox(name, at(part, (0, 0, z * s[2] / 2)), (s[0] + 2 * inflate, s[1] + 2 * inflate, h), mat, bevel, 2)
 
-def buttons(name, part, mat, n=4, z=(0.75, -0.7), x=0.0, face='front', r=0.06):
+def buttons(name, part, mat, n=4, z=(0.75, -0.7), x=0.0, face='front', r=0.06, lift=0.06):
     c, s = R6[part]; u, v, nrm = (Vector(a) for a in FACES[face]); out = []
     for i in range(n):
         zz = z[0] + (z[1] - z[0]) * i / max(1, n - 1)
-        p = Vector(c) + nrm * (abs(nrm.dot(Vector(s))) / 2 + 0.06) + u * x + Vector((0, 0, zz * s[2] / 2))
+        p = Vector(c) + nrm * (abs(nrm.dot(Vector(s))) / 2 + lift) + u * x + Vector((0, 0, zz * s[2] / 2))
         out.append(blob(f'{name}{i}', p, (r, r, r * .6) if face in ('front', 'back') else (r * .6, r, r), mat, subdiv=0, segs=10))
     return out
 
@@ -125,31 +211,40 @@ def strap(name, p0, p1, mat, w=0.16, t=0.05):
     return assign(o, mat)
 
 def pouch_belt(name, mat, pouch_mat, buckle=None, z=-0.8, n=6, pad=0.06):
-    """Belt with a row of pouches (pirate / soldier)."""
+    """Belt with a row of pouches (pirate / soldier). pad = TOTAL extra width (over sculpted cloth: 2 x (inflate+puff+flare) + .1)."""
     out = belt(name, mat, buckle=buckle, z=z, pad=pad, h=0.26)
     c = at('Torso', (0, 0, z))
     for i in range(n):
         x = -0.85 + 1.7 * i / max(1, n - 1)
         if buckle and abs(x) < 0.25:
             continue
-        out.append(rbox(f'{name}_pouch{i}', c + Vector((x, -0.62 - pad, -0.05)), (0.26, 0.2, 0.34), pouch_mat, .05, 2))
-        out.append(rbox(f'{name}_flap{i}', c + Vector((x, -0.73 - pad, 0.08)), (0.28, 0.05, 0.12), pouch_mat, .02, 1))
+        yf = -(1.14 + pad) / 2  # front face of the belt band (pad = total extra width)
+        out.append(rbox(f'{name}_pouch{i}', c + Vector((x, yf - 0.09, -0.05)), (0.26, 0.2, 0.34), pouch_mat, .05, 2))
+        out.append(rbox(f'{name}_flap{i}', c + Vector((x, yf - 0.2, 0.08)), (0.28, 0.05, 0.12), pouch_mat, .02, 1))
     return out
 
-def scarf(name, mat, drape=0.55, back=True):
-    """Shoulder scarf / mantle: thick roll around the neck + cloth drape on shoulders and down the back."""
+def scarf(name, mat, drape=0.55, back=True, lift=0.04):
+    """Shoulder scarf / mantle: thick roll around the neck + cloth drape on shoulders and down the back.
+    lift: put it ABOVE the garment under it (sculpted cloth: inflate + puff + 0.05)."""
     t = at('Torso'); out = [rbox(name + '_roll', t + Vector((0, 0, 1.02)), (1.6, 1.2, .3), mat, .14, 3)]
     for sx in (1, -1):
         out.append(rbox(f'{name}_sh{sx}', t + Vector((1.05 * sx, 0, 1.08)), (1.25, 1.3, .2), mat, .08, 2, rot=(0, -8 * sx, 0)))
-        out.append(face_plate(f'{name}_fr{sx}', 'Torso', 'front', [(.05 * sx, 1), (.95 * sx, 1), (.25 * sx, 1 - drape)][::sx], mat, depth=.1, lift=.04))
+        out.append(face_plate(f'{name}_fr{sx}', 'Torso', 'front', [(.05 * sx, 1), (.95 * sx, 1), (.25 * sx, 1 - drape)][::sx], mat, depth=.1, lift=lift))
     if back:
-        out.append(face_plate(name + '_bk', 'Torso', 'back', [(-1, 1), (1, 1), (.7, .2), (0, -.1), (-.7, .2)], mat, depth=.08, lift=.03))
+        out.append(face_plate(name + '_bk', 'Torso', 'back', [(-1, 1), (1, 1), (.7, .2), (0, -.1), (-.7, .2)], mat, depth=.08, lift=lift - .01))
     return out
 
 # ------------------------------------------------------------------ armour
-def face_plate(name, part, face, pts, mat, depth=0.08, lift=0.0, bevel=0.02, center=None, size=None):
+def face_plate(name, part, face, pts, mat, depth=0.08, lift=0.0, bevel=0.02, center=None, size=None, panel=0.0, panel_mat=None):
     """Extruded flat plate from a 2D polygon on a face of `part` (or of a custom box center/size).
-    pts in -1..1 (u right on screen, v up). lift moves it off the surface (layering)."""
+    pts in -1..1 (u right on screen, v up). lift moves it off the surface (layering).
+    panel: 0.1-0.25 -> adds a RAISED INNER PANEL (polygon shrunk by that fraction, on top of the plate): two-level
+    sculpted armour whose step catches light and casts a thin shadow after the light bake. Returns a list then."""
+    if panel:
+        cx = sum(x for x, _ in pts) / len(pts); cy = sum(y for _, y in pts) / len(pts)
+        inner = [(cx + (x - cx) * (1 - panel), cy + (y - cy) * (1 - panel)) for x, y in pts]
+        return [face_plate(name, part, face, pts, mat, depth, lift, bevel, center, size),
+                face_plate(name + '_pn', part, face, inner, panel_mat or mat, depth * .5, lift + depth, bevel, center, size)]
     c = Vector(center if center is not None else R6[part][0]); s = Vector(size if size is not None else R6[part][1])
     u, v, n = (Vector(a) for a in FACES[face])
     hu, hv, hn = abs(u.dot(s)) / 2, abs(v.dot(s)) / 2, abs(n.dot(s)) / 2
@@ -165,7 +260,7 @@ def face_plate(name, part, face, pts, mat, depth=0.08, lift=0.0, bevel=0.02, cen
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     o = _link(bpy.data.objects.new(name, me))
     if bevel:
-        b = o.modifiers.new('bev', 'BEVEL'); b.width = min(bevel, depth * .45); b.segments = 1; b.limit_method = 'ANGLE'
+        b = o.modifiers.new('bev', 'BEVEL'); b.width = min(bevel, depth * .45); b.segments = 2; b.limit_method = 'ANGLE'
     return assign(o, mat)
 
 def chevron(y=0.0, w=1.0, dip=0.35, th=0.28, up=False):
@@ -229,14 +324,21 @@ def _scalp(az, el, r=1.0):
     d = Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)))
     return HEAD_C + Vector((d.x * .62 * r, d.y * .62 * r, d.z * .6 * r + .08)), d
 
-def hair_cap(name, mat, back_low=True):
-    """Skull cap the clumps grow from (covers top/back/sides, leaves the face)."""
+def hair_cap(name, mat, back_low=True, hairline=True):
+    """Skull cap the clumps grow from (covers top/back/sides, leaves the face). hairline: thick front tuft so the
+    forehead is never a bald band between the bangs and the cap."""
     out = [blob(name, HEAD_C + Vector((0, .07, .17)), (.69, .7, .56), mat, subdiv=1, segs=18)]
+    if hairline:
+        out.append(blob(name + '_front', HEAD_C + Vector((0, -.4, .47)), (.66, .3, .2), mat, subdiv=1, segs=14))
     if back_low:
         out.append(blob(name + '_nape', HEAD_C + Vector((0, .25, -.12)), (.66, .45, .5), mat, subdiv=1, segs=14))
+    for o in out:  # mid-length colour (not the dark root): a cap painted in root colour looks like a beret
+        a = o.data.attributes.get('grad') or o.data.attributes.new('grad', 'FLOAT', 'POINT')
+        for d in a.data:
+            d.value = 0.6
     return out
 
-def spiky(name, mat, count=26, length=(0.45, 0.85), width=(0.3, 0.46), lift=0.6, back=0.45, seed=3, faceted=True):
+def spiky(name, mat, count=24, length=(0.45, 0.8), width=(0.4, 0.56), lift=0.6, back=0.45, seed=3, faceted=True):
     """Shonen spiky hair: clumps radiating from the scalp, flicking up and back (Zoro/Sukuna-like volume)."""
     rnd = random.Random(seed); out = []
     for k in range(count):
