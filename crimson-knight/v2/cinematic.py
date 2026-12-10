@@ -28,7 +28,7 @@ opt = {argv[i]: argv[i + 1] for i in range(1, len(argv) - 1) if argv[i].startswi
 FPS, F1 = 24, 240
 rnd = random.Random(5)
 VFX = os.path.join(HERE, 'vfx')
-CHARS = os.environ.get('CHARS_DIR', os.path.join(HERE, 'chars'))
+CHARS = os.path.abspath(os.environ.get('CHARS_DIR', os.path.join(HERE, 'chars')))
 P = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0]], float)   # Roblox (x, y up, -z avant) -> Blender (x, z up, -y avant)
 def rb(v): return Vector(P @ np.asarray(v, float))
 def fr(t): return int(round(t * FPS)) + 1
