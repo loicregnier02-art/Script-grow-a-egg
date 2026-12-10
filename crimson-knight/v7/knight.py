@@ -25,7 +25,8 @@ reset(); OUT = out_dir(); NAME = 'CrimsonKnight'
 # ---------------------------------------------------------------- matériaux (la lumière est cuite par Character)
 # hex de la réf. : base #6f2629, reflets #d54147, creux #27080b, intérieur noir, métal froid #868996
 suit  = toon('suit', '#140a0c', ink=.4, rim=.1)
-armor = toon('armor', '#8e2a2e', shade='#3a0c10', light='#d54147', ink=.75, rim=.55)
+armor = toon('armor', '#7a2226', shade='#2a080b', light='#d54147', ink=.8, rim=.55)        # v7b : plus sombre (réf. 34 % de noir)
+capem = toon('cape', '#1a0b0e', shade='#060203', light='#4e1418', ink=.4, rim=.25)          # cape noire doublée de rouge (réf.)
 armd  = toon('armor_dk', '#4e1418', shade='#27080b', light='#7a2629', ink=.6, rim=.3)
 cloth = toon('cloth', '#6f2629', shade='#3a1014', light='#9a3a3c', ink=.45, rim=.2)
 clotd = toon('cloth_dk', '#502024', shade='#27080b', light='#6f2629', ink=.4, rim=.1)
@@ -108,7 +109,7 @@ for k in range(7):                                          # lambeaux longs et 
     strips.append(lock(f'strip{k}', pts, rs.uniform(.16, .24), cloth if k % 2 else clotd, thick=.18, grooves=1, groove=.2,
                        fork=.5, tip_w=.05, lod=80))
 ch.add(T, 'tasset', [tas['Torso']] + strips)
-ch.add(T, 'cape', P.cape('cape', cloth, lin, top=4.05, hem=.16, width=(2.1, 3.1), back=(.66, 1.2), folds=7,
+ch.add(T, 'cape', P.cape('cape', capem, cloth, top=4.05, hem=.16, width=(2.1, 3.1), back=(.66, 1.2), folds=7,
                          tatter=.5, tatter_n=8, seed=11))
 
 # ---------------------------------------------------------------- bras : épaulière à lames, lames du bras, coude, brassard, gantelet à griffes
@@ -239,9 +240,9 @@ ch.add('Right Arm', 'sword', sword)
 # ---------------------------------------------------------------- contrôles + export
 if os.environ.get('QUICK'):
     from quick_view import quick_view, hexrgb
-    cols = {k: hexrgb(v) for k, v in dict(suit='#140a0c', armor='#8e2a2e', armor_dk='#4e1418', cloth='#6f2629', cloth_dk='#502024',
+    cols = {k: hexrgb(v) for k, v in dict(suit='#140a0c', armor='#7a2226', armor_dk='#4e1418', cloth='#6f2629', cloth_dk='#502024',
             lining='#0c0507', silver='#8f9ab0', belt='#141018', gold='#e0a83c', blade_dk='#3a2a22', grip='#2a1c1a',
-            glow='#f6f2ff', gem='#9fd4ff', mane='#9a1e1e', mane_under='#5e0e0e').items()}
+            glow='#f6f2ff', gem='#9fd4ff', cape='#1a0b0e', mane='#9a1e1e', mane_under='#5e0e0e').items()}
     quick_view(ch, os.path.join(OUT, f'{NAME}_quick.png'), cols); sys.exit(0)
 P.check_fit(ch, skip=('mane', 'eyes_glow', 'gem_glow', 'sword', 'cape', 'claws', 'tasset'), report=os.path.join(OUT, f'{NAME}_fit.json'))
 DYN = {'Head__mane': {'preset': 'PLUME', 'root': [0, .2, round(top + .28 - 4.5, 3)], 'collide': ['Torso', 'Head']},

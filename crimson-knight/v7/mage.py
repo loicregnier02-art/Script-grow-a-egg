@@ -19,7 +19,7 @@ import rbx_premium as P
 
 reset(); OUT = out_dir(); NAME = 'ShadowMage'
 
-coat  = toon('coat', '#343753', shade='#1c1d30', light='#4a5078', ink=.4, rim=.35)     # hex de la réf.
+coat  = toon('coat', '#2a2c44', shade='#15162a', light='#424870', ink=.4, rim=.35)     # hex de la réf.
 coatl = toon('coat_trim', '#464c74', shade='#2a2d48', light='#5a6290', ink=.35, rim=.35)
 lining= toon('lining', '#1c1f3a', ink=.3, rim=0)
 tee   = toon('tee', '#ebebf2', ink=.25, rim=.1)
@@ -138,7 +138,7 @@ if not os.path.exists(face):
                     '--eyes', 'sharp', '--iris', '#5c74b0', '--brows', 'calm', '--mouth', 'line'], check=False)
 if os.environ.get('QUICK'):
     from quick_view import quick_view, hexrgb
-    cols = {k: hexrgb(v) for k, v in dict(coat='#343753', coat_trim='#464c74', lining='#1c1f3a', tee='#ebebf2', skin='#f2c9a6',
+    cols = {k: hexrgb(v) for k, v in dict(coat='#2a2c44', coat_trim='#464c74', lining='#1c1f3a', tee='#ebebf2', skin='#f2c9a6',
             pants='#24222c', shoe='#3c4258', shoe_lt='#8f97ad', sole='#f2f2f6', blade='#b8162c', blade_dk='#4a0612',
             gold='#d8a63c', grip='#3a302c', blade_teeth='#ff7a2a', hair='#262838', hair_under='#171822').items()}
     quick_view(ch, os.path.join(OUT, f'{NAME}_quick.png'), cols); sys.exit(0)
