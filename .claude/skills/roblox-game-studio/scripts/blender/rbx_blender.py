@@ -278,8 +278,13 @@ def preview(out_prefix, target=None, views=((35, 18), (-35, 18)), res=(800, 600)
     with the Read tool to self-review the asset before exporting. Returns list of PNG paths."""
     s = bpy.context.scene; s.render.engine = 'BLENDER_EEVEE'
     s.render.resolution_x, s.render.resolution_y = res; s.render.film_transparent = False
-    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True
-    w.node_tree.nodes['Background'].inputs[0].default_value = hexcol(bg)
+    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; wn = w.node_tree
+    # camera sees the flat bg colour; the model is lit by a neutral ambient (~Roblox outdoor ambient + sun)
+    amb = wn.nodes.new('ShaderNodeBackground'); amb.inputs[0].default_value = (0.42, 0.42, 0.45, 1)
+    cam_bg = wn.nodes['Background']; cam_bg.inputs[0].default_value = hexcol(bg)
+    lp = wn.nodes.new('ShaderNodeLightPath'); mx = wn.nodes.new('ShaderNodeMixShader')
+    wn.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); wn.links.new(amb.outputs[0], mx.inputs[1])
+    wn.links.new(cam_bg.outputs[0], mx.inputs[2]); wn.links.new(mx.outputs[0], wn.nodes['World Output'].inputs[0])
     s.eevee.use_gtao = True; s.eevee.use_soft_shadows = True; s.eevee.use_bloom = True; s.eevee.bloom_threshold = 1.5; s.eevee.bloom_intensity = 0.08
     s.view_settings.view_transform = 'Standard'
     objs = [target] if target else [o for o in s.objects if o.type == 'MESH']
@@ -289,7 +294,7 @@ def preview(out_prefix, target=None, views=((35, 18), (-35, 18)), res=(800, 600)
     sun = bpy.data.objects.get('rbx_sun')
     if not sun:
         sun = _link(bpy.data.objects.new('rbx_sun', bpy.data.lights.new('rbx_sun', 'SUN')))
-        sun.data.energy = 1.8; sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+        sun.data.energy = 1.2; sun.rotation_euler = (math.radians(50), 0, math.radians(30))
     cam = bpy.data.objects.get('rbx_cam') or _link(bpy.data.objects.new('rbx_cam', bpy.data.cameras.new('rbx_cam')))
     cam.data.lens = 50; s.camera = cam
     paths = []
@@ -310,7 +315,7 @@ def out_dir():
     d = os.path.abspath(a[0] if a else 'out'); os.makedirs(d, exist_ok=True); return d
 
 def toon(name, base, shade=None, light=None, line='#140a10', folds=0.0, fold_axis='Z', fold_scale=3.0,
-         ink=0.6, rim=0.25, ao=0.5, grad=None, root=None, sheen=0.0, emit=0.0, rough=0.6, metal=0.0, seed=0.0):
+         ink=0.6, rim=0.25, ao=0.5, grad=None, root=None, sheen=0.0, emit=0.0, rough=0.6, metal=0.0, seed=0.0, tones=False):
     """ANIME CEL-SHADED paint baked into the albedo (the look of the reference avatars / concept art).
     3 flat tones (shade / base / light) from a fixed key light, ink lines in creases (concave edges) and on
     fold strokes, light rim on convex edges, soft AO. Use for skin, cloth, armour, hair.
@@ -318,6 +323,8 @@ def toon(name, base, shade=None, light=None, line='#140a10', folds=0.0, fold_axi
                'X' = horizontal compression folds e.g. sleeves/pants bottoms).
       grad   : 'attr' -> hair clumps: root colour at the root (attribute 'grad'=0) to base at the tip; sheen adds
                the anime highlight band ("angel ring").
+    tones=False (default): flat albedo — Character(light=True) bakes the real light/shadows on top (3D volume).
+    tones=True : old 3 flat cel tones from a fixed light (only for assets baked without Character lighting).
     Same bake path as painted() (Emission -> bake)."""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes; L = nt.links
@@ -345,6 +352,8 @@ def toon(name, base, shade=None, light=None, line='#140a10', folds=0.0, fold_axi
     dp = N.new('ShaderNodeVectorMath'); dp.operation = 'DOT_PRODUCT'
     L.new(geo.outputs['Normal'], dp.inputs[0]); dp.inputs[1].default_value = (0.35, -0.62, 0.70)
     lit = math_('MULTIPLY_ADD', dp.outputs['Value'], 0.5); lit.node.inputs[2].default_value = 0.5
+    if not tones:  # lighting is baked for real by Character(light=True): paint only the albedo here
+        lit = math_('ADD', 0.7, math_('MULTIPLY', dp.outputs['Value'], 0.0)); ao *= 0.4
     if grad == 'attr':  # hair: darken toward the root
         at = N.new('ShaderNodeAttribute'); at.attribute_name = 'grad'
         lit = math_('MULTIPLY', lit, math_('ADD', math_('MULTIPLY', at.outputs['Fac'], 0.45), 0.55))

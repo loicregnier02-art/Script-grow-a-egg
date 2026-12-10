@@ -22,16 +22,25 @@ Ne pas viser le photoréalisme pur. Pour Roblox et le rig R6, viser un **réalis
 
 Le rendu doit sembler plus travaillé, crédible et immersif qu'un avatar Roblox standard, sans perdre la lecture de jeu et sans transformer le R6 en humain réaliste.
 
-## Ce que les références publiques de RELL Seas permettent d'inférer
+## RELL Seas — ce qu'on voit en jeu (captures de l'utilisateur + miniatures officielles RELL Games)
 
-Les informations publiques de développement consultées évoquent notamment :
-- tenues peintes à la main ;
-- retouches de textures et améliorations de boss, mobs et faune ;
-- attention aux petits détails visuels et sonores ;
-- animations et comportements propres aux montures, créatures et transformations ;
-- effort d'optimisation en parallèle de la montée en qualité.
-
-Ces éléments constituent des principes de production observables, pas une documentation complète du pipeline interne de RELL Games. Ne pas inventer leurs logiciels, leurs budgets exacts ou leurs techniques non publiées.
+Images : `images/ref_rell_ingame_sheet.jpg` (captures en jeu : Rell et son second en costume, équipage sur le pont,
+monture croco + lion à crinière), `images/ref_rell_key_art_sheet.jpg` (affiches des films / mises à jour : style
+d'illustration du jeu), et les références de l'utilisateur `ref_char_r6_*.jpg`.
+- **Corps R6 inchangés** : blocs biseautés, tête Roblox ronde. Toute la richesse vient des couches ajoutées.
+- **Visages anime peints** (Decal) : yeux en amande, cils noirs épais, sourcils marqués ; barbes et moustaches en 3D.
+- **Cheveux** : masses de grosses mèches épaisses et organiques, coiffées (raie, plaqué en arrière + queue, mi-long
+  ondulé, en bataille), fibres peintes, reflets doux, pointes fourchues. Jamais de pics fins. → `rbx_hair.py`.
+- **Vêtements surdimensionnés** : manches bouffantes plus larges que le bras (le bras disparaît dedans), grands
+  manteaux/capes posés sur les épaules, cols en fourrure, gilets de cuir lacés, ceintures-écharpes nouées, bottes
+  larges, chapeaux (tricorne, haut-de-forme, chapeau de cowboy), costumes rayés.
+- **Peinture à la main** : chaque pièce a son ombre portée et un dégradé clair en haut / sombre en bas, couleurs
+  chaudes et saturées (olive, rouge, cuir brun, crème) — pas de PBR gris. → lumière cuite de `Character`.
+- **Créatures / montures** : crinières en mèches peintes (même technique que les cheveux), crocodile sculpté
+  avec selle et sangles (voir `ref_mount_*.jpg`).
+- **Décors** : pierre peinte façon Genshin, palmiers, ponts de navires en bois, palais de marbre ; lumière chaude,
+  bloom léger, ciels bleus nuageux. Combat : fruits/pouvoirs (flammes, foudre, glace) en VFX stylisés épais.
+Les films (RELL Seas: The Movie 1-3, Not Movie 3) sont en jeu (Roblox) : mêmes règles, caméra cinématique.
 
 ## Ce que les références Solo Leveling permettent d'inférer
 
@@ -94,23 +103,19 @@ Une armure peut avoir un style réaliste dans ses matériaux et sa construction,
 
 ## Cheveux
 
-La chevelure doit être sculptée comme un volume continu :
-- calotte ajustée au Head R6 ;
-- masses primaires larges ;
-- mèches secondaires superposées ;
-- pointes contrôlées seulement si la coiffure le demande ;
-- transitions douces entre racines, masse et pointes ;
-- texture et reflets suivant le sens de coiffage.
+Outil : `scripts/blender/rbx_hair.py` (`hairdo`, `beard_locks`, `hair_mat`, ou `comb` + `lock` sur mesure).
+La chevelure est un volume continu fait de mèches coiffées :
+- cuir chevelu (scalp) ajusté au Head R6, fibres qui rayonnent de la raie ;
+- masses primaires larges, 2-3 couches superposées (dessous plus sombre) ;
+- mèches à sillons (sous-mèches) et pointes fourchues ;
+- les mèches collent au crâne puis tombent avec la gravité, se posent sur les épaules, contournent le visage ;
+- texture : dégradé racine→pointes, fibres le long des mèches, bords sombres, reflet anisotrope.
 
 Interdire :
-- cônes répétés ;
-- aiguilles ;
-- pics fins et uniformes ;
-- mèches flottantes ;
-- trous entre les morceaux ;
-- silhouette en couronne de triangles.
-
-Les cheveux peuvent être stylisés anime, mais doivent paraître construits et sculptés, pas générés par dispersion aléatoire.
+- cônes répétés, aiguilles, pics fins et uniformes, couronne de triangles ;
+- racines qui dépassent du crâne ;
+- mèches flottantes ou horizontales (qui sortent des épaules, qui barrent le visage) ;
+- trous entre les morceaux.
 
 ## Vêtements et tissus
 

@@ -5,6 +5,9 @@
 -- Every R6 animation (rbx_anim.py, Moon Animator, Studio) then plays on it.
 -- Use once in Studio (command bar / Studio MCP) and save the result, or at runtime on a clone.
 --   R6Rig.build(workspace.CrimsonKnight, { texture = "rbxassetid://123", front = "Head__eyes_glow" })
+--   split atlases (default of rbx_character.build): one texture per group, chosen by the part name prefix
+--   R6Rig.build(model, { textures = { Head = "rbxassetid://1", Torso = "rbxassetid://2", Arms = "rbxassetid://3", Legs = "rbxassetid://4" } })
+--   + Hair = "rbxassetid://5" when the export has <Name>_Hair.png (pieces hair*/beard*/mane*/brows*/fur*/ponytail*)
 -- StarterCharacter: build it, name the Model "StarterCharacter", put it in StarterPlayer.
 local R6Rig = {}
 
@@ -22,7 +25,7 @@ local JOINTS = {
 }
 local BODY = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
 
-type Opts = { texture: string?, front: string?, anchored: boolean?, glowColor: Color3? }
+type Opts = { texture: string?, textures: { [string]: string }?, front: string?, anchored: boolean?, glowColor: Color3? }
 
 function R6Rig.build(model: Model, opts: Opts?): Model
 	local o: Opts = opts or {}
@@ -46,8 +49,23 @@ function R6Rig.build(model: Model, opts: Opts?): Model
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true -- keep everything still while welding
-			if d:IsA("MeshPart") and o.texture then
-				d.TextureID = o.texture
+			local tex = o.texture
+			if o.textures and d:IsA("MeshPart") then
+				local part = string.match(d.Name, "^(.-)__") or d.Name
+				local piece = string.lower(string.match(d.Name, "__(.+)$") or "")
+				local isHair = false
+				for _, h in { "hair", "beard", "mane", "brows", "fur", "ponytail" } do
+					if string.sub(piece, 1, #h) == h then
+						isHair = true
+					end
+				end
+				local group = if isHair and o.textures.Hair then "Hair"
+					elseif part == "Head" or part == "Torso" then part
+					elseif string.find(part, "Arm") then "Arms" elseif string.find(part, "Leg") then "Legs" else nil
+				tex = group and o.textures[group] or tex
+			end
+			if d:IsA("MeshPart") and tex then
+				d.TextureID = tex
 			end
 			local partName, piece = string.match(d.Name, "^(.-)__(.+)$")
 			if partName and parts[partName] then

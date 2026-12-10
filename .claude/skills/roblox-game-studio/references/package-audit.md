@@ -1,27 +1,33 @@
-# Audit de package — base de travail et vérification des capacités
+# Audit de package — état réel du skill (fusion v5)
 
-Ce document décrit l'archive `roblox-game-studio.zip` inspectée lors de la préparation de cette version fusionnée. Si Claude reçoit ultérieurement un ZIP plus récent, il doit refaire cet audit : ne pas supposer que le contenu est identique.
+Fusion de l'archive `roblox-game-studio-rell-seas-tools-final.zip` (basée sur la version 3 du skill + documents de
+direction artistique + code non testé) avec la version 4 du dépôt (vêtements sculptés, 4 textures).
 
-## Ce qui est présent dans l'archive inspectée
-- `scripts/blender/rbx_r6kit.py` : `cloth()`, `ring()`, `strap()`, `pouch_belt()`, `scarf()`, plaques d'armure, calotte et helpers de mèches.
-- `scripts/blender/rbx_character.py` : `coat()`, `sleeve()`, `cape()`, épaulières, casque, assemblage `Character`, export FBX, atlas et vues de contrôle.
-- `luau/R6Rig.luau` : construction du rig R6 et soudure des pièces nommées selon la convention documentée.
-- `scripts/blender/example_knight.py`, `example_captain.py`, `example_brawler.py`, `example_crab_mount.py`.
-- Guides d'animation, VFX, sons, environnement et pipeline.
+## Gardé du dépôt (testé, rendus relus)
+- `rbx_r6kit.py` : `cloth()` sculpté (plis, tassement, évasement, bouffant, ouvertures), `hood`, `lapels`, `ring`,
+  `strap`, `pouch_belt`, `scarf`, `face_plate` (panneaux), `band`, `angular_helm`.
+- `rbx_character.py` : `Character.build()` = lumière cuite + bake haute→basse + **4 textures 1024** (Head/Torso/Arms/Legs)
+  + **5e texture Hair** (nouveau) ; `R6Rig.luau` assigne `textures = {Head, Torso, Arms, Legs, Hair}`.
+- `example_monarch.py` (manteau long à capuche), `example_captain.py`, `example_knight.py`, `example_brawler.py`.
+- Animations (`rbx_anim.py`, membres qui se détachent/tournent), VFX, SFX, CityGen : inchangés.
 
-## Ce qui n'a pas été confirmé dans cette archive inspectée
-- Un exemple `example_monarch.py` ou `monarch`.
-- Un helper de capuche dédié nommé `hood()`.
-- Un système générant automatiquement quatre atlas 1024 par personnage.
-- Une assignation multi-textures dans `R6Rig.luau`.
+## Nouveau dans cette version (testé, rendus relus)
+- `rbx_hair.py` : cheveux sculptés (mèches à sillons + pointes fourchues, coiffage sur le crâne + gravité +
+  collisions, peinture de fibres), styles `long`, `slick` (+ queue de cheval), `messy`, `swept`, `short`, barbes.
+- `example_elder.py` (vieux marin style RELL Seas) ; captain/monarch/brawler passés aux nouveaux cheveux.
 
-L'archive contient bien des helpers de vêtements et de manteaux, ainsi que des fonctions de plis peints dans le matériau `toon()`. Cela ne prouve pas à lui seul que tous les plis sont sculptés en géométrie ou que le pipeline exporte plusieurs textures.
+## Repris de l'archive
+- `visual-direction-rell-solo-leveling.md` (complété : observations RELL Seas en jeu, section cheveux → `rbx_hair`),
+  `quality-gates.md`, `cinematics.md`, `art-direction-sources.md`, règles d'implémentation (dans `characters.md`).
 
-## Consigne si un package plus récent est fourni par l'utilisateur
-1. Inspecter le manifeste ZIP et comparer les scripts au package actuel.
-2. Chercher les helpers et exemples annoncés dans le code.
-3. Exécuter un exemple et inspecter les rendus.
-4. Fusionner les outils les plus récents avec les consignes artistiques de ce package.
-5. Mettre à jour ce fichier d'audit pour refléter les fonctionnalités réellement présentes.
+## Non repris de l'archive (et pourquoi)
+- `premium_coat`, `_premium_panel_mesh`, `hair_premium`, `premium_materials`, `hood()` de `rbx_character.py` et
+  `example_shadow_mage_premium.py` : jamais exécutés dans Blender ; le manteau était fait de panneaux plats + boîtes
+  (`rbox`), ce qui donnait l'effet « 2D » refusé ; `hair_premium` reprenait les rubans plats (refusés). Remplacés par
+  `cloth()`/`hood`/`lapels` (exemple `example_monarch.py`) et `rbx_hair.py`.
+- `README-*.md`, `TECHNICAL-CHANGELOG.md` : contenus devenus faux (ex. « atlas unique ») — résumés ici.
 
-Ne jamais présenter une capacité non vérifiée comme existante.
+## Si une autre archive arrive
+1. Comparer les fichiers à ce dépôt (`diff -rq`), chercher les helpers annoncés dans le code.
+2. Exécuter un exemple et relire les rendus avant d'adopter un nouvel outil.
+3. Garder le plus récent testé, mettre à jour ce fichier.

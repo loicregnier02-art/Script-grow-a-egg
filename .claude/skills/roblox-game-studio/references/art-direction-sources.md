@@ -7,6 +7,12 @@ Cette liste sert à documenter les principes généraux retenus. Les pages publi
 - Résumé des mises à jour de développement (avril 2025, informations attribuées au Discord officiel) : https://mobilematters.gg/guides/roblox/roblox-rell-seas-release-date-and-latest-development-updates
 - Publications/présentations publiques de l'animateur RELL Seas, montrant des créatures, montures, boss, transformations et animations : https://teapawt.net/SkittyHB/media
 
+- Chaîne YouTube officielle RELL Games (films "RELL Seas: The Movie", "The Movie 2", "The Movie 3", "Not Movie 3",
+  teasers, journaux de développement CaribBros) : miniatures consultées, rassemblées dans
+  `images/ref_rell_key_art_sheet.jpg` et `images/ref_rell_ingame_sheet.jpg`. Les vidéos elles-mêmes n'ont pas pu être
+  visionnées depuis l'environnement de travail.
+- Page Roblox "[ALPHA] RELL Seas" (universe 4442651868) : image officielle "[THE MOVIE]".
+
 Principes retenus : tenues peintes à la main, retouches de textures, travail des boss/créatures, animations personnalisées, attention aux détails et optimisation. Les informations disponibles sont publiques et partielles ; ne pas prétendre connaître les méthodes internes non publiées.
 
 ## Solo Leveling: ARISE

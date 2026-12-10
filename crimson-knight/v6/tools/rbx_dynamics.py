@@ -194,7 +194,9 @@ class Secondary:
         return _frames_from(along, across)
 
     # ---------------------------------------------------------------- simulation
-    def _collide(self, X, f, parts, margin):
+    def _collide(self, X, f, parts, margin, T=None):
+        """Push particles out of the R6 boxes. The exit face is the one on the side of the particle's TARGET (where
+        the cloth was modelled): a coat point squeezed by a leg never pops out on the wrong side and gets trapped."""
         for part in parts:
             if part not in self.tracks:
                 continue
@@ -205,8 +207,13 @@ class Secondary:
             if not inside.any():
                 continue
             Li = L[inside]; pen = h - np.abs(Li)
-            ax = np.argmin(pen, axis=1); idx = np.arange(len(Li))
-            Li[idx, ax] = np.sign(Li[idx, ax] + 1e-9) * h[ax]
+            ax = np.argmin(pen, axis=1); idx = np.arange(len(Li)); sgn = np.sign(Li[idx, ax] + 1e-9)
+            if T is not None:
+                LT = ((T - t) @ R)[inside]; ex = np.abs(LT) / h          # target outside the box: leave on its side
+                out = ex.max(axis=1) > 1.0
+                axT = np.argmax(ex, axis=1)
+                ax = np.where(out, axT, ax); sgn = np.where(out, np.sign(LT[idx, axT] + 1e-9), sgn)
+            Li[idx, ax] = sgn * h[ax]
             L[inside] = Li
             X[:] = L @ R.T + t
         return X
@@ -253,8 +260,8 @@ class Secondary:
                             corr[:, pc.pinned] = 0
                             np.add.at(X, cur_idx, corr); np.add.at(X, nxt_idx, -corr)
                         flat = X.reshape(-1, 3)
-                        self._collide(flat, f, pc.collide, cfg['margin'])
                         Tf = T.reshape(-1, 3)
+                        self._collide(flat, f, pc.collide, cfg['margin'], Tf)
                         above = Tf[:, 2] > self.ground + 0.05        # no ground while the actor is under it
                         flat[above, 2] = np.maximum(flat[above, 2], self.ground)
                         X = flat.reshape(X.shape)

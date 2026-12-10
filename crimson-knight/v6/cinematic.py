@@ -171,7 +171,9 @@ def build_set():
             o.rotation_euler = (Vector(look) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
         return o
     moon = L('Moon', 'SUN', (0, 0, 30), 1.6, '#9fb0ff'); moon.rotation_euler = (math.radians(55), 0, math.radians(200))
-    L('RimRed', 'SPOT', (0, -19, 8), 2500, '#ff3a4a', look=(0, -9, 3), spot_size=math.radians(50))
+    rim = L('RimRed', 'SPOT', (0, -19, 8), 2500, '#ff3a4a', look=(0, -9, 3), spot_size=math.radians(50))
+    for f, e in ((1, 0), (80, 0), (88, 2500)):  # pas de liseré rouge sur le mage avant que le chevalier n'émerge
+        rim.data.energy = e; rim.data.keyframe_insert('energy', frame=f)
     L('KnightKey', 'AREA', (-6, -3, 7), float(os.environ.get('KNIGHT_KEY', 1700)), '#ffc4b8', look=(0, -9, 3), size=4)
     L('MageKey', 'AREA', (5, -5, 6), 500, '#a0a8ff', look=(0, 0, 3), size=4)
     pool = L('CircleGlow', 'POINT', (0, -9, 1.2), 0, '#9b4dff', shadow_soft_size=3)
@@ -424,7 +426,7 @@ def vfx(hand, knight_head, mk):
 
 # ------------------------------------------------------------------ caméra : un seul objet, coupes franches (clés CONSTANT)
 #          f0   f1   cam départ            cam fin                cible départ        cible fin          focale
-SHOTS = [(1, 30, (6.2, -2.6, 2.6), (4.4, -6.4, 2.4), (0, 2.8, 2.9), (0, .3, 2.9), 30),
+SHOTS = [(1, 30, (8.6, -3.4, 3.0), (6.4, -8.4, 2.8), (0, 2.6, 2.6), (0, .2, 2.7), 26),
          (31, 56, (7.5, 9.5, 5.2), (6.0, 7.8, 4.6), (0, -6, 1.8), (0, -6, 1.6), 30),
          (57, 86, (12.5, -4.5, 2.0), (10.5, -5.2, 2.2), (0, -9, 1.6), (0, -9, 2.0), 30),
          (87, 119, (4.2, -17.5, .8), (3.6, -16.5, 1.0), (0, -9, 2.8), (0, -8.5, 2.2), 22),

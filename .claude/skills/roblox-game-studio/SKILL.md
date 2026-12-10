@@ -34,8 +34,11 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 | Blender 4.x (headless) | modèles 3D, rig, anims de créatures, rendus de contrôle | `blender -b --factory-startup -P script.py -- OUT` |
 | `scripts/blender/rbx_blender.py` | kit : `blob/limb/prim/spikes/painted/finalize/bake_painted/rig/key_pose/export_fbx/preview` | importé par tes scripts Blender |
 | `scripts/blender/rbx_r6kit.py` + `assets/r6_base.glb` | **personnages modélisés PAR-DESSUS l'avatar R6 de base** (workflow de l'utilisateur) : vêtements-coques `cloth`, cols/boutons/bretelles/ceinture à poches/écharpe, plaques d'armure nettes `face_plate`/`band`/`angular_helm`, cheveux mèche par mèche `spiky/bangs/flowing/braid` ; peinture cel-shading `toon()` | voir `references/characters.md` |
+| `scripts/blender/rbx_hair.py` | **cheveux sculptés** (style RELL Seas) : `hairdo` (`long`/`slick`+queue/`messy`/`swept`/`short`), `beard_locks`, `hair_mat` (fibres peintes, reflet), `comb`+`lock` pour du sur-mesure ; texture "Hair" dédiée | importé par tes scripts Blender |
 | `scripts/blender/rbx_character.py` | `Character` (assemblage, atlas, FBX, 3 vues) + cape, épaulières, casque, crinière | idem |
-| `scripts/blender/example_*.py` | exemples testés : `crab_mount` (monture), `knight` (chevalier concept-art : armure anguleuse, plume, cape), `captain` (pirate : veste, écharpe, bretelles, cheveux longs, barbe, cache-œil), `brawler` (shonen : pics, gi, pantalon large) | copier/adapter |
+| `scripts/blender/example_*.py` | exemples testés : `crab_mount` (monture), `knight` (chevalier concept-art : armure anguleuse, plume, cape), `captain` (pirate : veste, écharpe, bretelles, cheveux longs à raie, barbe, cache-œil), `brawler` (shonen : cheveux rabattus, gi, pantalon large), **`monarch` (long manteau à capuche, plis sculptés : LA référence vêtements 3D)**, **`elder` (vieux marin style RELL Seas : cheveux plaqués + queue de cheval + barbe, manches bouffantes, corset lacé : LA référence cheveux)** | copier/adapter |
+| `scripts/blender/rbx_dynamics.py` + `luau/Secondary.luau` | **mouvement secondaire** : cheveux, cape, pans de manteau, panache, lambeaux simulés (brins Verlet + collisions R6 + vent VFX -> cache PC2) dans les cinématiques ; ressorts amortis en jeu | `references/secondary-motion.md` |
+| `scripts/blender/quick_view.py` | bande 5 vues Workbench en secondes pour itérer la forme avant le `build()` long | `quick_view(ch, out, colors)` |
 | `scripts/blender/vfx_meshes.py` | meshes VFX optionnels : crown, ring, dome, swirl, slash, pillar, spikes | `blender -b -P vfx_meshes.py -- OUT crown` |
 | `scripts/tools/vfx_textures.py` | textures VFX pro en couches (slash, impact, wind, smoke/fire/aura/energy flipbooks, magic_circle, lightning, blood…) + palettes | `python3 vfx_textures.py OUT [noms] --palette purple [--sheet]` |
 | `scripts/tools/decals.py` | visages anime (yeux, sourcils, bouche, cicatrice, cache-œil) et tatouages (éclairs…) | `python3 decals.py face OUT.png --eyes angry ...` |
@@ -48,25 +51,17 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 | Connecteurs optionnels | génération image->3D, recherche/génération de SFX, images de concept (ex. Higgsfield `generate_3d`, `search_sound_effects`, `generate_image`) | **demander avant** : coûte des crédits |
 | Roblox Studio MCP (sur le PC de l'utilisateur) | exécuter du Luau dans Studio, insérer des modèles, lancer des tests | voir `references/pipeline.md` |
 
+## Direction artistique (transversale)
+
+Cible : action-RPG Roblox en **réalisme stylisé anime**, finition inspirée de **RELL Seas** (persos R6 aux vêtements
+surdimensionnés peints à la main, cheveux en grosses mèches coiffées, barbes 3D, visages anime, montures sculptées,
+décors peints chauds) et ambiance dark fantasy type Solo Leveling — designs originaux. Avant toute création visuelle :
+`references/visual-direction-rell-solo-leveling.md` (+ images `ref_rell_*.jpg`) et `references/quality-gates.md`.
+Les scripts sont la source de vérité des capacités : vérifie une signature avant d'appeler un helper ; une amélioration
+= du code + un exemple exécuté + un rendu relu. Autre archive du skill reçue → `references/package-audit.md`.
+
 Première fois dans un environnement : `bash scripts/setup.sh` (installe ce qui manque). Si Blender
 plante sur `libEGL`/`numpy` : `apt-get install -y libegl1 libgl1 python3-numpy`. Cycles headless : désactive le denoising (déjà fait dans le kit).
-
-## Direction artistique premium — règle transversale
-
-Avant toute création visuelle, lire `references/visual-direction-rell-solo-leveling.md` et `references/quality-gates.md`.
-La cible est un action-RPG dark fantasy en réalisme stylisé / semi-réaliste anime : finition et attention aux détails inspirées des présentations publiques de RELL Seas, atmosphère et mise en scène inspirées de Solo Leveling, mais avec des designs originaux.
-
-Appliquer cette direction aux personnages, armures, vêtements, créatures, environnements, animations, VFX et cinématiques. Ne pas limiter cette direction aux descriptions de personnages. Le rendu doit rester lisible et performant sur Roblox et conserver la structure R6 fournie.
-
-### Source de vérité des outils — ne pas confondre documentation et capacités réelles
-
-- Les scripts présents dans `scripts/`, les modules dans `luau/` et leurs signatures sont la source de vérité des capacités réellement disponibles.
-- Les fichiers Markdown définissent la qualité attendue et le workflow ; ils ne créent pas de nouvelles fonctions.
-- Avant d'utiliser un helper, ouvrir sa définition et vérifier sa signature, ses arguments, ses unités, ses dépendances et son comportement.
-- Ne jamais prétendre qu'un helper, une capuche, des plis sculptés, un système multi-atlas, quatre textures ou un exemple existe si le code du dossier ne le confirme pas.
-- Si une amélioration nécessite un nouvel outil, modifier réellement le script concerné, ajouter un exemple exécutable et produire un rendu de contrôle. Ne pas présenter une simple consigne comme une amélioration du générateur.
-- Avant de fusionner un autre ZIP, comparer les fichiers. Préserver les scripts et modules les plus récents et les plus complets ; ne jamais écraser des outils améliorés par une archive documentaire.
-- Après fusion, vérifier les fichiers réellement présents, les imports Python, les fonctions appelées et les chemins relatifs.
 
 ## Workflow
 
@@ -102,10 +97,13 @@ Interdit :
 - **Membres R6 collés au corps / qui "plient" / poses raides** → en R6 on DÉPLACE et on TOURNE les blocs : `reach` (la main/le
   pied va où il faut, le membre se décroche de l'épaule), `twist` (le bras pivote sur lui-même), bras croisés devant,
   posture basse et large, torse tourné, anticipation + overshoot (`references/animation.md`).
-- **Cheveux/plume/fourrure en fils ou piques fines** → mèches larges qui se chevauchent (`hair`, `mane`, `beard`).
-- **Personnage = blocs nus ou modélisé from scratch** → partir de `assets/r6_base.glb` et modéliser PAR-DESSUS :
-  vêtements-coques + détails, armure en plaques nettes, cheveux mèche par mèche, peinture `toon()` cel-shading,
-  visage anime en Decal (`references/characters.md`).
+- **Cheveux en petits pics / fils / rubans plats (refusé)** → `rbx_hair` : mèches larges à sillons et pointes fourchues,
+  COIFFÉES (collées au crâne puis gravité), en couches, fibres peintes, texture "Hair" à part. Racines invisibles, aucune
+  mèche horizontale. Plume/crinière de créature : `mane`. Vérifie face, profil, dos (`references/characters.md`).
+- **Personnage = blocs nus, ou vêtements "2D" collés au corps (refusé 3 fois)** → partir de `assets/r6_base.glb`,
+  modéliser PAR-DESSUS ; plis SCULPTÉS (`cloth(folds=, bunch=, flare=)`), couches qui se décollent (pans, revers, capuche,
+  poignets), lumière + ombres CUITES dans les textures (`Character` le fait), 4-5 textures 1024 ; armure à panneaux
+  surélevés ; cheveux `rbx_hair` ; visage en Decal. Vérifie aussi la vue de DOS (`references/characters.md`).
 - **VFX en sphères facettées, tubes fins, Neon plein** → couches texturées (flash + forme + étincelles/vent + fumée),
   timing rapide/lent, étalonnage, impact frames, son, shake (`references/vfx.md`).
 - **SFX mous/d'une seule couche** → connecteur SFX ou Creator Store pour le réaliste ; sinon synthèse battlegrounds
@@ -116,11 +114,12 @@ Montures : silhouettes exagérées, dégradé peint + AO cuit, accessoires narra
 ## Scène cinématique (ex. "le héros invoque son chevalier d'ombre")
 
 1. **Beat sheet** (une table, avant tout code) : `t | caméra | anim lanceur | anim invoqué | VFX | SFX`, beats de 0.3-1 s.
-2. Personnages avec `rbx_character.py` (+ `decals.py`), contrôle des 3 vues.
+2. Personnages avec `rbx_r6kit.py` + `rbx_hair.py` (+ `decals.py`), contrôle des 3 vues (`references/cinematics.md`).
 3. Anims des 2 acteurs écrites ensemble, marqueurs aux beats, vérifiées en `--scene` (partir de `anim_examples/summon_*`).
 4. Recette VFX alignée sur les marqueurs (partir de `VFX.RECIPES.Summon`), textures de la bonne palette.
 5. SFX par beat (`dark_riser`, `summon_boom`, `electric_crackle`, `armor_clank`…).
 6. Script client de caméra (plans courts, FOV, shake) ; le serveur ne déclenche qu'un événement.
+7. Cheveux, capes, pans de vêtements, panaches **doivent bouger** : `rbx_dynamics.py` dans le rendu Blender (vent = souffle des VFX), `Secondary.luau` en jeu (`references/secondary-motion.md`).
 Personnages d'anime connus : version originale "inspirée" (voir IP).
 
 ## Propriété intellectuelle
@@ -128,78 +127,3 @@ Personnages d'anime connus : version originale "inspirée" (voir IP).
 Les références peuvent montrer des personnages d'anime connus. Crée des **personnages originaux dans ce style**
 (coiffure en pics, tatouages, ceinture, couleurs) plutôt que des copies exactes avec noms/marques : la
 modération Roblox retire les contenus qui violent des droits. Si l'utilisateur veut un fan-game, préviens du risque une fois.
-
-
-## Pipeline de production premium obligatoire
-
-Pour chaque personnage important (notamment le Mage d'ombre), travailler en étapes séparées et validées :
-
-1. **Audit du package** : vérifier les fonctions réellement disponibles dans `rbx_r6kit.py`, `rbx_character.py`, `rbx_blender.py` et `R6Rig.luau`. Noter ce qui existe et ce qui manque.
-2. **Blockout R6** : partir de `assets/r6_base.glb`. Faire une capture du rig nu et garder cette image comme comparaison.
-3. **Vêtements en volume** : créer les coques, pans, revers, poignets, cols, capuches et doublures comme pièces géométriques distinctes quand le design le demande. Les plis doivent être construits là où le tissu se tend, se comprime ou pend. Une texture de plis ne remplace pas un relief géométrique nécessaire.
-4. **Armure** : sous-couche, plaques principales, plaques secondaires, attaches, coutures et usure. Préserver la liberté des articulations R6.
-5. **Cheveux** : calotte, masses principales, mèches secondaires superposées, pointes contrôlées. Refuser les mèches en aiguilles et les pics répétitifs.
-6. **Matériaux** : différencier tissu, cuir, métal, peau, cheveux et énergie. Utiliser une palette limitée et une texture lisible.
-7. **Rendus de validation** : produire au minimum face, profil, dos et 3/4 en lumière neutre. Corriger les défauts de silhouette et de volume avant les détails.
-8. **Atlas et export** : vérifier le nombre réel d'atlas/textures générés par le code ; ne pas supposer qu'il y en a quatre. Vérifier UV, résolution, noms et assignation.
-9. **Rigging** : vérifier les noms `<Part>__<piece>` et le comportement de `R6Rig.build`. Les pièces suivent leur partie R6 et ne sont pas soudées au mauvais membre.
-10. **Test d'animation** : tester les poses extrêmes et les mouvements de base. Vérifier les intersections, flottements et déformations visuelles.
-11. **Présentation finale** : seulement après validation neutre, ajouter éclairage cinématique, VFX et caméra.
-
-### Règles spécifiques au Mage d'ombre
-- Long manteau noir avec panneaux avant/arrière distincts, pans lisibles et doublure violette visible uniquement dans les ouvertures et mouvements.
-- Capuche construite comme un volume textile avec intérieur, bordure et épaisseur ; elle ne doit pas être un simple cône ou une pièce rigide collée au crâne.
-- Revers, col et poignets séparés du torse/manches avec une épaisseur crédible.
-- Ceinture, attaches, fermoirs et accessoires ont une fonction visuelle cohérente.
-- Cheveux noirs construits en mèches larges et sculptées ; éviter les pics fins aléatoires.
-- Le manteau et la capuche doivent rester compatibles avec les rotations R6 et les animations. Si une pièce ne peut pas suivre correctement le rig, simplifier sa construction ou la séparer en éléments attachés aux bonnes parties.
-- Palette noire/charbon + violet de doublure + accents métalliques limités. Le violet lumineux est réservé à l'énergie/VFX, pas à toutes les surfaces.
-- Vérifier les vues face/profil/dos/3-4 et une courte animation avant de déclarer le personnage terminé.
-
-
-
-## Outils de géométrie premium — v2 testée dans Blender (`scripts/blender/rbx_premium.py`)
-
-Les générateurs v1 de `rbx_character.py` (`premium_coat`, `hood`, `hair_premium`, `_premium_panel_mesh`) ont été exécutés
-et inspectés : pans de manteau à 1,3 stud du corps (offset Y appliqué deux fois), bord de capuche en Curve qui faisait
-planter `Character.build`, capuche-sphère sans ouverture lisible, mèches en « oreilles de chat », corps en boîtes au lieu
-du R6. Les deux bugs bloquants sont corrigés (v1 gardée pour compatibilité), mais **pour un personnage principal utiliser
-la v2 `rbx_premium`**, construite PAR-DESSUS `base_body()` (assets/r6_base.glb) :
-
-| fonction | pièce | à enregistrer sur |
-|---|---|---|
-| `coat_torso(name, mat, lining)` | haut de manteau ouvert, empiècement d'épaules, trou de col plus large que la tête R6 | `Torso` |
-| `lapels(name, mat)` | revers roulés le long de l'ouverture | `Torso` |
-| `coat_skirt(name, mat, lining)` → `{'Left Leg': …, 'Right Leg': …}` | pans longs, plis sculptés qui se creusent vers l'ourlet, fente avant + fente dos | chaque **jambe** (le pan suit la jambe : pas de jambe qui traverse le manteau en marchant) |
-| `sleeve(name, part, mat, lining, cuff=)` | manche fermée à l'épaule, plis de compression coude/poignet | le bras |
-| `sneaker(name, part, upper, sole, lace=)` | basket autour du pied (semelle autour, pas dessous : le pied R6 est à z=0) | la jambe |
-| `hood_up(name, mat, lining, trim=)` | capuche relevée : ouverture ovale exacte, pointe, col qui repose sur les épaules, doublure, ourlet roulé qui suit l'ouverture | `Head` |
-| `hood_down(name, mat, lining)` | capuche baissée : bourrelet autour du cou + poche dans le dos | `Torso` |
-| `hair_layered(name, mat)` / `fringe()` / `side_locks()` / `scalp_cap()` / `lock()` | mèches qui « marchent » sur un crâne ajusté à la tête R6 puis le quittent (volume sans aiguilles) | `Head` |
-| `pauldron(name, part, mat, trim=, lames=3)` | épaulière en dôme fermé + lames qui descendent vers l'extérieur (pas côté cou) | le bras |
-| `capelet(name, mat, lining, tatter=)` | pèlerine courte posée sur les épaules (les côtés restent AU-DESSUS des bras), bord déchiré | `Torso` |
-| `cape(name, mat, lining, tatter=)` | cape longue qui passe derrière la tête, plis qui s'ouvrent vers l'ourlet, bas déchiré | `Torso` |
-| `coat_skirt(..., tatter=0.28, tatter_n=11)` | même pans, version tassette/jupe d'armure déchirée | chaque **jambe** |
-
-Doublure = face intérieure de la même coque (Solidify `material_offset`), jamais une 2e coque (z-fighting).
-Matériaux : `toon()` (cel-shading, couleurs lisibles) — pas `premium_materials()` (quasi noir à l'écran).
-
-### Contrôles obligatoires (dans le script, avant `ch.build`)
-```python
-import rbx_premium as P
-P.check_fit(ch, skip=('dagger',), report=OUT + '/fit.json')  # pénétration dans le R6 : repos, marche A/B, genou
-hood = ch.add('Head', 'hood', P.hood_up('hood', coat, lining, trim=trim))
-P.tuck_under(hair_objs, hood[0]); P.check_contained(hair_objs, hood[0])  # cheveux sous la capuche
-```
-- `check_fit` : au repos 100 % des pièces propres attendu. Les zones où les pièces R6 se touchent (bras/torse, main/hanche,
-  jambe/jambe) sont comptées à part comme « contact zone » (cachées, inévitables en R6). Alerte « spike » si un sommet
-  est à > 1,2 stud du corps. Genou à 80° : intersections inévitables torse↔cuisse → déboîter la jambe (`pos`) dans l'anim.
-- Après export : `blender -b -P scripts/blender/inspect_fbx.py -- OUT/Name.fbx OUT/Name [face.png]` réimporte le FBX
-  (noms `<Part>__<piece>`, 6 parties R6, < 20k tris/MeshPart, UV, texture), **simule la limite Roblox de 1024 px** (sauve
-  `<atlas>_roblox1024.png` à uploader) et rend 8 angles + 4 gros plans tête. Regarder ces rendus avant de dire « fini ».
-
-Exemple complet : `scripts/blender/example_shadow_mage_premium_v2.py` (`blender -b -P … -- OUT up|down`, `RBX_FACE=face.png`
-optionnel) → 17 MeshParts, ~27k tris, check_fit 10/10 au repos.
-Chevalier en armure : `crimson-knight/v5/knight_premium.py` du dépôt (pièces d'armure `rbx_r6kit` + pauldron/capelet/cape/tassette
-déchirée de `rbx_premium`). Une cape attachée au `Torso` traverse les jambes en marche (~0,3 stud) : normal en R6, la cacher par
-l'angle de caméra ou raccourcir `hem` pour un perso jouable.
