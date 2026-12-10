@@ -1,0 +1,134 @@
+{
+ "_notes": "Mock of the ARISE beat (t = 2.7 s of summon_scene): ink pool + glowing cracks + claw tendrils + black flames + wisps, soldier silhouette half out. Textures: vfx_textures.py OUT ink_pool shadow_flame_flipbook shadow_wisp --palette dark ; shadow_cracks --palette purple ; glow wind_ring.",
+ "camera": {
+  "pos": [
+   15,
+   -19,
+   5.5
+  ],
+  "target": [
+   0,
+   0,
+   3.5
+  ],
+  "lens": 30
+ },
+ "sky": "#4a5470",
+ "ground": "#5d5c63",
+ "dummies": [
+  {
+   "pos": [
+    -7,
+    -6,
+    0
+   ],
+   "yaw": -50,
+   "color": "#2a3a6a"
+  },
+  {
+   "pos": [
+    0,
+    0,
+    -2.4
+   ],
+   "yaw": 200,
+   "color": "#0c0a12"
+  }
+ ],
+ "layers": [
+  {
+   "decal": "ink_pool_dark",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "size": 15,
+   "light": 0,
+   "rot": 20
+  },
+  {
+   "decal": "shadow_cracks_purple",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "size": 19,
+   "light": 1,
+   "bright": 1.2,
+   "rot": 70
+  },
+  {
+   "billboard": "glow",
+   "pos": [
+    0,
+    0,
+    2.5
+   ],
+   "size": 12,
+   "light": 1,
+   "bright": 0.25,
+   "color": "#7a5aff"
+  },
+  {
+   "mesh": "tendrils",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "scale": 2.4,
+   "color": "#07050c",
+   "rim": "#5a40e0",
+   "rim_w": 0.06
+  },
+  {
+   "billboard": "shadow_flame_flipbook_dark",
+   "frame": 4,
+   "scatter": {
+    "n": 16,
+    "radius": 2.6,
+    "z": [
+     0.8,
+     6.5
+    ]
+   },
+   "size": [
+    3,
+    6
+   ],
+   "light": 0,
+   "seed": 3
+  },
+  {
+   "billboard": "shadow_wisp_dark",
+   "scatter": {
+    "n": 18,
+    "radius": 4.5,
+    "z": [
+     2,
+     11
+    ]
+   },
+   "size": [
+    1.2,
+    2.6
+   ],
+   "stretch": 2.2,
+   "light": 0,
+   "seed": 5
+  },
+  {
+   "decal": "wind_ring",
+   "pos": [
+    0,
+    0,
+    0.3
+   ],
+   "size": 22,
+   "light": 0,
+   "color": "#000000"
+  }
+ ]
+}

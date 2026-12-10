@@ -1,6 +1,6 @@
 """Anime VFX meshes (battlegrounds style) -> one FBX per mesh, UVs laid out so a gradient /
 streak texture scrolls along U (around) and fades along V (outward/up).
-Run: blender -b --factory-startup -P vfx_meshes.py -- OUT_DIR [crown ring dome swirl slash pillar spikes]
+Run: blender -b --factory-startup -P vfx_meshes.py -- OUT_DIR [crown ring dome swirl slash pillar spikes tendrils ink_pillar]
 In Roblox: MeshPart, Material Neon (glow) or SmoothPlastic + TextureID, CanCollide/CanQuery/CanTouch off,
 CastShadow off, animate Size/Transparency/CFrame with TweenService (see references/vfx.md)."""
 import sys, os, math, random, bmesh, bpy
@@ -80,7 +80,50 @@ def spikes(n=9, seed=2):
         bmesh.ops.transform(bm, matrix=Matrix.Translation((math.cos(a) * r, math.sin(a) * r, L / 2 * .8)) @ tilt, verts=res['verts'])
     return _obj('vfx_spikes', bm)
 
-ALL = dict(crown=crown, ring=ring, dome=dome, swirl=swirl, slash=slash, pillar=pillar, spikes=spikes)
+def _tube(bm, uv, path, radius, segs=8):
+    """Tapered tube along a list of points; radius(t) 0..1; UV u around, v along (0 root -> 1 tip)."""
+    from mathutils import Vector
+    pts = [Vector(p) for p in path]; rings = []; a = None
+    for k, p in enumerate(pts):
+        d = (pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]).normalized()
+        a = d.orthogonal().normalized() if a is None else (a - d * a.dot(d)).normalized()  # parallel transport: no twist
+        b = d.cross(a); r = radius(k / (len(pts) - 1))
+        rings.append([bm.verts.new(p + (a * math.cos(2 * math.pi * i / segs) + b * math.sin(2 * math.pi * i / segs)) * r)
+                      for i in range(segs + 1)])
+    for k in range(len(rings) - 1):
+        for i in range(segs):
+            f = bm.faces.new((rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i]))
+            v0, v1 = k / (len(rings) - 1), (k + 1) / (len(rings) - 1)
+            for l, q in zip(f.loops, ((i / segs, v0), ((i + 1) / segs, v0), ((i + 1) / segs, v1), (i / segs, v1))):
+                l[uv].uv = q
+
+def tendrils(n=7, seed=5):
+    """Shadow tendrils bursting out of an ink pool: curved tapering horns that curl outward and up
+    (Solo-Leveling 'Arise'). Black SmoothPlastic + thin Neon duplicate scaled 1.03 for the rim, grow Size.Y 0 -> 1."""
+    rnd = random.Random(seed); bm = bmesh.new(); uv = bm.loops.layers.uv.new()
+    for k in range(n):
+        a = 2 * math.pi * k / n + rnd.uniform(-.3, .3); r0 = rnd.uniform(.15, .55); L = rnd.uniform(1.6, 3.2)
+        out = rnd.uniform(1.0, 2.0); hook = rnd.uniform(.3, .8); path = []
+        for j in range(13):   # rises, leans outward, then the tip hooks back in like a claw
+            t = j / 12; rr = r0 + out * math.sin(t * math.pi * .62) - hook * t ** 4
+            path.append((math.cos(a + .35 * t) * rr, math.sin(a + .35 * t) * rr, L * math.sin(t * math.pi / 2) ** .9))
+        w = rnd.uniform(.16, .3)
+        _tube(bm, uv, path, lambda t, w=w: w * (1 - t) ** .9 + .005, 7)
+    return _obj('vfx_tendrils', bm)
+
+def ink_pillar(turns=1.2, seed=3):
+    """Twisting column of shadow ink (soldier emerging / dark aura). Wobbly radius, narrow top; scroll texture V."""
+    rnd = random.Random(seed); bm = bmesh.new(); uv = bm.loops.layers.uv.new(); segs, k = 28, 14
+    ph = [rnd.uniform(0, 6) for _ in range(3)]
+    def rad(i, j):
+        a = 2 * math.pi * i / segs; t = j / k
+        return (1 - .55 * t) * (1 + .18 * math.sin(3 * a + ph[0] + t * 6 * turns) + .1 * math.sin(5 * a + ph[1] - t * 9))
+    _ring_strip(bm, uv, [(lambda i, j=j: rad(i, j), lambda i, j=j: j / k * 4 + .15 * math.sin(2 * math.pi * i / segs * 2 + j), j / k)
+                         for j in range(k + 1)], segs)
+    return _obj('vfx_ink_pillar', bm)
+
+ALL = dict(crown=crown, ring=ring, dome=dome, swirl=swirl, slash=slash, pillar=pillar, spikes=spikes,
+           tendrils=tendrils, ink_pillar=ink_pillar)
 
 if __name__ == '__main__':
     reset(); OUT = out_dir()

@@ -269,11 +269,101 @@ def spiral(S, _pal=None, arms=8):
     rgb = np.stack([1 - .8 * t, 1 - .75 * t, .55 + .05 * t], -1)
     return rgba(rgb, (c.r < .97).astype(np.float32))
 
+# ---------------------------------------------------------------- shadow / ink set (Solo Leveling "Arise", RELL dark fruits)
+# Shadows are BLACK INK with a thin cold rim (violet / blue), never a glowing purple blob. Use LightEmission 0 for the
+# ink layers (black must stay black) and add the rim glow as a SEPARATE additive layer (glow / shadow_rim textures).
+INK = np.array([0.012, 0.004, 0.02])
+
+def _ink(a, rim, pal, rim_w=(0.05, 0.22)):
+    """alpha a, rim mask 0..1 -> black ink body with a palette-coloured rim."""
+    rgb = INK[None, None] * np.ones(a.shape + (3,)) + ramp(np.clip(rim, 0, 1) * 0.75 + 0.1, pal) * rim[..., None]
+    return rgba(np.clip(rgb, 0, 1), a)
+
+def ink_pool(S, pal, seed=11):
+    """Ground decal: spreading pool of shadow ink, splattered tendril edge, faint cold rim. Scale it up 0 -> full."""
+    pal = PALETTES['dark'] if pal is PALETTES['red'] else pal
+    c = Canvas(S); n = fbm(S, seed=seed, base=3); m = fbm(S, seed=seed + 7, base=9)
+    rnd = random.Random(seed); spikes = np.zeros_like(c.r)                    # irregular tendril fingers reaching out
+    for _ in range(9):
+        th = rnd.uniform(-math.pi, math.pi); w = rnd.uniform(.05, .16); L = rnd.uniform(.08, .34)
+        da = np.angle(np.exp(1j * (c.a - th - (n - .5) * .4)))
+        spikes = np.maximum(spikes, L * np.exp(-(da / w) ** 2) * (0.7 + 0.6 * m))
+    edge = 0.55 + (n - .5) * 0.3 + spikes
+    body = ss(edge + 0.012, edge - 0.03, c.r)
+    drops = ss(0.70, 0.74, m) * ss(0.98, 0.8, c.r) * (c.r > edge + 0.04)       # small satellite droplets
+    a = np.clip(body + drops, 0, 1)
+    rim = ss(edge - 0.09, edge - 0.005, c.r) * body * 0.9                       # thin cold rim on the pool edge only
+    return _ink(a, rim, pal)
+
+def shadow_flame_flipbook(S, pal):
+    """4x4 BLACK flame tongues rising and tearing apart (shadow aura / soldiers emerging). Rim in palette colour."""
+    pal = PALETTES['dark'] if pal is PALETTES['red'] else pal
+    def frame(cell, t, i):
+        c = Canvas(cell); n = fbm(cell, seed=300 + i, base=3); n2 = fbm(cell, seed=360 + (i // 2), base=6)
+        yy = (c.y + 1) / 2
+        width = 0.55 * (0.35 + yy) * (1 - 0.35 * t)
+        col = ss(width, width * 0.35, np.abs(c.x + (n - .5) * 0.5 * (1 - yy)))
+        tongues = ss(0.3, 0.7, n2 + yy * 0.55 - t * 0.45)
+        body = np.clip(col * tongues * ss(0.0, 0.15, yy) * 1.6 - t * 0.35, 0, 1)
+        rim = np.clip(ss(0.05, 0.3, body) - ss(0.35, 0.75, body), 0, 1)
+        return body, rim
+    a, rim = _flip(S, frame); return _ink(a, rim, pal)
+
+def shadow_wisp(S, pal, seed=21):
+    """Single elongated ink wisp / smoke strand (stretched particle rising: VelocityParallel). Thin cold rim."""
+    pal = PALETTES['dark'] if pal is PALETTES['red'] else pal
+    c = Canvas(S); n = fbm(S, seed=seed, base=4)
+    xw = c.x + 0.25 * np.sin(c.y * 3.5 + n * 3)
+    core = ss(0.32 * (1.2 - (c.y + 1) / 2), 0.04, np.abs(xw)) * ss(1.0, 0.6, np.abs(c.y)) * (0.6 + 0.7 * n)
+    a = np.clip(core * 1.4, 0, 1); rim = np.clip(ss(0.05, 0.3, a) - ss(0.4, 0.8, a), 0, 1)
+    return _ink(a, rim, pal)
+
+def tendril_strip(S, pal, seed=33):
+    """Beam texture (U along the beam): tapering ink tentacle with suckers of light along its rim.
+    Roblox Beam: TextureMode Stretch, LightEmission 0, Width0 1.5 -> Width1 0.1, animate CurveSize0/1."""
+    pal = PALETTES['dark'] if pal is PALETTES['red'] else pal
+    c = Canvas(S); n = fbm(S, seed=seed, base=5); u = (c.x + 1) / 2
+    half = 0.75 * (1 - u) ** 0.8 + 0.04
+    a = ss(half, half * 0.85, np.abs(c.y + (n - .5) * 0.25 * (1 - u))) * ss(1.0, 0.94, u)
+    rim = np.clip(ss(half * 0.55, half, np.abs(c.y)) * a, 0, 1) * (0.5 + 0.5 * n)
+    return _ink(a, rim, pal)
+
+def shadow_cracks(S, pal, seed=7):
+    """Ground decal: cracks GLOWING with the palette colour on a dark scorched centre (the eruption point)."""
+    pal = PALETTES['purple'] if pal is PALETTES['red'] else pal
+    rnd = random.Random(seed); im = Image.new('L', (S, S), 0); d = ImageDraw.Draw(im)
+    for k in range(14):
+        a = 2 * math.pi * k / 14 + rnd.uniform(-.2, .2); x = y = S / 2; w = S / 40
+        for _ in range(16):
+            a += rnd.uniform(-.45, .45); nx, ny = x + math.cos(a) * S / 30, y + math.sin(a) * S / 30
+            d.line([(x, y), (nx, ny)], fill=255, width=max(1, int(w))); x, y, w = nx, ny, w * .86
+            if rnd.random() < .18:
+                b = a + rnd.choice((-1, 1)) * rnd.uniform(.6, 1.1); bx, by = x, y
+                for _ in range(4):
+                    ex, ey = bx + math.cos(b) * S / 40, by + math.sin(b) * S / 40; d.line([(bx, by), (ex, ey)], fill=200, width=max(1, int(w * .6))); bx, by = ex, ey
+    m = np.asarray(im.filter(ImageFilter.GaussianBlur(S / 300)), np.float32) / 255
+    glow = np.asarray(im.filter(ImageFilter.GaussianBlur(S / 60)), np.float32) / 255
+    c = Canvas(S); scorch = ss(0.45, 0.0, c.r) * 0.85
+    v = np.clip(m * 1.0 + glow * 0.6, 0, 1)
+    rgb = ramp(0.35 + v * 0.65, pal) * v[..., None] + INK * (1 - v[..., None])
+    return rgba(np.clip(rgb, 0, 1), np.clip(np.maximum(scorch, v * 1.2), 0, 1))
+
+def eye_glow(S, pal):
+    """Slanted almond glow for summoned soldiers' eyes (BillboardGui ImageLabel or facing particle), hot core."""
+    pal = PALETTES['blue'] if pal is PALETTES['red'] else pal
+    c = Canvas(S); x = c.x; y = c.y + 0.25 * c.x
+    d = np.hypot(x / 0.9, y / 0.22); core = ss(1.0, 0.2, d); halo = ss(1.9, 0.4, np.hypot(x / 0.9, y / 0.5)) * 0.55 * ss(1.0, 0.8, c.r)
+    streak = ss(0.06, 0.0, np.abs(y)) * ss(1.0, 0.3, np.abs(x)) * 0.7
+    v = np.clip(0.4 + 0.6 * np.clip(core + streak, 0, 1), 0, 1); return rgba(ramp(v, pal), np.clip(core + halo + streak, 0, 1))
+
 ALL = dict(slash=slash, wind=wind, wind_ring=wind_ring, shock_soft=shock_soft, impact=impact, spark=spark,
            lightning=lightning, blood=blood, magic_circle=magic_circle, glow=glow, sparkle=sparkle, ring=ring,
            speedlines=speedlines, cracks=cracks, fire_flipbook=fire_flipbook, smoke_flipbook=smoke_flipbook,
-           aura_flipbook=aura_flipbook, energy_flipbook=energy_flipbook, dust=dust, spiral=spiral)
-COLOURED = {'slash', 'impact', 'spark', 'lightning', 'magic_circle', 'fire_flipbook', 'aura_flipbook', 'energy_flipbook'}
+           aura_flipbook=aura_flipbook, energy_flipbook=energy_flipbook, dust=dust, spiral=spiral,
+           ink_pool=ink_pool, shadow_flame_flipbook=shadow_flame_flipbook, shadow_wisp=shadow_wisp,
+           tendril_strip=tendril_strip, shadow_cracks=shadow_cracks, eye_glow=eye_glow)
+COLOURED = {'slash', 'impact', 'spark', 'lightning', 'magic_circle', 'fire_flipbook', 'aura_flipbook', 'energy_flipbook',
+            'ink_pool', 'shadow_flame_flipbook', 'shadow_wisp', 'tendril_strip', 'shadow_cracks', 'eye_glow'}
 
 def make(name, out, palette='red', size=512):
     img = ALL[name](size, PALETTES[palette])

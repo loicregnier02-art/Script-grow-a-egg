@@ -1,12 +1,17 @@
 {
   "name": "SummonSoldier", "rig": "R6", "priority": "Action2",
+  "_notes": "Shadow knight rising out of the ground at ARISE, unfolding tall (overshoot), then dropping to one knee (KnightKneel: back knee AND front foot on the ground, fist planted, head bowed) and lifting the head slightly when the eyes ignite.",
   "keyframes": [
-    {"t": 0.00, "use": "Kneel", "pose": {"Torso": {"rot": [-35, 0, 0], "pos": [0, -5.5, 0]}, "Head": [-30, 0, 0]}, "air": true, "ease": "Linear"},
-    {"t": 1.30, "use": "Kneel", "pose": {"Torso": {"rot": [-30, 0, 0], "pos": [0, -2.4, 0]}, "Head": [-28, 0, 0]}, "air": true, "ease": "Cubic/Out"},
-    {"t": 1.55, "use": "Kneel", "pose": {"Head": [-25, 0, 0]}, "ease": "Linear"},
-    {"t": 2.30, "use": "Kneel", "pose": {"Head": [-22, 0, 0]}, "ease": "Cubic/InOut"},
-    {"t": 2.75, "use": "Rest", "pose": {"Torso": {"rot": [4, 0, 0], "pos": [0, 0, 0]}, "Head": [10, 0, 0], "Right Arm": {"rot": [8, 0, 14], "pos": [-0.15, 0, 0]}, "Left Arm": {"rot": [8, 0, -14], "pos": [0.15, 0, 0]}}, "ease": "Cubic/Out"},
-    {"t": 3.10, "use": "Rest", "pose": {"Head": [-4, 0, 0]}}
+    {"t": 0.00, "use": "EmergeHunch", "pose": {"Torso": {"rot": [-48, 0, 0], "pos": [0, -5.6, 0.2]}}, "air": true, "ease": "Linear"},
+    {"t": 2.62, "use": "EmergeHunch", "pose": {"Torso": {"rot": [-48, 0, 0], "pos": [0, -5.0, 0.2]}}, "air": true, "ease": "Cubic/Out"},
+    {"t": 3.05, "use": "EmergeHunch", "pose": {"Torso": {"rot": [-38, 0, 0], "pos": [0, -0.9, 0.1]}}, "air": true, "ease": "Cubic/Out"},
+    {"t": 3.30, "use": "EmergeHunch", "ease": "Cubic/InOut"},
+    {"t": 3.70, "use": "RiseTall", "ease": "Cubic/InOut"},
+    {"t": 3.95, "use": "RiseTall", "pose": {"Head": [6, 0, 0], "Torso": {"rot": [4, 0, 0], "pos": [0, 0.1, 0]}}, "air": true, "ease": "Cubic/In"},
+    {"t": 4.30, "use": "KnightKneel", "ease": "Cubic/Out"},
+    {"t": 4.45, "use": "KnightKneelBow", "ease": "Cubic/InOut"},
+    {"t": 5.00, "use": "KnightKneel", "pose": {"Head": [-18, 6, 0]}, "ease": "Cubic/InOut"},
+    {"t": 6.00, "use": "KnightKneel", "pose": {"Head": [-21, 6, 0]}}
   ],
-  "markers": [{"t": 1.55, "name": "Land"}, {"t": 3.10, "name": "EyesGlow"}]
+  "markers": [{"t": 2.62, "name": "Emerge"}, {"t": 3.30, "name": "Land"}, {"t": 4.30, "name": "Kneel"}, {"t": 5.00, "name": "EyesGlow"}]
 }
