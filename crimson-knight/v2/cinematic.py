@@ -28,6 +28,7 @@ opt = {argv[i]: argv[i + 1] for i in range(1, len(argv) - 1) if argv[i].startswi
 FPS, F1 = 24, 240
 rnd = random.Random(5)
 VFX = os.path.join(HERE, 'vfx')
+CHARS = os.environ.get('CHARS_DIR', os.path.join(HERE, 'chars'))
 P = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0]], float)   # Roblox (x, y up, -z avant) -> Blender (x, z up, -y avant)
 def rb(v): return Vector(P @ np.asarray(v, float))
 def fr(t): return int(round(t * FPS)) + 1
@@ -51,9 +52,9 @@ def set_interp(idblock, frame, interp):
 # ------------------------------------------------------------------ personnages (FBX du kit) + rig rigide R6
 def load_char(name, glow_strength):
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.fbx(filepath=os.path.join(HERE, 'chars', f'{name}.fbx'))
+    bpy.ops.import_scene.fbx(filepath=os.path.join(CHARS, f'{name}.fbx'))
     objs = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
-    img = bpy.data.images.load(os.path.join(HERE, 'chars', f'{name}_atlas.png'))
+    img = bpy.data.images.load(os.path.join(CHARS, f'{name}_atlas.png'))
     base = bpy.data.materials.new(name + '_m'); base.use_nodes = True; nt = base.node_tree
     b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .45; b.inputs['Metallic'].default_value = .15
     tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; nt.links.new(tx.outputs[0], b.inputs['Base Color'])
@@ -126,7 +127,7 @@ def build_set():
         return o
     moon = L('Moon', 'SUN', (0, 0, 30), 1.6, '#9fb0ff'); moon.rotation_euler = (math.radians(55), 0, math.radians(200))
     L('RimRed', 'SPOT', (0, -19, 8), 2500, '#ff3a4a', look=(0, -9, 3), spot_size=math.radians(50))
-    L('KnightKey', 'AREA', (-6, -3, 7), 1700, '#ffc4b8', look=(0, -9, 3), size=4)
+    L('KnightKey', 'AREA', (-6, -3, 7), float(os.environ.get('KNIGHT_KEY', 1700)), '#ffc4b8', look=(0, -9, 3), size=4)
     L('MageKey', 'AREA', (5, -5, 6), 500, '#a0a8ff', look=(0, 0, 3), size=4)
     pool = L('CircleGlow', 'POINT', (0, -9, 1.2), 0, '#9b4dff', shadow_soft_size=3)
     for f, e in ((1, 0), (11, 0), (20, 900), (80, 2600), (87, 22000), (96, 3500), (150, 1200), (240, 400)):
