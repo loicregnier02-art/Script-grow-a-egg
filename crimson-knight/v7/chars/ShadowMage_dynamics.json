@@ -1,0 +1,19 @@
+{
+ "Head__hair": {
+  "preset": "HAIR"
+ },
+ "Torso__coat_skirt": {
+  "preset": "COAT",
+  "collide": [
+   "Left Leg",
+   "Right Leg"
+  ]
+ },
+ "Torso__hood": {
+  "preset": "HOOD",
+  "collide": [
+   "Torso",
+   "Head"
+  ]
+ }
+}
