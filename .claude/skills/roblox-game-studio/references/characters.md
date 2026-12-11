@@ -9,6 +9,13 @@ Anti-référence : `antiref_bad_output_sheet.jpg` (blocs nus, armure "gonflée",
 Direction artistique (RELL Seas × dark fantasy anime) : `visual-direction-rell-solo-leveling.md`, contrôles :
 `quality-gates.md`.
 
+**À lire aussi pour tout perso anime R6 : `anime-r6-fiche.md`.** C'est la fiche illustrée : 3 passes, bords modélisés
+vs plis peints, cheveux depuis la silhouette, diagnostic magenta, visage sans cheveux, 3 révisions, contrôle de
+livraison.
+Perso **d'après une image** (« make this R6 ») → pipeline Ominia `../anime-r6/OMINIA.md` (tenue projetée depuis une
+planche). Ce fichier-ci couvre les persos **originaux** construits avec le kit. Dans les deux cas, lance
+`../anime-r6/tools/join_sweep.py` sur le `.blend` avant de montrer.
+
 ## Cheveux : `scripts/blender/rbx_hair.py` (refusé : "des petits pics bizarres")
 
 Rendu refusé : cônes fins / rubans plats plantés au hasard, une seule couleur, aucune mèche lisible.

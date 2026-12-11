@@ -26,7 +26,8 @@ def hexc(h, a=1.0):
     h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)) + (a,)
 
 def mat_tex(name, img_path, light, bright=1.0, color='#ffffff', frame=None, grid=4):
-    m = bpy.data.materials.new(name); m.use_nodes = True; m.blend_method = 'BLEND'; m.shadow_method = 'NONE'
+    m = bpy.data.materials.new(name); m.use_nodes = True; m.blend_method = 'BLEND'
+    if hasattr(m, 'shadow_method'): m.shadow_method = 'NONE'
     nt = m.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial')
     tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(img_path); tex.extension = 'CLIP'
     if frame is not None:  # pick one flipbook cell
@@ -75,8 +76,9 @@ def main():
     argv = sys.argv[sys.argv.index('--') + 1:]; cfg = json.load(open(argv[0])); out = argv[1]
     base = os.path.dirname(os.path.abspath(argv[0])); texdir = argv[2] if len(argv) > 2 else os.path.join(base, cfg.get('textures', '.'))
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-    sc.render.engine = 'BLENDER_EEVEE'; sc.render.resolution_x, sc.render.resolution_y = cfg.get('res', [1280, 720])
-    sc.view_settings.view_transform = 'Standard'; sc.eevee.use_bloom = True; sc.eevee.bloom_intensity = .06
+    sc.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE_NEXT'; sc.render.resolution_x, sc.render.resolution_y = cfg.get('res', [1280, 720])
+    sc.view_settings.view_transform = 'Standard'; 
+    if hasattr(sc.eevee, 'use_bloom'): sc.eevee.use_bloom = True; sc.eevee.bloom_intensity = .06
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
     w.node_tree.nodes['Background'].inputs['Color'].default_value = hexc(cfg.get('sky', '#5c6c88'))
     w.node_tree.nodes['Background'].inputs['Strength'].default_value = .8

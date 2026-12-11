@@ -55,8 +55,13 @@ mx.inputs[6].default_value = lin(SKIN); L.new(img.outputs['Color'], mx.inputs[7]
 head.data.materials.clear(); head.data.materials.append(m)
 for p in head.data.polygons:
     p.use_smooth = True
-s = bpy.context.scene; s.render.engine = 'BLENDER_EEVEE'; s.render.resolution_x = s.render.resolution_y = 600
-s.view_settings.view_transform = 'Standard'; s.eevee.use_gtao = True
+s = bpy.context.scene
+for _e in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
+    try: s.render.engine = _e; break
+    except TypeError: pass
+s.render.resolution_x = s.render.resolution_y = 600
+s.view_settings.view_transform = 'Standard'
+if hasattr(s.eevee, 'use_gtao'): s.eevee.use_gtao = True
 w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.06, .06, .07, 1)
 w.node_tree.nodes['Background'].inputs[1].default_value = 4.0
 for nm, rot, e in (('key', (55, 0, -30), 3.0), ('rim', (60, 0, 160), 1.2)):

@@ -1,6 +1,6 @@
 ---
 name: roblox-game-studio
-description: Build complete Roblox games end to end - Luau scripting, map building, stylized 3D models and creature mounts made in Blender, R6/R15 animations, anime/battlegrounds-style VFX, SFX, UI, data saving and publishing. Use when the user asks to create, extend or polish a Roblox game or any Roblox asset (jeu Roblox, script Luau, map, modèle 3D, monture, pet, personnage R6 / anime, armure, cheveux, animation de combat R6, cinématique, invocation, VFX, effets, SFX, sons, Blender, Rojo, Roblox Studio).
+description: Build complete Roblox games end to end - Luau scripting, map building, stylized 3D models and creature mounts made in Blender, R6/R15 animations, anime/battlegrounds-style VFX, SFX, UI, data saving and publishing. Use when the user asks to create, extend or polish a Roblox game or any Roblox asset (jeu Roblox, script Luau, map, modèle 3D, monture, pet, personnage R6 / anime, personnage d'après une photo ("make this R6", "fais-le en R6"), tenue projetée depuis une planche, armure, cheveux, animation de combat R6, cinématique, invocation, VFX, effets, SFX, sons, Blender, Rojo, Roblox Studio).
 ---
 
 # Roblox Game Studio
@@ -31,7 +31,9 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 
 | Outil | Rôle | Commande |
 |---|---|---|
-| Blender 4.x (headless) | modèles 3D, rig, anims de créatures, rendus de contrôle | `blender -b --factory-startup -P script.py -- OUT` |
+| Blender (headless) — **5.2+ recommandé** | modèles 3D, rig, anims de créatures, rendus de contrôle. Kit `scripts/blender` testé sur 4.0.2 et 5.3.1 ; les `.blend` de `anime-r6/` exigent 5.2+ | `blender -b --factory-startup -P script.py -- OUT` |
+| **`anime-r6/`** (pipeline **Ominia**, fusionné depuis le skill `roblox-character-modeling`) | **personnage anime d'après une photo** : planche de vêtements ChatGPT (templates), tenue Cel Paint projetée sur le rig R6 standard, chaussures modélisées, cheveux/visage/chapeau du catalogue via Studio, **join sweep** (25 gros plans de chaque jonction), rendu 4 vues, export `.glb` + `.fbx` ; exemples complets `luffy/` et `izuku/` ; coffre de notes `ominia/` (PyroDev, Chefo 3D) | `anime-r6/OMINIA.md` |
+| **`references/anime-r6-fiche.md`** + `anime-r6/fiche/` | **fiche de style illustrée** (Megumin / Rudeus / Regalia, Broly, Zero) : 3 passes, bords modélisés vs plis peints, cheveux de la silhouette vers l'intérieur, diagnostic magenta, visage sans cheveux, regard à 2 distances, 3 révisions minimum, contrôle de livraison | à lire pour TOUT perso anime R6 |
 | `scripts/blender/rbx_blender.py` | kit : `blob/limb/prim/spikes/painted/finalize/bake_painted/rig/key_pose/export_fbx/preview` | importé par tes scripts Blender |
 | `scripts/blender/rbx_r6kit.py` + `assets/r6_base.glb` | **personnages modélisés PAR-DESSUS l'avatar R6 de base** (workflow de l'utilisateur) : vêtements-coques `cloth`, **vêtements RELL `coat_skirt` (pans longs), `mantle` (manteau sur les épaules), `fur_collar`, `wide_hat`, `sash_wrap`**, cols/boutons/bretelles/ceinture à poches/écharpe, plaques d'armure nettes `face_plate`/`band`/`angular_helm`, cheveux mèche par mèche `spiky/bangs/flowing/braid` ; peinture cel-shading `toon()` | voir `references/characters.md` |
 | `scripts/blender/rbx_hair.py` | **cheveux sculptés** (style RELL Seas) : `hairdo` (`long`/`slick`+queue/`messy`/`swept`/`short`), `beard_locks`, `hair_mat` (fibres peintes, reflet), `comb`+`lock` pour du sur-mesure ; texture "Hair" dédiée | importé par tes scripts Blender |
@@ -53,6 +55,46 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 | ffmpeg, Pillow, numpy | audio, images | |
 | Connecteurs optionnels | génération image->3D, recherche/génération de SFX, images de concept (ex. Higgsfield `generate_3d`, `search_sound_effects`, `generate_image`) | **demander avant** : coûte des crédits |
 | Roblox Studio MCP (sur le PC de l'utilisateur) | exécuter du Luau dans Studio, insérer des modèles, lancer des tests | voir `references/pipeline.md` |
+
+## Personnages anime R6 — aiguillage (Ominia + fiche + kit)
+
+Un seul skill, trois briques qui se complètent :
+1. **La fiche** `references/anime-r6-fiche.md` dit **à quoi ça doit ressembler et comment relire**. Elle est
+   obligatoire pour tout personnage anime R6 : trio de référence, 3 passes, 3 révisions, contrôle de livraison.
+2. **Ominia** `anime-r6/OMINIA.md` **construit un perso d'après une image** (« make this R6 », perso d'anime existant,
+   photo). Étapes :
+   - planche de vêtements (ChatGPT + templates, ou faite par l'utilisateur) ;
+   - `tools/pad_sheet.py` ;
+   - copie de `examples/luffy` (chemise ouverte, écharpe, short) ou `examples/izuku` (veste fermée, pantalon long,
+     baskets), puis mesure des panneaux dans `PNL` ;
+   - cheveux, visage et chapeau du catalogue via le Studio MCP ;
+   - `join_sweep` jusqu'à une planche propre ;
+   - `render_eevee` + `montage` ;
+   - `export`.
+3. **Le kit maison** `rbx_r6kit` / `rbx_character` / `rbx_hair` / `decals.py` **construit un perso original sans image
+   de tenue** (style RELL : manteaux, pans, fourrure, armures, cheveux sculptés). Voir `references/characters.md`.
+
+Ponts entre les deux :
+- Pas d'accès au catalogue Studio (pas de MCP ni de computer use) → cheveux `rbx_hair.py` + visage `decals.py`,
+  vérifiés avec `face_check.py`, au lieu de l'export OBJ.
+- Pas de ChatGPT → l'utilisateur fournit la planche (même mise en page que `anime-r6/assets/sheet-templates/`), ou on
+  passe au kit maison.
+- **`tools/join_sweep.py` + `join_sweep_sheet.py` marchent sur n'importe quel `.blend` R6**, y compris ceux du kit
+  maison. Ils sont à lancer avant de montrer un perso.
+
+Règles fusionnées :
+- **Chemin des scripts Ominia.** Ils trouvent le dossier via `R6_SKILL_DIR`. Par défaut c'est
+  `~/.claude/skills/roblox-game-studio/anime-r6` ; sinon, exporte la variable.
+- **Mise en place.** Projet dans `~/Downloads/r6-<perso>/` (`references/`, `hairface/`, `sweep/`, `preview/`). Garde
+  une sauvegarde `name.vN.bak.py` avant d'écraser.
+- **Avant de montrer.** Join sweep propre, puis 3 passes de révision de la fiche, puis les vues de face, 3/4 ×2,
+  profil et dos. Les membres R6 sont tournés pour le test.
+- **« Fini ».** Ça veut dire relu à la taille du joueur. Jamais importé dans Studio → écris « écrit, non testé dans
+  Studio ».
+- **Après chaque perso.** Ajoute ce qui a été appris dans les notes `anime-r6/ominia/` (fautes, corrections, IDs
+  catalogue, temps), au format de `ominia/CLAUDE.md`.
+- **Logos.** Jamais de vrais logos ou emblèmes : remplace-les par un emblème original. Crédite PyroDev / Chefo 3D quand
+  la méthode vient d'eux ; ne copie jamais leurs meshes ou textures. Le rig est sous CC BY-SA (`anime-r6/CREDITS.md`).
 
 ## Direction artistique (transversale)
 
@@ -77,7 +119,7 @@ plante sur `libEGL`/`numpy` : `apt-get install -y libegl1 libgl1 python3-numpy`.
 3. **Systèmes** (`references/scripting.md`) : serveur autoritaire, configs en tables, kit `luau/`.
 4. **Assets** dans cet ordre, chacun vérifié visuellement avant export :
    - modèles/montures/props : `references/models-blender.md`
-   - personnages style anime : `references/characters.md`
+   - personnages style anime : **`references/anime-r6-fiche.md` (toujours)** + d'après une image → `anime-r6/OMINIA.md`, original → `references/characters.md`
    - animations : `references/animation.md`
    - VFX : `references/vfx.md` ; SFX : `references/sfx.md`
    - map, **ville complète** (`CityGen`), lumière, ambiance : `references/building.md`
@@ -150,6 +192,7 @@ Personnages d'anime connus : version originale "inspirée" (voir IP).
 
 ## Propriété intellectuelle
 
-Les références peuvent montrer des personnages d'anime connus. Crée des **personnages originaux dans ce style**
+Les références peuvent montrer des personnages d'anime connus (les exemples Ominia `luffy`/`izuku` sont des fan-arts
+d'étude : OK pour s'entraîner, risque légal dans un jeu qui rapporte de l'argent). Crée des **personnages originaux dans ce style**
 (coiffure en pics, tatouages, ceinture, couleurs) plutôt que des copies exactes avec noms/marques : la
 modération Roblox retire les contenus qui violent des droits. Si l'utilisateur veut un fan-game, préviens du risque une fois.

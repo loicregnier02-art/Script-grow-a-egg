@@ -18,7 +18,7 @@ if command -v apt-get >/dev/null; then
     $SUDO apt-get install -y "${need[@]}" >/dev/null 2>&1 || { $SUDO apt-get update >/dev/null 2>&1; $SUDO apt-get install -y "${need[@]}" >/dev/null 2>&1; }
   fi
 fi
-python3 -c "import PIL, numpy" 2>/dev/null || { say "pip install pillow numpy"; python3 -m pip install -q pillow numpy; }
+python3 -c "import PIL, numpy, scipy" 2>/dev/null || { say "pip install pillow numpy scipy"; python3 -m pip install -q pillow numpy scipy; }   # scipy: anime-r6/tools/pad_sheet.py
 
 export PATH="$HOME/.rokit/bin:$PATH"
 if ! command -v rokit >/dev/null; then

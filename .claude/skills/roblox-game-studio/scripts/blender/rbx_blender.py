@@ -14,6 +14,20 @@ import bpy, bmesh, math, random, os
 from mathutils import Vector, Matrix
 
 # ---------------------------------------------------------------- scene
+def set_attrs(obj, **kw):
+    """Set only the attributes this Blender version has (Eevee options moved between 4.0, 4.2 and 5.x)."""
+    for k, v in kw.items():
+        if hasattr(obj, k):
+            try: setattr(obj, k, v)
+            except (TypeError, AttributeError, ValueError): pass
+
+def use_eevee(scene=None):
+    """Select Eevee on any Blender version ('BLENDER_EEVEE' in 4.0/4.1 and 5.x, 'BLENDER_EEVEE_NEXT' in 4.2-4.5)."""
+    s = scene or bpy.context.scene
+    for eng in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
+        try: s.render.engine = eng; return eng
+        except TypeError: continue
+
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
@@ -308,7 +322,7 @@ def key_pose(arm, frame, pose):
 def preview(out_prefix, target=None, views=((35, 18), (-35, 18)), res=(800, 600), bg='#2b2b2b'):
     """Eevee renders on a flat dark-grey background (like reference sheets). Look at them
     with the Read tool to self-review the asset before exporting. Returns list of PNG paths."""
-    s = bpy.context.scene; s.render.engine = 'BLENDER_EEVEE'
+    s = bpy.context.scene; use_eevee(s)
     s.render.resolution_x, s.render.resolution_y = res; s.render.film_transparent = False
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; wn = w.node_tree
     # camera sees the flat bg colour; the model is lit by a neutral ambient (~Roblox outdoor ambient + sun)
@@ -317,7 +331,7 @@ def preview(out_prefix, target=None, views=((35, 18), (-35, 18)), res=(800, 600)
     lp = wn.nodes.new('ShaderNodeLightPath'); mx = wn.nodes.new('ShaderNodeMixShader')
     wn.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); wn.links.new(amb.outputs[0], mx.inputs[1])
     wn.links.new(cam_bg.outputs[0], mx.inputs[2]); wn.links.new(mx.outputs[0], wn.nodes['World Output'].inputs[0])
-    s.eevee.use_gtao = True; s.eevee.use_soft_shadows = True; s.eevee.use_bloom = True; s.eevee.bloom_threshold = 1.5; s.eevee.bloom_intensity = 0.08
+    set_attrs(s.eevee, use_gtao=True, use_soft_shadows=True, use_bloom=True, bloom_threshold=1.5, bloom_intensity=0.08)
     s.view_settings.view_transform = 'Standard'
     objs = [target] if target else [o for o in s.objects if o.type == 'MESH']
     pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]

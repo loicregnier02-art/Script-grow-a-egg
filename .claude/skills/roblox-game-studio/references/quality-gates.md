@@ -92,3 +92,18 @@ Refuser et corriger :
 - VFX en sphères facettées, tubes fins ou Neon plein ;
 - rendu cinématique qui cache un modèle faible ;
 - scène noyée dans une brume ou une teinte unique (violet, bleu) : refus `eveil_v7`.
+
+## Personnage anime R6 — porte de la fiche (`anime-r6-fiche.md`)
+- [ ] Rendu debout à côté du trio Megumin / Rudeus / Regalia, à hauteur de figure égale :
+  - [ ] miniature lisible ;
+  - [ ] portrait ressemblant ;
+  - [ ] jonction de vêtement au niveau de Regalia.
+- [ ] Join sweep propre (`anime-r6/tools/join_sweep.py` + `join_sweep_sheet.py`) : ni trou, ni peau, ni fond noir, ni
+  pièce flottante.
+- [ ] Cheveux : diagnostic magenta passé (pas de support exposé) ; ouverture du front tenue au quart de tour.
+- [ ] Visage : décal sans cheveux, sur fond transparent, sans 2e patch de peau ; regard vérifié de face, de 3/4 et en
+  pied.
+- [ ] 3 passes de révision faites (silhouette → couches → ombrage), une modification à la fois sur une copie de la
+  version préférée.
+- [ ] Membres R6 tournés : aucun revers flottant ni vêtement sur le mauvais os.
+- [ ] Fichier rouvert : textures empaquetées, rig intact, triangles comptés sur les meshes évalués.
