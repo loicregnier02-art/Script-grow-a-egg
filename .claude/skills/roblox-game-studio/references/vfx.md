@@ -71,7 +71,8 @@ Mesh : `vfx_meshes.py tendrils` (griffes qui montent, se penchent puis se recour
 | `VFX.eyes(head, palette, color)` | 2 yeux lumineux + PointLight + éclat, renvoie `stop()` |
 
 Recettes, une par marqueur de l'anim (`anim_examples/summon_caster.json` / `summon_soldier.json`) :
-- `Gather` (0.90 s) → `ShadowGather` : étalonnage -0.55 froid, flaque, volutes qui rampent vers le lanceur ;
+- `Gather` (0.90 s) → `ShadowGather` : désaturation -0.4 et contraste +0.3, **sans teinte** (la teinte violette lavait
+  `eveil_v7`), flaque, volutes qui rampent vers le lanceur ;
 - `Arise` (2.62 s) → `ShadowArise` :
   - flash SOMBRE (-0.35), pas blanc ;
   - fissures, 7 tentacules, gerbe de flammes et de volutes d'encre, anneau de vent noir ;
@@ -79,7 +80,7 @@ Recettes, une par marqueur de l'anim (`anim_examples/summon_caster.json` / `summ
   - retour à la normale à 3.4 s ;
 - `Emerge` → `ShadowEmerge` : flammes d'ombre sur le torse du soldat pendant 1.3 s ;
 - `EyesGlow` (5.0 s) → `ShadowEyes`.
-**Interdit** : cercle runique violet générique, éclairs fins comme élément principal, flash blanc plein écran pour
+**Interdit** : scène entière teinte en violet (lumière : `lighting-look.md`), cercle runique violet générique, éclairs fins comme élément principal, flash blanc plein écran pour
 de la magie d'ombre.
 
 ### Maquette avant Roblox : `scripts/blender/vfx_mock.py`

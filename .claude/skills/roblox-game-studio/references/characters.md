@@ -130,6 +130,7 @@ Des feuilles épaisses construites par surface paramétrique (`_sheet`) remplace
 | `fur_collar(name, hair_mat(...))` | étole de fourrure : anneau bosselé + touffes fourchues couchées (texture Hair) | `radius`, `tube` .42, `lumps`, `tufts` 30, `front_drop` |
 | `wide_hat(name, mat, band=)` | chapeau à large bord (cowboy, capitaine) : bords relevés, calotte creusée, pincée devant, ruban | `brim`, `crown`, `curl` .34, `dent`, `pinch`, `droop` (chapeau de paille), `tilt` |
 | `sash_wrap(ch, name, mat)` | ceinture-écharpe (obi) avec plis enroulés, noeud sur le côté, 2 pans | `z0/z1`, `knot` (x), `tails` |
+| `high_collar(name, mat, trim=)` | col de manteau relevé, ouvert devant, évasé vers le haut, plus haut derrière | `height` .34 (au-dessus = cache la bouche), `open_front` 1.0, `flare`, `back_rise` |
 
 Cache toujours la jonction haute de `coat_skirt` sous `sash_wrap`, `ring` ou `pouch_belt`. Mets le haut du
 manteau en `cloth(..., open_front=1.05)` avec des `lapels(gold)`. Pour les manches larges, utilise `cloth(...,
@@ -145,6 +146,31 @@ ajoute un soleil rasant (`rotation (55°, 0, -65°)`). Ensuite appelle `preview(
 sans `ch.build`. Les plis et les volumes se lisent tout de suite. Lance `ch.build` seulement quand la forme est
 validée. Avant de modéliser d'après une image : `references/reference-analysis.md`. Après le build, compare avec
 `tools/ref_compare.py compare`.
+
+## Héros RELL (round 7) : `example_shadow_hunter.py`, `high_collar`, visage `--style rell`
+
+Dans `eveil_v7`, le héros était trop simple : un manteau d'une seule coque, une chemise plate, aucun galon, un
+visage plat. Un héros RELL empile des **couches qui se décollent**, chacune bordée d'un galon :
+- chemise de valeur moyenne ;
+- harnais en X avec anneau ;
+- ceinture à boucle et poches ;
+- manteau ouvert, revers de doublure violette ;
+- **col relevé** (`high_collar`, derrière la mâchoire, bouche libre, galon argent) ;
+- pans longs galonnés avec ourlet légèrement effiloché ;
+- revers de manches, gants de cuir, bottes à sangle et boucle ;
+- cheveux noirs avec reflet bleu ;
+- visage peint.
+
+Règle de valeurs : une masse sombre (manteau), une moyenne (chemise), du clair (galons, peau), et un accent
+(violet, seulement à l'intérieur et au col). Tout sombre = illisible dans une scène sombre.
+
+Visage : `decals.py face --style rell` (défaut). Il dessine :
+- un iris en dégradé (sombre en haut, clair en bas), un anneau foncé et des stries ;
+- une petite pupille et 2 reflets ;
+- un cil supérieur épais effilé avec une virgule externe, un pli de paupière, une ombre de cils sur le blanc ;
+- un cil inférieur fin, des sourcils effilés ;
+- une ombre de nez et une bouche effilée.
+`--style flat` garde l'ancien visage, jugé trop simple.
 
 ## Règles de qualité (ce que l'utilisateur a refusé)
 

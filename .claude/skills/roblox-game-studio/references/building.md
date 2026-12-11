@@ -34,6 +34,9 @@ CityGen.lighting("sunset")                      -- "day" | "sunset" | "night" (l
 
 ## Ambiance (style cartoon lumineux des références)
 
+**Préférer `luau/Look.luau`** (`Look.apply("day"|"golden"|"night"|"hall"|"storm")` puis `Look.audit()`) : mêmes
+principes, avec contrôle anti-teinte. Voir `lighting-look.md`. Les valeurs ci-dessous restent valables pour `CityGen`.
+
 ```lua
 Lighting.Technology = Enum.Technology.Future   -- ombres douces ; ShadowMap si perf
 Lighting.Brightness = 3; Lighting.ClockTime = 14; Lighting.EnvironmentDiffuseScale = 1; Lighting.EnvironmentSpecularScale = 0.5

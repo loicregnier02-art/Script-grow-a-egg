@@ -45,6 +45,11 @@ Ces contrôles sont obligatoires. Un export réussi n'est pas une preuve de qual
 - [ ] Les détails importants sont lisibles sur mobile.
 - [ ] L'éclairage dramatique ne bouche pas les ombres et ne brûle pas les reflets.
 - [ ] Les VFX et le bloom ne masquent pas la géométrie.
+- [ ] **Look RELL** (`lighting-look.md`) : `Look.audit()` affiche OK dans Studio, et `ref_compare.py look capture.mp4`
+      signale au plus 25 % des images. Pas de TINT_WASH : l'écran entier ne doit jamais être teint d'une seule
+      couleur (refus `eveil_v7`). La couleur vient des matériaux, l'ambiance reste neutre, et il y a une vraie
+      lumière principale.
+- [ ] Visage du héros éclairé dans chaque plan de cinématique (`Look.rig`). Visage peint RELL (`decals.py --style rell`).
 
 ## 7. Animation
 - [ ] L'animation a anticipation, pose lisible, impact et récupération lorsque nécessaire.
@@ -73,4 +78,5 @@ Refuser et corriger :
 - cheveux en fils, cônes ou pics uniformes ;
 - armure gonflée et sans construction ;
 - VFX en sphères facettées, tubes fins ou Neon plein ;
-- rendu cinématique qui cache un modèle faible.
+- rendu cinématique qui cache un modèle faible ;
+- scène noyée dans une brume ou une teinte unique (violet, bleu) : refus `eveil_v7`.

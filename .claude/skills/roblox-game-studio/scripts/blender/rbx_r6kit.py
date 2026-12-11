@@ -372,6 +372,25 @@ def mantle(name, mat, trim=None, length=3.1, neck=(0.86, 0.8), shoulder=(2.25, 0
         out.append(_sheet(name + '_trim', trim, tg, thick=thick + .05, offset=0, axis=c[:2], lod=900))
     return out
 
+def high_collar(name, mat, height=0.5, neck=(0.84, 0.78), open_front=0.55, flare=0.2, back_rise=0.12, thick=0.07,
+                trim=None, trim_w=0.08):
+    """POPPED-UP COAT COLLAR (RELL hunters, captains, marine coats): a stiff band standing around the neck, open in
+    front, flaring outward toward the top (flare studs) and a bit higher at the back (back_rise). Wider than the head
+    (.73) so it never cuts into it. trim: edge band along the top. Put it on the Torso with the coat."""
+    c, s = R6['Torso']; z0 = c[2] + s[2] / 2 - 0.05
+    def C(w, u, off=0.0):
+        g = (open_front + .35 * w) / 2; a, b = neck[0] + flare * w, neck[1] + flare * w * .8
+        al = math.asin(min(.999, (g / a) ** 2)); th = -math.pi / 2 + al + u * (2 * math.pi - 2 * al)
+        base = _supers(th, a, b, 3.0); out = Vector((base.x / a ** 2, base.y / b ** 2, 0)).normalized()
+        back = max(0.0, base.y / b)
+        return Vector((c[0], c[1], z0 + (height + back_rise * back) * w)) + base + out * off
+    out = [_sheet(name, mat, [(C, 0, 1, 0, 1, 6, 48)], thick=thick, axis=c[:2], lod=700)]
+    if trim:
+        tw = trim_w / (height + back_rise)
+        out.append(_sheet(name + '_trim', trim, [(lambda v, u: C(v, u, -thick / 2), 1 - tw, 1, 0, 1, 1, 48)],
+                          thick=thick + .04, offset=0, axis=c[:2], lod=300))
+    return out
+
 def fur_collar(name, mat, radius=(1.12, 0.76), z=4.12, tube=0.4, lumps=9, tufts=22, tuft_len=0.44, front_drop=0.5,
                seed=7, lod=150):
     """CHUNKY FUR STOLE / COLLAR around the neck and on the shoulders (RELL: pink / red / white fur on admirals and
