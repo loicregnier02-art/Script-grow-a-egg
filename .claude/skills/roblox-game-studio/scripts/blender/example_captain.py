@@ -2,7 +2,7 @@
 olive jacket + sleeves (cloth), cuffs/collar (ring), buttons, red shoulder scarf, suspenders with metal V buckles,
 pouch belt, pants + boots, shoulder-length parted wavy hair + full beard (rbx_hair locks), metal eyepatch. Folds are sculpted (cloth folds/bunch)
 and the light is baked, so the clothes stand off the body.
-Run: python3 ../tools/decals.py face OUT/face.png --eyes angry --iris '#e8d23a' --brows thick --mouth line --extra patch_right
+Run: python3 ../tools/decals.py face OUT/face.png --eyes angry --iris '#e8d23a' --brows thick --mouth line --extra patch_right --hair '#c8732a' --skin '#d99a6c'
      blender -b --factory-startup -P example_captain.py -- OUT
 In Roblox: import FBX, R6Rig.build(model, {textures = {Head=, Torso=, Arms=, Legs=}}) with the 4 PNGs, Decal(face.png, Face=Front) on Head, done."""
 import sys, os

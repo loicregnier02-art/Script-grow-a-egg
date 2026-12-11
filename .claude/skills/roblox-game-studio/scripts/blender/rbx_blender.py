@@ -40,12 +40,15 @@ def hexcol(h, a=1.0):
 
 # ---------------------------------------------------------------- materials
 def painted(name, top, bottom=None, ao=0.6, noise=0.06, rough=0.7, metal=0.0, emit=0.0,
-            grad='normal', edge=0.0, lines=0.0, mid=None):
+            grad='normal', edge=0.0, lines=0.0, mid=None, split=None, split_noise=0.0):
     """Hand-painted look baked into the albedo: colour gradient x AO (+ edge highlights, strand lines).
     grad='normal' : bottom colour on down-facing surfaces, top colour on up-facing ones (bodies, armour).
     grad='attr'   : gradient along the float attribute 'grad' (0 root -> 1 tip), set by strand()/mane().
     edge  : 0..0.6 bright worn edges on convex corners (armour, wood) — needs beveled geometry.
     lines : 0..0.5 dark strand lines (hair, fur, cloth folds).  mid : optional middle colour.
+    split : 0..1 SHARP two-tone (RELL creature paint): below the split = bottom colour (cream belly / white whale
+            belly), above it mid -> top. ~0.42 = surfaces facing slightly down turn cream. split_noise 0..0.4 makes
+            the border wavy like painted splashes (whale belly).
     Feeds an Emission socket that bake_painted()/bake_atlas() bakes into the colour map, so the
     stylized shading survives in Roblox (which only gets ColorMap/Roughness/Metalness)."""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
@@ -61,9 +64,18 @@ def painted(name, top, bottom=None, ao=0.6, noise=0.06, rough=0.7, metal=0.0, em
     else:
         sep = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sep.inputs[0])
         rng = N.new('ShaderNodeMapRange'); rng.inputs[1].default_value = -1; rng.inputs[2].default_value = 1
-        L.new(sep.outputs['Z'], rng.inputs[0]); L.new(rng.outputs[0], ramp.inputs[0])
+        L.new(sep.outputs['Z'], rng.inputs[0]); fac = rng.outputs[0]
+        if split_noise:
+            nz2 = N.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 2.2; nz2.inputs['Detail'].default_value = 4
+            sb = N.new('ShaderNodeMath'); sb.operation = 'SUBTRACT'; L.new(nz2.outputs['Fac'], sb.inputs[0]); sb.inputs[1].default_value = .5
+            ma = N.new('ShaderNodeMath'); ma.operation = 'MULTIPLY_ADD'; L.new(sb.outputs[0], ma.inputs[0])
+            ma.inputs[1].default_value = split_noise; L.new(fac, ma.inputs[2]); fac = ma.outputs[0]
+        L.new(fac, ramp.inputs[0])
         els[0].position, els[1].position = 0.25, 0.75
-    if mid:
+    if split is not None and grad != 'attr':
+        els[0].position, els[1].position = split - .02, 1.0
+        e = els.new(split + .02); e.color = hexcol(mid or top)
+    elif mid:
         e = els.new(0.5 if grad == 'attr' else 0.5); e.color = hexcol(mid)
     col = ramp.outputs[0]
     def mix(a, b, fac, blend):

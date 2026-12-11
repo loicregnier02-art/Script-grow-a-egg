@@ -29,6 +29,17 @@ Ces contrôles sont obligatoires. Un export réussi n'est pas une preuve de qual
 - [ ] Les articulations restent libres.
 - [ ] Pas de gros volumes gonflés ou de cubes décoratifs sans logique.
 - [ ] Les matériaux sont différenciés : métal, cuir, tissu, os, pierre, bois, énergie.
+- [ ] **Armes** (`rbx_weapons`) : proportions épaisses lisibles en main, lame facettée + liseré clair, or/laiton chaud
+      contre acier froid, poignée tressée, garde/pommeau avec du caractère ; jamais un bâton gris fin.
+
+## 4b. Montures et créatures (RELL)
+- [ ] Membres trapus et SEGMENTÉS (gonflés au milieu, pincés aux jointures, bande claire), pics en rangée sur le dessus.
+- [ ] Un VISAGE qui se lit de 20 studs : yeux avec iris + pupille + reflet + paupière/arcade, bouche (dents, sourire).
+- [ ] Peinture deux tons nette (dessus saturé, dessous crème/blanc), AO dans les creux ; 3 couleurs + accents.
+- [ ] Une histoire sur le dos (île/épave/trésor, selle + sangles + boucles + paquetage) quand c'est une monture.
+- [ ] Vues avant ET arrière relues ; `ref_compare.py compare` contre l'image de l'utilisateur ; < 20k tris par MeshPart.
+- [ ] Yeux des personnages (decal) : grand iris coupé par la paupière, pupille teintée, 1 reflet, trait brun qui retombe,
+      sourcils couleur cheveux, peau peinte (`decals.py --hair --skin`).
 
 ## 5. Cheveux
 - [ ] La calotte couvre la tête et intègre les racines.

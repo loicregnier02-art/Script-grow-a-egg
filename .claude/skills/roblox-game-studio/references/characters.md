@@ -164,12 +164,17 @@ visage plat. Un héros RELL empile des **couches qui se décollent**, chacune bo
 Règle de valeurs : une masse sombre (manteau), une moyenne (chemise), du clair (galons, peau), et un accent
 (violet, seulement à l'intérieur et au col). Tout sombre = illisible dans une scène sombre.
 
-Visage : `decals.py face --style rell` (défaut). Il dessine :
-- un iris en dégradé (sombre en haut, clair en bas), un anneau foncé et des stries ;
-- une petite pupille et 2 reflets ;
-- un cil supérieur épais effilé avec une virgule externe, un pli de paupière, une ombre de cils sur le blanc ;
-- un cil inférieur fin, des sourcils effilés ;
-- une ombre de nez et une bouche effilée.
+Visage : `decals.py face --style rell` (défaut, **v8 calé sur des gros plans du film RELL**, voir `images/face_rell_v8.jpg`).
+Il dessine :
+- un **grand iris coupé par la paupière du haut** (le blanc ne se voit qu'aux coins), dégradé sombre en haut → clair en bas ;
+- une pupille = **teinte sombre de l'iris** (jamais noir pur) et **un seul gros reflet** en haut à gauche (même côté sur les 2 yeux) ;
+- un trait de paupière **brun très foncé**, épais, qui dépasse le coin externe et **retombe** ; un fin pli de double paupière ;
+  un cil inférieur brun sur la moitié externe ;
+- des sourcils effilés **couleur des cheveux** (`--hair`) : un vieux aux cheveux blancs a des sourcils clairs ;
+- une **peau peinte** teintée par `--skin` : creux des yeux, côté et dessous du nez, narine, ombre de lèvre inférieure,
+  assombrissement des côtés/mâchoire, léger blush — la tête se lit comme un visage peint, pas un autocollant.
+Toujours passer `--skin` (= couleur de la tête) et `--hair` (= couleur des cheveux) :
+`python3 decals.py face OUT/face.png --eyes sharp --iris '#7a5236' --hair '#2a2230' --skin '#c99a7c' --brows calm --mouth line`.
 `--style flat` garde l'ancien visage, jugé trop simple.
 
 ## Règles de qualité (ce que l'utilisateur a refusé)
@@ -190,6 +195,7 @@ Visage : `decals.py face --style rell` (défaut). Il dessine :
 ```
 python3 decals.py face OUT/face.png --eyes sharp|round|angry|tired|closed --iris '#ffb02e' --brows angry|calm|thick
                    --mouth smirk|grin|line|open|frown|teeth --extra patch_right,scar,stubble,marks,lightning,blush
+                   --hair '#hex' --skin '#hex' [--line '#hex']
 python3 decals.py tattoo OUT/tattoo.png --style lightning|tribal|stripes|runes --color '#141016'
 ```
 Visage = Decal (Face Front) sur `Head`. Tatouages = Decal sur la face voulue d'un bras/du torse.

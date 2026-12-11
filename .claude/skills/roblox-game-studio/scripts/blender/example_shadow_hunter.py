@@ -5,7 +5,7 @@ LAYERS that each stand off the one below, a TRIM on every edge, a popped-up COLL
 straps / harness / buckles that break the big shapes, gloves and buckled boots, big styled hair with a coloured
 sheen, the painted RELL face (decals.py --style rell). Palette: charcoal-navy coat, silver trim, deep violet lining
 accent ONLY on the inside / collar, warm skin, black hair with a blue sheen.
-Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#6a6cff' --brows calm --mouth line
+Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#6a6cff' --brows calm --mouth line --hair '#1c1e2a' --skin '#d29a6e'
      blender -b --factory-startup -P example_shadow_hunter.py -- OUT
 In Roblox: import FBX, R6Rig.build(model, {textures = {Head=, Torso=, Arms=, Legs=, Hair=}}), Decal(face.png) on Head,
 and LIGHT IT like RELL: Look.apply("hall") + Look.rig(character) (luau/Look.luau, references/lighting-look.md)."""

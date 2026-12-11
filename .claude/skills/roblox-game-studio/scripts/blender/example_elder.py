@@ -3,7 +3,7 @@ White hair combed straight back flat on the skull, gathered at the nape in a lea
 and moustache (rbx_hair locks: grooves, forked tips, painted strands). Olive shirt with a deep V and rope lacing,
 oversized PUFFY sleeves that overhang the arms, studded leather bracers, leather corset with criss-cross lacing,
 knotted sash with hanging tails, baggy pants, boots. Light baked: every layer stands off the one under it.
-Run: python3 ../tools/decals.py face OUT/face.png --eyes tired --iris '#5a4a3a' --brows thick --mouth line --extra scar
+Run: python3 ../tools/decals.py face OUT/face.png --eyes tired --iris '#5a4a3a' --brows thick --mouth line --extra scar --hair '#dcd5c2' --skin '#b98058'
      blender -b --factory-startup -P example_elder.py -- OUT
 In Roblox: import FBX, R6Rig.build(model, {textures = {Head=, Torso=, Arms=, Legs=, Hair=}}) with the 5 PNGs,
 Decal(face.png, Face=Front) on Head."""

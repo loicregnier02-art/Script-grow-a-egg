@@ -3,7 +3,7 @@ What makes it read as RELL (see references/reference-analysis.md): an OVERSIZED 
 long coat tails to the shins with few thick hard folds and a gold trim on every edge (coat_skirt), the coat worn
 WIDE OPEN on a bare muscular chest, a chunky cream FUR stole on the shoulders (fur_collar), a wide-brim hat with a
 dented crown (wide_hat), a wrapped crimson sash with a knot and tails (sash_wrap), puffy pants bunched on boots.
-Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#d8b040' --brows thick --mouth smirk --extra scar
+Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#d8b040' --brows thick --mouth smirk --extra scar --hair '#2a2430' --skin '#c58457'
      blender -b --factory-startup -P example_admiral.py -- OUT
 In Roblox: import FBX, R6Rig.build(model, {textures = {Head=, Torso=, Arms=, Legs=, Hair=}}) with the 5 PNGs,
 Decal(face.png, Face=Front) on Head. Variant: mantle('cape', white, trim=gold) = the coat worn on the shoulders."""

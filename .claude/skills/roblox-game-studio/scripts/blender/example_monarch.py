@@ -2,7 +2,7 @@
 Long black coat that STANDS OFF the body: open front showing the shirt, folded lapels with purple lining,
 lowered hood (big soft volume on the shoulders), sleeves with gravity folds + bunched cuffs, coat tails per leg
 (flared, deep folds, move with the legs), pants bunching over boots, messy black hair (rbx_hair: grooved, forked, combed locks). Light baked into the atlas.
-Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#a06bff' --brows calm --mouth line
+Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#a06bff' --brows calm --mouth line --hair '#2b2d3a' --skin '#efcfb4'
      blender -b --factory-startup -P example_monarch.py -- OUT"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
