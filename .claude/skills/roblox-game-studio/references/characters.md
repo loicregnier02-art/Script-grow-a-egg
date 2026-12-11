@@ -9,6 +9,13 @@ Anti-référence : `antiref_bad_output_sheet.jpg` (blocs nus, armure "gonflée",
 Direction artistique (RELL Seas × dark fantasy anime) : `visual-direction-rell-solo-leveling.md`, contrôles :
 `quality-gates.md`.
 
+**À lire aussi pour tout perso anime R6 : `anime-r6-fiche.md`.** C'est la fiche illustrée : 3 passes, bords modélisés
+vs plis peints, cheveux depuis la silhouette, diagnostic magenta, visage sans cheveux, 3 révisions, contrôle de
+livraison.
+Perso **d'après une image** (« make this R6 ») → pipeline Ominia `../anime-r6/OMINIA.md` (tenue projetée depuis une
+planche). Ce fichier-ci couvre les persos **originaux** construits avec le kit. Dans les deux cas, lance
+`../anime-r6/tools/join_sweep.py` sur le `.blend` avant de montrer.
+
 ## Cheveux : `scripts/blender/rbx_hair.py` (refusé : "des petits pics bizarres")
 
 Rendu refusé : cônes fins / rubans plats plantés au hasard, une seule couleur, aucune mèche lisible.
@@ -130,11 +137,15 @@ Des feuilles épaisses construites par surface paramétrique (`_sheet`) remplace
 | `fur_collar(name, hair_mat(...))` | étole de fourrure : anneau bosselé + touffes fourchues couchées (texture Hair) | `radius`, `tube` .42, `lumps`, `tufts` 30, `front_drop` |
 | `wide_hat(name, mat, band=)` | chapeau à large bord (cowboy, capitaine) : bords relevés, calotte creusée, pincée devant, ruban | `brim`, `crown`, `curl` .34, `dent`, `pinch`, `droop` (chapeau de paille), `tilt` |
 | `sash_wrap(ch, name, mat)` | ceinture-écharpe (obi) avec plis enroulés, noeud sur le côté, 2 pans | `z0/z1`, `knot` (x), `tails` |
+| `high_collar(name, mat, trim=)` | col de manteau relevé, ouvert devant, évasé vers le haut, plus haut derrière | `height` .34 (au-dessus = cache la bouche), `open_front` 1.0, `flare`, `back_rise` |
 
 Cache toujours la jonction haute de `coat_skirt` sous `sash_wrap`, `ring` ou `pouch_belt`. Mets le haut du
 manteau en `cloth(..., open_front=1.05)` avec des `lapels(gold)`. Pour les manches larges, utilise `cloth(...,
 flare=.14)` avec un `ring` de poignet en or. Les jambes passent DANS les pans, comme en jeu RELL. Pour un rig de
 combat, garde la cape courte (`mantle(length=1.6)`).
+**Casque + `mantle` (Chevalier écarlate v9)** : l'anneau de cou de `mantle` est à hauteur de tête (haut du torse
++ .32) ; son col et ses dents déchirées cachaient la visière d'un `angular_helm`. Pour un col de cape en loques
+sous un casque : `collar` ≈ .08, `length` ≈ .3, puis descends les objets de .25 (`o.location.z -= .25`).
 Exemple complet testé : **`example_admiral.py`**. Il porte un manteau marine ouvert sur un torse nu (pecs et
 abdos en léger relief, ombrés par la cuisson), des pans galonnés d'or, une étole crème, un chapeau à large bord,
 une écharpe cramoisie et un pantalon bouffant dans des bottes.
@@ -145,6 +156,43 @@ ajoute un soleil rasant (`rotation (55°, 0, -65°)`). Ensuite appelle `preview(
 sans `ch.build`. Les plis et les volumes se lisent tout de suite. Lance `ch.build` seulement quand la forme est
 validée. Avant de modéliser d'après une image : `references/reference-analysis.md`. Après le build, compare avec
 `tools/ref_compare.py compare`.
+
+## Héros RELL (round 7) : `example_shadow_hunter.py`, `high_collar`, visage `--style rell`
+
+Dans `eveil_v7`, le héros était trop simple : un manteau d'une seule coque, une chemise plate, aucun galon, un
+visage plat. Un héros RELL empile des **couches qui se décollent**, chacune bordée d'un galon :
+- chemise de valeur moyenne ;
+- harnais en X avec anneau ;
+- ceinture à boucle et poches ;
+- manteau ouvert, revers de doublure violette ;
+- **col relevé** (`high_collar`, derrière la mâchoire, bouche libre, galon argent) ;
+- pans longs galonnés avec ourlet légèrement effiloché ;
+- revers de manches, gants de cuir, bottes à sangle et boucle ;
+- cheveux noirs avec reflet bleu ;
+- visage peint.
+
+Règle de valeurs : une masse sombre (manteau), une moyenne (chemise), du clair (galons, peau), et un accent
+(violet, seulement à l'intérieur et au col). Tout sombre = illisible dans une scène sombre.
+
+Visage : `decals.py face --style rell` (défaut, **v9**). v8 a été refusé : sur la vraie tête R6 les yeux étaient
+minuscules, trop écartés, en amande fine (effet poupée). v9 est calé sur des gros plans du film RELL ET vérifié sur la
+tête 3D (`images/face_rell_v9.jpg`) :
+- **grands yeux** : chacun ~1/4 de la largeur du visage, centres à x .315/.685, y .5 ; ouverture **haute, presque
+  rectangle arrondi** (dessus plat, côtés raides, bas rond) ; `angry`/`sharp` abaissent la paupière côté nez ;
+- **iris énorme** (≈ 60 % de la largeur de l'œil, toute la hauteur) coupé par la paupière : tiers haut foncé, croissant
+  clair en bas, contour foncé ; le blanc ne se voit qu'aux coins ; pupille = teinte la plus sombre de l'iris (`--pupil slit`
+  = pupille fendue, yeux de bête/capitaine) ;
+- **1 gros reflet** en haut à gauche + 1 petit en bas à droite (même côté sur les 2 yeux) ;
+- **trait de cils très épais** brun-noir, encore plus lourd sur le tiers externe, avec une **aile** qui sort et retombe ;
+  **pli de double paupière** marqué ; cil inférieur brun fin sur la moitié externe ; ombre gris-bleu sous le trait ;
+- **sourcils épais** couleur des cheveux (`--hair`), lourds côté nez ;
+- **peau peinte** teintée par `--skin` (creux des yeux, nez, narine, lèvre, mâchoire, blush).
+**Contrôle obligatoire sur la tête 3D** (jamais sur le PNG à plat) :
+`blender -b --factory-startup -P scripts/blender/face_check.py -- face.png check.png --skin '#c99a7c'`
+→ vue de face + 3/4 de la tête R6 (`assets/r6_base.glb`) avec le décal ; compare à un gros plan RELL.
+Toujours passer `--skin` (= couleur de la tête) et `--hair` (= couleur des cheveux) :
+`python3 decals.py face OUT/face.png --eyes sharp --iris '#7a4630' --hair '#2a2230' --skin '#c99a7c' --brows angry --mouth line`.
+`--style flat` garde l'ancien visage, jugé trop simple.
 
 ## Règles de qualité (ce que l'utilisateur a refusé)
 
@@ -164,6 +212,7 @@ validée. Avant de modéliser d'après une image : `references/reference-analysi
 ```
 python3 decals.py face OUT/face.png --eyes sharp|round|angry|tired|closed --iris '#ffb02e' --brows angry|calm|thick
                    --mouth smirk|grin|line|open|frown|teeth --extra patch_right,scar,stubble,marks,lightning,blush
+                   --hair '#hex' --skin '#hex' [--line '#hex'] [--pupil round|slit]
 python3 decals.py tattoo OUT/tattoo.png --style lightning|tribal|stripes|runes --color '#141016'
 ```
 Visage = Decal (Face Front) sur `Head`. Tatouages = Decal sur la face voulue d'un bras/du torse.

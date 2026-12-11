@@ -52,6 +52,27 @@ Beat sheet de référence (invocation de 6 s) :
 | 3.4-5.0 | face sur l'invoqué | dérive | `RiseTall` → `KnightKneel` | flammes d'ombre | `knight_kneel` |
 | 5.0-6.0 | gros plan casque | `SovereignStand` | tête relevée | `ShadowEyes` | `eye_shing`, `aura_loop` |
 
+## Cas de la scène `eveil_v7` (round 7) : « doit encore plus ressembler à RELL »
+Ce qui a progressé :
+- tentacules d'encre ;
+- image d'impact noir et blanc ;
+- chevalier à genoux, yeux qui s'allument ;
+- son sans défaut au contrôle `--check`.
+
+Ce qui reste refusé, et sa correction :
+- **Toute la vidéo baigne dans un brouillard violet.** 19 images sur 20 sont signalées `TINT_WASH` + `FLAT`
+  (voir `lighting-look.md`). Correction : `Look.apply("hall")` (soleil chaud par les fenêtres, torches chaudes,
+  ambiance neutre), puis `Look.moment("shadow")` seulement pendant l'invocation, et `Look.release` après.
+- **Héros trop simple** : manteau violet uni, chemise blanche plate, aucun galon, visage plat. Correction :
+  modèle `example_shadow_hunter.py` (col relevé galonné, harnais, ceinture, gants, bottes à sangles, pans) et
+  visage `decals.py --style rell`.
+- **Plan final par-dessus l'épaule** : le bras flou du héros occupe un tiers du cadre et cache la révélation.
+  Correction : épaule au premier plan à 25 % du cadre au plus, ou plan de face sur le chevalier avec le héros
+  de 3/4 sur le côté.
+- **Armure du chevalier en « boudins »** : épaulières faites de rouleaux arrondis empilés, étoiles-shuriken
+  plaquées. Correction : plaques nettes à arêtes, avec un liseré métal clair (`face_plate`, `band`), voir
+  `characters.md`.
+
 ## Rendu de validation en 3 versions
 1. **Model pass** : personnages et décor, sans VFX ni étalonnage dramatique.
 2. **Lighting pass** : éclairage final, sans particules ni flashes.

@@ -66,6 +66,10 @@ blender -b --factory-startup -P mon_perso.py -- OUT
 python3 scripts/tools/ref_compare.py compare REF.png OUT/<Nom>_preview_0.png OUT/<Nom>_preview_1.png -o OUT/compare.png
 ```
 
+Si la référence est **recadrée** (buste, mi-cuisse), recadre le rendu sur la même portion de figure avant
+`compare` : sinon les largeurs par hauteur comparent un corps entier à un buste (Chevalier écarlate v9 : « render
+wider » à 75-95 % venait uniquement du cadrage).
+
 Ouvre `compare.png` avec Read. L'outil imprime une liste **DIFF** :
 - couleurs de la référence absentes du rendu ;
 - valeurs trop sombres ou trop claires ;

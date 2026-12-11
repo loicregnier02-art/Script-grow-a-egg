@@ -29,6 +29,18 @@ Ces contrôles sont obligatoires. Un export réussi n'est pas une preuve de qual
 - [ ] Les articulations restent libres.
 - [ ] Pas de gros volumes gonflés ou de cubes décoratifs sans logique.
 - [ ] Les matériaux sont différenciés : métal, cuir, tissu, os, pierre, bois, énergie.
+- [ ] **Armes** (`rbx_weapons`) : proportions épaisses lisibles en main, lame facettée + liseré clair, or/laiton chaud
+      contre acier froid, poignée tressée, garde/pommeau avec du caractère ; jamais un bâton gris fin.
+
+## 4b. Montures et créatures (RELL)
+- [ ] Membres trapus et SEGMENTÉS (gonflés au milieu, pincés aux jointures, bande claire), pics en rangée sur le dessus.
+- [ ] Un VISAGE qui se lit de 20 studs : yeux avec iris + pupille + reflet + paupière/arcade, bouche (dents, sourire).
+- [ ] Peinture deux tons nette (dessus saturé, dessous crème/blanc), AO dans les creux ; 3 couleurs + accents.
+- [ ] Une histoire sur le dos (île/épave/trésor, selle + sangles + boucles + paquetage) quand c'est une monture.
+- [ ] Vues avant ET arrière relues ; `ref_compare.py compare` contre l'image de l'utilisateur ; < 20k tris par MeshPart.
+- [ ] Yeux des personnages (decal v9) : GRANDS (≈1/4 de la largeur du visage chacun), ouverture haute, iris énorme coupé par
+      un trait de cils épais à aile, 1 gros reflet, sourcils couleur cheveux, peau peinte ; **vérifiés sur la tête 3D**
+      (`blender/face_check.py`), pas sur le PNG à plat.
 
 ## 5. Cheveux
 - [ ] La calotte couvre la tête et intègre les racines.
@@ -45,6 +57,11 @@ Ces contrôles sont obligatoires. Un export réussi n'est pas une preuve de qual
 - [ ] Les détails importants sont lisibles sur mobile.
 - [ ] L'éclairage dramatique ne bouche pas les ombres et ne brûle pas les reflets.
 - [ ] Les VFX et le bloom ne masquent pas la géométrie.
+- [ ] **Look RELL** (`lighting-look.md`) : `Look.audit()` affiche OK dans Studio, et `ref_compare.py look capture.mp4`
+      signale au plus 25 % des images. Pas de TINT_WASH : l'écran entier ne doit jamais être teint d'une seule
+      couleur (refus `eveil_v7`). La couleur vient des matériaux, l'ambiance reste neutre, et il y a une vraie
+      lumière principale.
+- [ ] Visage du héros éclairé dans chaque plan de cinématique (`Look.rig`). Visage peint RELL (`decals.py --style rell`).
 
 ## 7. Animation
 - [ ] L'animation a anticipation, pose lisible, impact et récupération lorsque nécessaire.
@@ -73,4 +90,20 @@ Refuser et corriger :
 - cheveux en fils, cônes ou pics uniformes ;
 - armure gonflée et sans construction ;
 - VFX en sphères facettées, tubes fins ou Neon plein ;
-- rendu cinématique qui cache un modèle faible.
+- rendu cinématique qui cache un modèle faible ;
+- scène noyée dans une brume ou une teinte unique (violet, bleu) : refus `eveil_v7`.
+
+## Personnage anime R6 — porte de la fiche (`anime-r6-fiche.md`)
+- [ ] Rendu debout à côté du trio Megumin / Rudeus / Regalia, à hauteur de figure égale :
+  - [ ] miniature lisible ;
+  - [ ] portrait ressemblant ;
+  - [ ] jonction de vêtement au niveau de Regalia.
+- [ ] Join sweep propre (`anime-r6/tools/join_sweep.py` + `join_sweep_sheet.py`) : ni trou, ni peau, ni fond noir, ni
+  pièce flottante.
+- [ ] Cheveux : diagnostic magenta passé (pas de support exposé) ; ouverture du front tenue au quart de tour.
+- [ ] Visage : décal sans cheveux, sur fond transparent, sans 2e patch de peau ; regard vérifié de face, de 3/4 et en
+  pied.
+- [ ] 3 passes de révision faites (silhouette → couches → ombrage), une modification à la fois sur une copie de la
+  version préférée.
+- [ ] Membres R6 tournés : aucun revers flottant ni vêtement sur le mauvais os.
+- [ ] Fichier rouvert : textures empaquetées, rig intact, triangles comptés sur les meshes évalués.

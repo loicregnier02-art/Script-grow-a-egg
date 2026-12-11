@@ -1,6 +1,6 @@
 """Example: shonen brawler (original) on the base R6: swept-back shonen hair (rbx_hair, broad grooved locks), open gi jacket (V-neck shows skin),
 wide baggy pants (sculpted folds + bunching + puff), knotted sash with hanging ends, wrist wraps, sneakers.
-Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#ff4040' --brows angry --mouth teeth --extra marks
+Run: python3 ../tools/decals.py face OUT/face.png --eyes sharp --iris '#ff4040' --brows angry --mouth teeth --extra marks --hair '#ff7aa8' --skin '#f0c79a'
      blender -b --factory-startup -P example_brawler.py -- OUT"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

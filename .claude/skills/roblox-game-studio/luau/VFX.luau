@@ -553,7 +553,7 @@ VFX.RECIPES = {
 	-- soldier ("Emerge") -> ShadowEmerge(soldier) ; ("EyesGlow") -> ShadowEyes(soldier.Head). cf = ground point.
 	ShadowGather = function(cf: CFrame)
 		local pos = cf.Position
-		VFX.grade(-0.55, Color3.fromRGB(175, 180, 215), 0.2, 0.8) -- desaturate + cold: the world darkens
+		VFX.grade(-0.4, Color3.fromRGB(238, 240, 255), 0.3, 0.8) -- desaturate + CONTRAST (no purple tint: it washed eveil_v7)
 		VFX.inkPool(pos, 7, 4.2)
 		for i = 1, 8 do -- ink crawling IN toward the point from all around
 			local a = i / 8 * math.pi * 2
