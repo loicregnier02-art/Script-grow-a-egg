@@ -4,10 +4,15 @@
   python3 decals.py face OUT.png [--style rell|flat] [--eyes sharp|round|angry|tired|closed] [--iris #hex]
                      [--brows angry|calm|thick|none] [--mouth smirk|grin|line|open|frown|teeth]
                      [--extra scar,patch_right,patch_left,marks,lightning,stubble,blush,nose]
---style rell (default, round 7): the painted RELL Seas face - almond eyes with a GRADIENT iris (dark top, bright
-bottom, dark rim, small pupil, 2 glints), thick TAPERED upper lash with an outer flick, eyelid crease, lash
-shadow on the white, thin lower lash, tapered brows, a soft nose shadow and a tapered mouth. --style flat = the
-old flat cartoon face (refused as "too simple" next to RELL).
+                     [--hair #hex] [--skin #hex] [--line #hex]        (rell style only)
+--style rell (default, v8 - matched on zoomed RELL movie frames, see references/images/face_rell_v8.jpg):
+  EYES: big gradient iris (deep top, light bottom) CLIPPED by the upper lid - white only at the corners; pupil =
+  dark shade of the iris (never pure black); ONE big glint upper-left (same side on both eyes); thick very-dark-
+  BROWN upper line running past the outer corner and turning down; thin double-lid line; brown lower lash.
+  BROWS: tapered, in the HAIR colour (--hair; white-haired elder = light brows).
+  SKIN: painted shading tinted from --skin (eye sockets, nose side + tip + nostril, lower-lip shade, side/jaw
+  darkening, light blush) -> the head reads as a painted face, not a sticker. Always pass --skin = head colour.
+--style flat = the old flat cartoon face (refused as "too simple" next to RELL).
   python3 decals.py tattoo OUT.png [--style lightning|tribal|stripes|runes] [--color #hex] [--seed N]
 
 Faces follow the reference avatars: thick black upper lash line, sharp almond eyes, coloured iris with a white
@@ -125,80 +130,118 @@ def _curve(p0, p1, p2, n=12):
     return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
              (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]) for t in [i / (n - 1) for i in range(n)]]
 
-def rell_eye(im, cx, cy, side, kind, iris):
+LINE = (38, 22, 22, 255)            # RELL lid line: very dark warm brown, never pure black
+
+def _soft(im, draw_fn, blur):
+    """Draw on a transparent layer, blur it, composite (painted shading)."""
+    lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); draw_fn(ImageDraw.Draw(lay))
+    im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(W * blur)))
+
+def rell_eye(im, cx, cy, side, kind, iris, line=LINE):
+    """RELL Seas eye v2 (round 8, from zoomed movie frames): a BIG iris that fills the whole opening height and is
+    CLIPPED by the upper lid (white only shows at the corners), pupil = a DARK SHADE OF THE IRIS (not black), ONE big
+    glint at the upper-left (same side on both eyes = one light), a thick dark-brown upper line that runs past the
+    outer corner and turns slightly DOWN, a thin double-lid line above, a thin brown lower lash on the outer half."""
     d = ImageDraw.Draw(im)
-    w = .2; h = {'round': .14, 'sharp': .105, 'angry': .095, 'tired': .07, 'closed': 0}[kind]
+    w = .17; h = {'round': .13, 'sharp': .108, 'angry': .095, 'tired': .074, 'closed': 0}[kind]
     if kind == 'closed':
-        _taper(d, _curve((cx - w / 2, cy), (cx, cy + .03), (cx + w / 2, cy - .005)), .006, .004, BLACK, mid=.016); return
-    sl = {'angry': .03, 'sharp': .018}.get(kind, 0)
-    inner, outer = (cx - side * w / 2, cy + .01), (cx + side * w / 2, cy - .012 - sl)      # outer corner higher
-    top = _curve(inner, (cx - side * .01, cy - h * .95 - sl * .6), outer, 16)
-    bot = _curve(outer, (cx + side * .015, cy + h * .62), inner, 16)
+        _taper(d, _curve((cx - w / 2, cy), (cx, cy + .028), (cx + w / 2, cy - .004)), .005, .004, line, mid=.016); return
+    sl = {'angry': .028, 'sharp': .012}.get(kind, 0)
+    inner, outer = (cx - side * w / 2, cy + .006 + sl * .4), (cx + side * w / 2, cy - .004 - sl * .3)
+    def lid(t, up):                                                    # flat-topped arc (not a pointed bezier)
+        x = inner[0] + (outer[0] - inner[0]) * t; y = inner[1] + (outer[1] - inner[1]) * t
+        if up:
+            return (x, y - (h * .62 + sl * .3) * math.sin(math.pi * min(1, t * 1.08)) ** .6)
+        return (x, y + h * .38 * math.sin(math.pi * t) ** .85)
+    top = [lid(k / 20, True) for k in range(21)]
+    bot = [lid(1 - k / 20, False) for k in range(21)]
     poly = [P(*p) for p in top + bot]
     mask = Image.new('L', im.size, 0); ImageDraw.Draw(mask).polygon(poly, fill=255)
-    lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(lay)
-    ld.polygon(poly, fill=(246, 244, 248, 255))
-    ic = hx(iris); dark = _lerp(ic, (10, 8, 16, 255), .7); light = _lerp(ic, (255, 255, 255, 255), .45)
-    ir = h * .7; ix, iy = cx + side * .004, cy - h * .02
-    for k in range(40):                                                                  # vertical gradient iris
-        t = k / 39; y0 = iy - ir + 2 * ir * t; c = _lerp(dark, ic, min(1, t * 1.8)) if t < .55 else _lerp(ic, light, (t - .55) / .45)
-        ld.rectangle([P(ix - ir * .8, y0), P(ix + ir * .8, y0 + 2 * ir / 39 + .001)], fill=c)
-    im_mask = Image.new('L', im.size, 0); ImageDraw.Draw(im_mask).ellipse([P(ix - ir * .8, iy - ir), P(ix + ir * .8, iy + ir)], fill=255)
-    irl = Image.new('RGBA', im.size, (0, 0, 0, 0)); irl.paste(lay, (0, 0), im_mask)
     base = Image.new('RGBA', im.size, (0, 0, 0, 0)); bd = ImageDraw.Draw(base)
-    bd.polygon(poly, fill=(246, 244, 248, 255))
-    base.alpha_composite(irl); bd = ImageDraw.Draw(base)
-    shd = Image.new('RGBA', im.size, (0, 0, 0, 0))                                       # soft lash shadow (top band)
-    ImageDraw.Draw(shd).polygon([P(*p) for p in top] + [P(outer[0], outer[1] + h * .12), P(cx, cy - h * .45), P(inner[0], inner[1] + h * .05)],
-                                fill=(60, 50, 80, 110))
-    base.alpha_composite(shd.filter(ImageFilter.GaussianBlur(W * .004))); bd = ImageDraw.Draw(base)
-    bd.ellipse([P(ix - ir * .8, iy - ir), P(ix + ir * .8, iy + ir)], outline=dark, width=int(.006 * W))   # iris rim
-    for a in range(0, 360, 30):                                                          # fine radial strokes
-        r0, r1 = ir * .45, ir * .78; ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-        bd.line([P(ix + ca * r0 * .8, iy + sa * r0), P(ix + ca * r1 * .8, iy + sa * r1)], fill=dark[:3] + (90,), width=int(.002 * W))
-    pr = ir * .36
-    bd.ellipse([P(ix - pr * .75, iy - pr * 1.05), P(ix + pr * .75, iy + pr * .95)], fill=BLACK)
-    bd.ellipse([P(ix - side * ir * .45 - .02, iy - ir * .38 - .018), P(ix - side * ir * .45 + .012, iy - ir * .38 + .012)], fill=(255, 255, 255, 255))
-    bd.ellipse([P(ix + side * ir * .35 - .008, iy + ir * .4 - .008), P(ix + side * ir * .35 + .008, iy + ir * .4 + .008)], fill=(255, 255, 255, 230))
+    bd.polygon(poly, fill=(250, 248, 246, 255))
+    ic = hx(iris); deep = _lerp(ic, (12, 8, 14, 255), .62); lite = _lerp(ic, (255, 255, 255, 255), .35)
+    ir = h * .86; ix, iy = cx + side * .006, cy + h * .1              # big, set low -> the lid cuts its top
+    for k in range(48):                                                # gradient: deep top -> iris -> light bottom
+        t = k / 47; y0 = iy - ir + 2 * ir * t
+        c = _lerp(deep, ic, min(1, t / .55)) if t < .55 else _lerp(ic, lite, (t - .55) / .45)
+        bd.rectangle([P(ix - ir, y0), P(ix + ir, y0 + 2 * ir / 47 + .001)], fill=c)
+    cm = Image.new('L', im.size, 0); ImageDraw.Draw(cm).ellipse([P(ix - ir * .86, iy - ir), P(ix + ir * .86, iy + ir)], fill=255)
+    white = Image.new('RGBA', im.size, (0, 0, 0, 0)); ImageDraw.Draw(white).polygon(poly, fill=(250, 248, 246, 255))
+    base = Image.composite(base, white, cm); bd = ImageDraw.Draw(base)
+    bd.ellipse([P(ix - ir * .86, iy - ir), P(ix + ir * .86, iy + ir)], outline=deep, width=int(.005 * W))
+    pr = ir * .34                                                      # pupil: dark iris shade, soft
+    bd.ellipse([P(ix - pr * .8, iy - pr), P(ix + pr * .8, iy + pr)], fill=_lerp(deep, (0, 0, 0, 255), .25))
+    shd = Image.new('RGBA', im.size, (0, 0, 0, 0))                      # lid shadow across the top of eye + iris
+    ImageDraw.Draw(shd).polygon([P(*p) for p in top] + [P(outer[0], outer[1] + h * .5), P(cx, cy - h * .15), P(inner[0], inner[1] + h * .4)],
+                                fill=(70, 40, 50, 150))
+    base.alpha_composite(shd.filter(ImageFilter.GaussianBlur(W * .007))); bd = ImageDraw.Draw(base)
+    gx, gy = ix - ir * .42, iy - ir * .3                               # ONE big glint, upper-left (both eyes)
+    bd.ellipse([P(gx - ir * .2, gy - ir * .24), P(gx + ir * .2, gy + ir * .24)], fill=(255, 255, 255, 250))
+    bd.ellipse([P(ix + ir * .3 - .005, iy + ir * .42 - .005), P(ix + ir * .3 + .005, iy + ir * .42 + .005)], fill=(255, 255, 255, 170))
     base.putalpha(ImageChops.multiply(base.getchannel('A'), mask)); im.alpha_composite(base)
     d = ImageDraw.Draw(im)
-    # thick tapered upper lash: thin at the inner corner, thick at the outer third, flick past the corner
-    flick = (outer[0] + side * .035, outer[1] - .012 - sl * .5)
-    _taper(d, top + [flick], .004, .006, BLACK, mid=.024)
-    _taper(d, _curve((inner[0] + side * .03, cy - h * .85 - .02), (cx, cy - h * 1.05 - .03 - sl * .5), (outer[0] - side * .01, outer[1] - .03), 10),
-           .002, .002, (40, 26, 30, 200), mid=.006)                                        # eyelid crease
-    _taper(d, _curve((cx - side * .02, cy + h * .52), (cx + side * .05, cy + h * .5), (outer[0] - side * .004, outer[1] + .004), 10),
-           .002, .006, (30, 20, 26, 230))                                                   # lower lash (outer 2/3)
+    flick = (outer[0] + side * .03, outer[1] + .01)                     # line runs past the corner, turns DOWN
+    _taper(d, top + [flick], .004, .005, line, mid=.03)
+    _taper(d, [(x, y - .022 - h * .12 * math.sin(math.pi * k / 20)) for k, (x, y) in enumerate(top)][6:19],
+           .0012, .0012, line[:3] + (150,), mid=.0045)                                                             # double lid
+    _taper(d, bot[:10], .006, .0012, _lerp(line, (120, 70, 60, 255), .3)[:3] + (210,), mid=.005)                    # lower lash, outer half
 
-def rell_brow(d, cx, cy, side, kind):
+def rell_brow(d, cx, cy, side, kind, col=None):
+    """Tapered brow in the HAIR colour (darkened), thick at the inner end."""
     if kind == 'none':
         return
-    tilt = {'angry': .045, 'thick': .02, 'calm': -.012}[kind]; th = {'angry': .03, 'thick': .04, 'calm': .022}[kind]
-    p0 = (cx - side * .11, cy + tilt); p2 = (cx + side * .12, cy - tilt * .2 + .012); p1 = (cx + side * .02, cy - .03)
-    _taper(d, _curve(p0, p1, p2, 14), th, .004, BLACK, mid=th * .9)
+    c = _lerp(hx(col), (10, 6, 6, 255), .35) if col else LINE
+    tilt = {'angry': .04, 'thick': .016, 'calm': -.01}[kind]; th = {'angry': .026, 'thick': .034, 'calm': .02}[kind]
+    p0 = (cx - side * .1, cy + tilt); p2 = (cx + side * .12, cy - tilt * .2 + .016); p1 = (cx + side * .02, cy - .026)
+    _taper(d, _curve(p0, p1, p2, 14), th, .003, c, mid=th * .85)
 
-def rell_mouth(d, kind, cx=.5, cy=.78):
+def rell_mouth(d, kind, cx=.5, cy=.79, line=LINE):
     if kind in ('grin', 'teeth', 'open', 'frown'):
         return mouth(d, kind)
+    lc = line[:3] + (230,)
     if kind == 'smirk':
-        _taper(d, _curve((cx - .07, cy + .004), (cx + .02, cy + .014), (cx + .08, cy - .022), 12), .004, .006, BLACK, mid=.012)
+        _taper(d, _curve((cx - .06, cy + .004), (cx + .01, cy + .012), (cx + .07, cy - .018), 12), .003, .005, lc, mid=.009)
     else:
-        _taper(d, _curve((cx - .06, cy), (cx, cy + .008), (cx + .06, cy), 12), .003, .003, BLACK, mid=.011)
-    d.line([P(cx - .025, cy + .045), P(cx + .025, cy + .045)], fill=(60, 30, 30, 70), width=int(.008 * W))   # lower lip shade
+        _taper(d, _curve((cx - .055, cy), (cx, cy + .006), (cx + .055, cy), 12), .003, .003, lc, mid=.008)
 
-def rell_face(out, eyes='sharp', iris='#3d8bff', brows='angry', mouth_kind='smirk', extra=()):
+def _skin_shading(im, skin, line):
+    """Painted skin (the thing that makes a RELL head read as a PAINTED face, not a sticker): eye-socket shadow,
+    nose bridge + tip + nostrils, philtrum, lower-lip shade, soft cheek/jaw darkening at the sides, warm blush."""
+    sh = _lerp(hx(skin), (60, 20, 30, 255), .55) if skin else (110, 55, 50, 255)
+    a = lambda c, al: c[:3] + (al,)
+    def socket(dd):
+        for cx in (.3, .7):
+            dd.ellipse([P(cx - .12, .4), P(cx + .12, .56)], fill=a(sh, 60))
+    _soft(im, socket, .02)
+    def jaw(dd):
+        dd.ellipse([P(-.16, .5), P(.06, 1.15)], fill=a(sh, 55)); dd.ellipse([P(.94, .5), P(1.16, 1.15)], fill=a(sh, 55))
+    _soft(im, jaw, .035)
+    def blush(dd):
+        for cx in (.25, .75):
+            dd.ellipse([P(cx - .07, .63), P(cx + .07, .69)], fill=(220, 110, 100, 35))
+    _soft(im, blush, .02)
+    def nose(dd):
+        _taper(dd, _curve((.485, .57), (.472, .62), (.482, .66), 8), .004, .009, a(sh, 80))   # bridge side (shadow side)
+        dd.ellipse([P(.465, .655), P(.535, .69)], fill=a(sh, 110))                          # tip underside
+    _soft(im, nose, .006)
+    d = ImageDraw.Draw(im)
+    _taper(d, _curve((.475, .675), (.5, .69), (.525, .675), 8), .002, .002, a(line, 150), mid=.005)   # nostril line
+    def lips(dd):
+        dd.ellipse([P(.46, .812), P(.54, .838)], fill=a(sh, 55))                            # lower-lip shade
+    _soft(im, lips, .006)
+
+def rell_face(out, eyes='sharp', iris='#3d8bff', brows='angry', mouth_kind='smirk', extra=(), hair=None, skin=None, line=None):
     im = Image.new('RGBA', (W, W), (0, 0, 0, 0))
+    ln = hx(line) if line else LINE
+    _skin_shading(im, skin, ln)
     for side, cx in ((-1, .3), (1, .7)):
         patched = ('patch_right' in extra and side == -1) or ('patch_left' in extra and side == 1)
-        rell_eye(im, cx, .52, side, 'closed' if patched else eyes, iris)
-        rell_brow(ImageDraw.Draw(im), cx, .37, side, brows)
-    sh = Image.new('RGBA', im.size, (0, 0, 0, 0)); sd = ImageDraw.Draw(sh)
-    _taper(sd, _curve((.515, .58), (.54, .64), (.515, .675), 8), .004, .012, (90, 45, 35, 120))   # nose shadow
-    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(W * .003)))
+        rell_eye(im, cx, .52, side, 'closed' if patched else eyes, iris, ln)
+        rell_brow(ImageDraw.Draw(im), cx, .375, side, brows, hair)
     flat_extra = tuple(e for e in extra if e in ('scar', 'marks', 'lightning', 'stubble', 'blush'))
     if flat_extra:                                   # reuse the flat extras on a transparent layer
         tmp = Image.new('RGBA', im.size, (0, 0, 0, 0)); _extras(tmp, flat_extra); im.alpha_composite(tmp)
-    rell_mouth(ImageDraw.Draw(im), mouth_kind)
+    rell_mouth(ImageDraw.Draw(im), mouth_kind, line=ln)
     im.resize((S, S), Image.LANCZOS).save(out)
 
 def tattoo(out, style='lightning', color='#141016', seed=2):
@@ -233,8 +276,12 @@ if __name__ == '__main__':
     if not a or a[0] not in ('face', 'tattoo'):
         sys.exit(__doc__)
     if a[0] == 'face':
-        (rell_face if opt('--style', 'rell') == 'rell' else face)(a[1], opt('--eyes', 'sharp'), opt('--iris', '#3d8bff'), opt('--brows', 'angry'), opt('--mouth', 'smirk'),
-             tuple(x for x in opt('--extra', '').split(',') if x))
+        args = (a[1], opt('--eyes', 'sharp'), opt('--iris', '#3d8bff'), opt('--brows', 'angry'), opt('--mouth', 'smirk'),
+                tuple(x for x in opt('--extra', '').split(',') if x))
+        if opt('--style', 'rell') == 'rell':
+            rell_face(*args, hair=opt('--hair', None), skin=opt('--skin', None), line=opt('--line', None))
+        else:
+            face(*args)
     else:
         tattoo(a[1], opt('--style', 'lightning'), opt('--color', '#141016'), int(opt('--seed', '2')))
     print('wrote', a[1])
