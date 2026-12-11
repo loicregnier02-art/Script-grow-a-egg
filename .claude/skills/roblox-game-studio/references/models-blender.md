@@ -28,7 +28,7 @@ de `rbx_creature.py` (section suivante) ; ne réécris pas le kit.
 - `mirror_x(obj)` pour la symétrie ; `finalize(..., remesh=0.08)` fusionne les parties organiques
   (plus propre pour le skinning, mais perd les arêtes nettes : à utiliser sur le corps seul).
 
-## Kit créatures RELL : `scripts/blender/rbx_creature.py` (v8)
+## Kit créatures RELL : `scripts/blender/rbx_creature.py` (v9)
 
 Le crabe v6 (pattes-spaghetti `limb`, petites pinces, pas de visage, peinture lisse) a été refusé à côté de
 `ref_mount_crab.jpg`. Ce qui fait une monture RELL, et l'outil qui le fait :
@@ -42,19 +42,32 @@ Le crabe v6 (pattes-spaghetti `limb`, petites pinces, pas de visage, peinture li
 | une **histoire sur le dos** : île (herbe qui coule par-dessus le bord, sable, rochers), épave (bordage, mât, vergue, beaupré, drapeau tête de mort), rocher doré, ancre | `island`, `shipwreck`, `treasure`, `anchor` |
 | **selle** : siège creusé, pommeau, troussequin, quartiers, sangles autour du corps + boucles, paquetage roulé | `saddle(name, loc, width, length, leather, strap, girth=(rx, rz, cz))` |
 | plaques dorsales (croco, dragon) | `scutes(name, pts, radii, mat, count, height, rows)` |
-| peinture **deux tons nette** (dessus saturé → éclairé, dessous crème/blanc), bord éclaboussé (baleine) | `painted(..., mid=, split=.36, split_noise=.45)` (rbx_blender) |
+| peinture **deux tons nette** (dessus saturé → éclairé, dessous crème/blanc), bord éclaboussé (baleine) + v9 : **cavité** (creux assombris, Cycles), **taches** Voronoi, **marbrures** | `painted(..., mid=, split=.36, split_noise=.45, cavity=.5, spots=('#hex', échelle, rayon, opacité), blotch=('#hex', quantité))` (rbx_blender) |
 | tubes / cornes / doigts / dents sur mesure (section ronde, aplatie ou custom `shape=`) | `loft`, `horn`, `spike_row` |
+| **sections à arête** (v9) : coupe de patte en crête haute (`CREST`), lame plate pour les pointes (`BLADE`) — jamais un tube rond pour une carapace | `seg_leg(..., shape=CREST)`, `loft(..., shape=BLADE)` |
+| **pores / verrues / tubercules** posés sur la surface évaluée (dômes lisses 12x7) | `bumps(target, count, r, mat, seed, where=lambda p,n: ..., flat=.5)` |
+| **tête-capsule de crabe** à l'avant : blob bosselé, sourire à dents + cigare, yeux pédonculés croisés, antennes fines vers l'extérieur, petits bras-pinces de bouche | `crab_head(name, center, r, shell, cream, lip_mat, iris, cigar, antennae)` |
+| **plaques ventrales** posées SUR l'ellipsoïde du corps (pas des œufs qui flottent) | `plate_grid(name, ell_center, ell_radii, mat, az, el, cols, rows)` |
+| **couverture / drapé** sur le dos (section en arc 90 = dessus ; arc (10,170) = selle, PAS (-35,215) qui fait une couche-culotte) | `drape(name, pts, radii, mat, arc, thick)` |
+| props : tonneau, épave avec drapeau déchiré + 2e mât + cabine, **île dans un plat** (bord de carapace + bosses) | `barrel`, `shipwreck`, `island(..., rim_mat=, rim=)` |
 | rig **rigide** fiable (chaque pièce détachée → l'os le plus proche) + marche alternée | `rig_parts`, `walk_cycle`, `key_rot` |
 
 Exemples testés (copie le plus proche, garde la structure) :
-- `example_crab_mount.py` — crabe-île pirate (8 pattes `seg_leg`, 2 `pincer`, yeux pédonculés en colère, sourire + cigare,
-  île + épave + rocher doré + ancre, pics rouges qui percent l'île) ; marche 24 images, pinces qui s'ouvrent.
-  18,9k tris, texture 2048. Rendu : `references/images/example_crab_mount_preview.png`, comparaison `crab_v6_vs_v8.jpg`.
-- `example_croc_mount.py` — croco jaune (corps côtelé, mâchoires à dents en zigzag, corne en croissant sur le nez,
+- `example_crab_mount.py` (v9) — crabe-île pirate : carapace bosselée + plaques ventrales, tête-capsule `crab_head`
+  à l'avant, 8 pattes `seg_leg` à section CREST (emboîtures évasées, bandes crème, pics rouges, pores, pointe crème plate),
+  2 grosses `pincer` à doigts BLADE dentés ; île dans un plat rouge + épave à drapeau déchiré + tonneaux + rocher doré
+  + ancre. **2 MeshParts** : `CrabMount` 19,2k tris (texture 2048) + `CrabIsland` 11,6k tris (texture 1024), même rig.
+  Rendu : `references/images/example_crab_mount_preview.png` (+ `_back`), comparaison réf / v8 / v9 : `creatures_v8_vs_v9.jpg`.
+- `example_croc_mount.py` (v9) — croco jaune (peau tachetée + cavité, bosses, arcades et bosses du museau, pattes `limb` lisses,
+  couverture blanche drapée + bordures cuir, mâchoires à dents en zigzag, corne en croissant sur le nez,
   queue en croissant, pattes courtes à griffes, plaques brunes, tapis blanc + selle) ; marche + queue/tête.
 - `example_whale_mount.py` — baleine à bosse (dessus marine / ventre blanc éclaboussé, tubercules, longues nageoires
   bosselées, nageoire caudale sur un os `Tail`, petit œil, selle sur couverture rouge, sangle + boucle, paquetage vert) ; nage.
 `QUICK=1 blender -b ... -P example_xxx.py -- OUT` = formes seules en ~30 s (pas de cuisson) pour itérer vite.
+Gros plans : écris un petit pilote qui `exec` l'exemple (attrape `SystemExit`) puis rend 2-4 caméras
+(centre, azimut, élévation, distance) sur la tête, une patte, la pince — c'est là que se voient les défauts
+(bosses facettées, pics qui ressemblent à des éclats, antennes devant les yeux, plaques qui flottent).
+Éclairage d'aperçu v9 : soleil chaud 1.6 + **contre-jour froid** `rbx_rim` 1.4 + ambiance bleutée → volumes lisibles.
 
 Règles :
 - Proportions : pattes de crabe rayon 0.4-0.5 stud (jamais < 0.3), pinces `claw_r` ≥ 0.8 ; le visage doit se lire de 20 studs.
@@ -62,9 +75,12 @@ Règles :
   (herbe, bois, or, roche) en couleurs franches.
 - Chaque monture a un visage expressif (yeux à paupière, bouche) ou un œil mignon (baleine) — jamais une tête vide.
 - Relis vue avant + vue arrière, puis `ref_compare.py compare REF.png preview.png` ; corrige les 2-3 plus gros écarts.
-- Budget : `finalize(max_tris=19500)` (limite MeshPart 20k). Plus de détails ? Sépare l'île/la selle dans un 2e MeshPart.
+- Budget : `finalize(max_tris=19500)` (limite MeshPart 20k). Plus de détails ? Sépare l'île/la selle dans un 2e MeshPart
+  (`rig_parts([corps, ile], ...)` accepte une liste : les 2 meshes suivent le même squelette).
+- « Mid » = tubes ronds lisses + une couleur unie. Le niveau RELL vient de : arêtes (CREST/BLADE), bosses/pores,
+  bandes aux articulations, pointes d'une 2e couleur, taches + cavité, et un visage qui raconte quelque chose.
 
-## Armes RELL : `scripts/blender/rbx_weapons.py` (v8)
+## Armes RELL : `scripts/blender/rbx_weapons.py` (v9 : acier bleuté facetté plus contrasté, or chaud à cavité)
 
 `katana`, `cutlass` (sabre de pirate à coquille et branche de garde), `greatsword` (garde à volutes, gemmes),
 `dark_blade` (lame d'ombre à fil violet lumineux), `flintlock` (pistolet à silex), et les briques `blade(kind='single'|'double',

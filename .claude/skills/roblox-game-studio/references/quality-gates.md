@@ -38,8 +38,9 @@ Ces contrôles sont obligatoires. Un export réussi n'est pas une preuve de qual
 - [ ] Peinture deux tons nette (dessus saturé, dessous crème/blanc), AO dans les creux ; 3 couleurs + accents.
 - [ ] Une histoire sur le dos (île/épave/trésor, selle + sangles + boucles + paquetage) quand c'est une monture.
 - [ ] Vues avant ET arrière relues ; `ref_compare.py compare` contre l'image de l'utilisateur ; < 20k tris par MeshPart.
-- [ ] Yeux des personnages (decal) : grand iris coupé par la paupière, pupille teintée, 1 reflet, trait brun qui retombe,
-      sourcils couleur cheveux, peau peinte (`decals.py --hair --skin`).
+- [ ] Yeux des personnages (decal v9) : GRANDS (≈1/4 de la largeur du visage chacun), ouverture haute, iris énorme coupé par
+      un trait de cils épais à aile, 1 gros reflet, sourcils couleur cheveux, peau peinte ; **vérifiés sur la tête 3D**
+      (`blender/face_check.py`), pas sur le PNG à plat.
 
 ## 5. Cheveux
 - [ ] La calotte couvre la tête et intègre les racines.

@@ -9,7 +9,8 @@ from rbx_blender import *
 from rbx_creature import *
 
 reset(); OUT = out_dir(); QUICK = os.environ.get('QUICK'); rnd = random.Random(4)
-hide  = painted('whale', '#33467a', '#f2f5fa', mid='#1e2a52', split=.56, split_noise=.45, ao=.7, noise=.07)
+hide  = painted('whale', '#3a5088', '#f2f5fa', mid='#1c2850', split=.56, split_noise=.45, ao=.7, noise=.05, cavity=.45,
+                spots=('#e8eef8', 3.5, .1, .55), blotch=('#2a3a6e', .4))
 fin = painted('whale_fin', '#33467a', '#f2f5fa', mid='#1e2a52', split=.68, split_noise=.5, ao=.6, noise=.07)
 leath = painted('leather', '#b07a48', '#6a4222', ao=.6, noise=.1, lines=.15)
 strap = painted('strap', '#6a4224', '#3a2210', ao=.5)
@@ -18,7 +19,8 @@ blank = painted('blanket', '#9a2a2a', '#5a1414', ao=.5, noise=.06)
 P = []
 front = [(0, -6.2, 1.9), (0, -5.3, 2.25), (0, -3.4, 2.55), (0, -.8, 2.65), (0, 1.8, 2.45), (0, 3.4, 2.35)]
 frad  = [(.6, .3), (1.5, .82), (1.95, 1.3), (2.05, 1.38), (1.7, 1.18), (1.15, .85)]
-P.append(loft('body', front, frad, hide, 18))
+P.append(loft('body', front, frad, hide, 20))
+P.append(bumps(P[-1], 26, .13, hide, seed=5, where=lambda c, n: c.y < -3.8 and n.z > .3))   # knobbly rostrum
 tail = [(0, 3.0, 2.38), (0, 4.4, 2.35), (0, 5.8, 2.5), (0, 6.7, 2.75)]
 P.append(loft('tail', tail, [(1.3, .95), (.85, .65), (.42, .38), (.26, .22)], hide, 16))
 for s in (1, -1):                                        # flukes (flat, chord along Y)

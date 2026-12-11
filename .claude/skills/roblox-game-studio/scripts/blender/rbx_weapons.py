@@ -28,11 +28,11 @@ SINGLE = [(0, 1), (-.45, .45), (-1, -.55), (-.95, -1), (.95, -1), (1, -.55), (.4
 def weapon_mats(p=None):
     """RELL palette: cold bright steel, warm gold, dark leather, cream wrap, red gem. Override any key with p."""
     p = p or {}; tg = p.get('tag', '')
-    m = {'steel': painted(p.get('steel_name', 'w_steel'), p.get('steel', '#f2f6fc'), p.get('steel_dark', '#6e7c92'), mid=p.get('steel_mid', '#98a6bc'),
-                          ao=.35, noise=.04, edge=.5, metal=.85, rough=.22),
+    m = {'steel': painted(p.get('steel_name', 'w_steel'), p.get('steel', '#f2f6fc'), p.get('steel_dark', '#46526a'), mid=p.get('steel_mid', '#8a98b0'),
+                          ao=.4, noise=.04, edge=.65, metal=.85, rough=.22, cavity=.35),
          'edge': painted('w_edge' + tg, '#ffffff', '#e6eefc', ao=0, noise=0, emit=.3, metal=.9, rough=.15),
          'fuller': painted('w_fuller' + tg, '#5a6478', '#323a4a', ao=.2, noise=.02, metal=.8, rough=.3),
-         'gold': painted('w_gold' + tg, p.get('gold', '#ffdc78'), '#9a6010', mid='#e0a63a', ao=.5, noise=.05, edge=.45, metal=.9, rough=.3),
+         'gold': painted('w_gold' + tg, p.get('gold', '#ffdc78'), '#9a6010', mid='#d8962a', ao=.55, noise=.05, edge=.55, metal=.9, rough=.3, cavity=.45),
          'grip': painted('w_grip' + tg, p.get('grip', '#4a2a1c'), '#24120a', ao=.5, noise=.08, lines=.2),
          'wrap': painted('w_wrap' + tg, p.get('wrap', '#efe2c4'), '#b8a27a', ao=.4, noise=.05),
          'wood': painted('w_wood' + tg, '#a4683a', '#5a3218', ao=.55, noise=.12, lines=.3),

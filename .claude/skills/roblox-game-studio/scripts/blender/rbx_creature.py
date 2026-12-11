@@ -95,15 +95,15 @@ def bez(p0, p1, p2, n=8):
     p0, p1, p2 = V(p0), V(p1), V(p2)
     return [p0 * (1 - t) ** 2 + p1 * 2 * t * (1 - t) + p2 * t * t for t in (k / (n - 1) for k in range(n))]
 
-def horn(name, p0, p1, p2, r0, mat, n=8, sides=10, flat=1.0, power=1.0, subdiv=1, up=(0, 0, 1), t0=0.0, t1=1.0):
+def horn(name, p0, p1, p2, r0, mat, n=8, sides=10, flat=1.0, power=1.0, subdiv=1, up=(0, 0, 1), t0=0.0, t1=1.0, shape=None):
     """Curved tapered cone along a quadratic bezier (t0..t1 = the part of it to build, for two-colour fingers)."""
     pts = bez(p0, p1, p2, 40); i0, i1 = int(t0 * 39), int(t1 * 39)
     idx = [round(i0 + (i1 - i0) * k / (n - 1)) for k in range(n)]
     radii = [r0 * max(0.0, 1 - i / 39) ** power for i in idx]
-    return loft(name, [pts[i] for i in idx], radii, mat, sides, flat, up, subdiv)
+    return loft(name, [pts[i] for i in idx], radii, mat, sides, flat, up, subdiv, shape=shape)
 
 def spike_row(name, pts, radii, mat, count, length, base=None, lean=0.55, hook=0.18, spread=0.0, up=(0, 0, 1),
-              seed=1, jitter=0.25, t0=0.15, t1=0.85, sides=7):
+              seed=1, jitter=0.25, t0=0.15, t1=0.85, sides=10):
     """`count` cones along the TOP (local up) of the tube pts/radii, leaning toward the tube end, slightly hooked."""
     rnd = random.Random(seed); pts = [V(p) for p in pts]; fr = _ring_frames(pts, up); bm = bmesh.new()
     for k in range(count):
@@ -119,59 +119,142 @@ def spike_row(name, pts, radii, mat, count, length, base=None, lean=0.55, hook=0
     return _obj(name, bm, mat, subdiv=0, smooth=True)
 
 # ------------------------------------------------------------------ limbs
-def seg_leg(name, joints, radii, mat, tip_mat=None, band_mat=None, spikes_per=3, spike_len=None, flat=.82,
-            up=(0, 0, 1), seed=1, sides=12, point=True):
-    """Chunky segmented leg: one swollen loft per segment (pinched joints), a light band at each joint, spikes along
-    the top, last segment tapering to a point in tip_mat (cream). joints: list of points, radii: one per joint."""
-    J = [V(p) for p in joints]; out = []
+# cross-sections (x = sideways/S, y = up/U), unit size
+CREST = [(0, 1), (.42, .64), (.62, .14), (.56, -.42), (.28, -.8), (-.28, -.8), (-.56, -.42), (-.62, .14), (-.42, .64)]  # ridge on top
+BLADE = [(0, 1), (.36, .45), (.32, -.45), (0, -1), (-.32, -.45), (-.36, .45)]                                          # flat claw finger
+
+def bumps(target, count, r, mat, seed=1, where=None, flat=.5, name=None):
+    """Little domes scattered on target's surface (shell pores / warts / barnacles): the RELL crab shell is covered
+    with them. where(co, normal) filters placement (e.g. lambda c, n: n.z > -.2)."""
+    rnd = random.Random(seed); dg = bpy.context.evaluated_depsgraph_get(); ev = target.evaluated_get(dg); me = ev.to_mesh()
+    mw = target.matrix_world; nm = mw.to_3x3().inverted().transposed()
+    faces = [(mw @ p.center, (nm @ p.normal).normalized(), p.area) for p in me.polygons]; ev.to_mesh_clear()
+    if where:
+        faces = [f for f in faces if where(f[0], f[1])]
+    if not faces:
+        return None
+    bm = bmesh.new()
+    for _ in range(count):
+        co, n, _a = rnd.choices(faces, [f[2] for f in faces])[0]; R = r * rnd.uniform(.7, 1.25)
+        res = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=7, radius=1)
+        M = Matrix.Translation(co) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((R, R, R * flat, 1))
+        bmesh.ops.transform(bm, matrix=M, verts=res['verts'])
+    return _obj(name or target.name + '_bumps', bm, mat, subdiv=0, smooth=True)
+
+def seg_leg(name, joints, radii, mat, tip_mat=None, band_mat=None, spikes_per=3, spike_len=None, flat=1.0,
+            up=(0, 0, 1), seed=1, sides=12, point=True, shape=CREST, n_bumps=5, bump_mat=None, spike_mat=None):
+    """RELL crab leg v2: every segment = CREST section (tall, ridge on top, flat-ish underside), swells, then ends in a
+    FLARED LIP (socket) with a light band; the next segment starts INSIDE that socket. Spikes along the ridge, little
+    bump domes on the sides, last segment = shell base + flat cream BLADE point. joints: points, radii: one per joint."""
+    J = [V(p) for p in joints]; out = []; sh = shape
     for i in range(len(J) - 1):
         A, B, ra, rb = J[i], J[i + 1], radii[i], radii[i + 1]; last = point and i == len(J) - 2
-        if last:                                   # shell-coloured dactyl, only the POINT is cream (RELL crab)
-            ts = (0, .1, .35, .62); prof = [ra * .72, ra * .98, ra * .86, ra * .56]
-            tb = (.58, .78, .92, 1); out.append(loft(f'{name}_t{i}', [A.lerp(B, t) for t in tb], [ra * .6, ra * .36, ra * .15, 0],
-                                                     tip_mat or mat, sides, flat, up))
+        lerp = lambda t: ra + (rb - ra) * t
+        if last:
+            ts = (0, .08, .35, .6); prof = [ra * .78, ra * .96, ra * .86, ra * .6]
+            tb = (.55, .72, .88, 1); out.append(loft(f'{name}_t{i}', [A.lerp(B, t) for t in tb], [ra * .64, ra * .44, ra * .22, 0],
+                                                     tip_mat or mat, 8, flat, up, shape=BLADE))
         else:
-            ts = (0, .1, .35, .65, .9, 1)
-            prof = [ra * .72, ra * .98, (ra * .62 + rb * .38) * 1.1, (ra * .38 + rb * .62) * 1.08, rb * 1.0, rb * .8]
-        pts = [A.lerp(B, t) for t in ts]
-        out.append(loft(f'{name}_s{i}', pts, prof, mat, sides, flat, up))
+            ts = (0, .07, .3, .62, .84, .92, 1.0)
+            prof = [lerp(t) * k for t, k in zip(ts, (.78, .95, 1.07, 1.04, 1.1, 1.15, 1.02))]
+        pts = [A.lerp(B, t) for t in ts]; rr = [(p * flat, p) for p in prof]
+        seg = loft(f'{name}_s{i}', pts, rr, mat, sides, 1.0, up, shape=sh); out.append(seg)
         if band_mat and not last:
-            c = A.lerp(B, .9); d = (B - A).normalized() * .05 * (B - A).length
-            out.append(loft(f'{name}_b{i}', [c - d, c, c + d], [rb * .99, rb * 1.07, rb * .99], band_mat, sides, flat, up))
+            bt = (.88, .93, .985); bp = [A.lerp(B, t) for t in bt]; br = [lerp(t) * k for t, k in zip(bt, (1.12, 1.19, 1.08))]
+            out.append(loft(f'{name}_b{i}', bp, [(p * flat, p) for p in br], band_mat, sides, 1.0, up, shape=sh))
         if spikes_per:
-            sl = spike_len or (ra + rb) * .55
-            out.append(spike_row(f'{name}_k{i}', pts, prof, mat, spikes_per - (1 if last else 0) or 1, sl,
-                                 base=(ra + rb) * .16, up=up, seed=seed * 31 + i, t0=.25, t1=.75 if not last else .5, spread=.25))
+            sl = spike_len or (ra + rb) * .62
+            out.append(spike_row(f'{name}_k{i}', pts, prof, spike_mat or mat, max(1, spikes_per - (1 if last else 0)), sl,
+                                 base=(ra + rb) * .2, up=up, seed=seed * 31 + i, t0=.2, t1=.78 if not last else .45, spread=.3))
+        if n_bumps:
+            out.append(bumps(seg, n_bumps, (ra + rb) * .045, bump_mat or mat, seed=seed * 7 + i, name=f'{name}_d{i}', where=lambda c, n: n.z > -.3))
     return out
 
 def pincer(name, joints, radii, mat, tip_mat, band_mat=None, claw_len=1.6, claw_r=.7, open_deg=28, inward=.35,
-           up=(0, 0, 1), seed=5, spikes_on=True):
-    """Arm segments (seg_leg without point) + BIG claw at the last joint: swollen palm, lower fixed finger and an
-    upper movable finger (open_deg apart), both curving inward with CREAM TIPS, spikes on the palm top."""
-    out = seg_leg(name + '_arm', joints, radii, mat, None, band_mat, 2 if spikes_on else 0, up=up, seed=seed, point=False)
+           up=(0, 0, 1), seed=5, spikes_on=True, n_bumps=16, spike_mat=None):
+    """Arm (seg_leg without point) + HUGE claw: CREST palm that swells, spike ridge + bumps on top, lower fixed finger
+    and upper dactyl (BLADE section, open_deg apart) curving inward, red base -> CREAM tip, small biting teeth."""
+    out = seg_leg(name + '_arm', joints, radii, mat, None, band_mat, 2 if spikes_on else 0, up=up, seed=seed, point=False, spike_mat=spike_mat)
     P = V(joints[-1]); D = (P - V(joints[-2])).normalized(); _, S, U = _ring_frames([P - D, P], up)[1]
-    inn = -S if S.dot(-P) > 0 else S                      # side pointing to the creature's middle (x = 0)
+    inn = -S if S.dot(-P) > 0 else S
     inn = Vector((inn.x, inn.y, 0)).normalized() if abs(inn.z) < .9 else inn
-    palm = [P + D * claw_len * t for t in (0, .15, .45, .78, 1.0)]
-    prof = [(claw_r * a * .78, claw_r * a) for a in (.6, .95, 1.18, 1.05, .78)]
-    out.append(loft(name + '_palm', palm, prof, mat, 14, 1.0, U))
+    palm = [P + D * claw_len * t for t in (0, .12, .4, .72, .92, 1.0)]
+    prof = [claw_r * a for a in (.62, .92, 1.16, 1.14, .98, .8)]
+    po = loft(name + '_palm', palm, [(p * .78, p) for p in prof], mat, 14, 1.0, U, shape=CREST); out.append(po)
+    if band_mat:
+        out.append(loft(name + '_pband', [P + D * claw_len * .02, P + D * claw_len * .06], [(claw_r * .52, claw_r * .68), (claw_r * .55, claw_r * .7)],
+                        band_mat, 14, 1.0, U, shape=CREST))
     if spikes_on:
-        out.append(spike_row(name + '_pk', palm, [p[1] for p in prof], mat, 4, claw_r * .55, base=claw_r * .2, up=U,
-                             seed=seed + 7, t0=.15, t1=.8, spread=.35))
-    L = claw_len * 1.05; E = palm[-1]
-    rot = Quaternion(S, math.radians(open_deg))
-    for nm, root, dirv, bend, r0 in (('fix', E - U * claw_r * .28, D, U * .25, claw_r * .55),
-                                      ('dac', E + U * claw_r * .3 - D * claw_len * .08, rot @ D, -U * .35, claw_r * .5)):
+        out.append(spike_row(name + '_pk', palm, prof, spike_mat or mat, 5, claw_r * .6, base=claw_r * .2, up=U, seed=seed + 7, t0=.12, t1=.85, spread=.4))
+    if n_bumps:
+        out.append(bumps(po, n_bumps, claw_r * .055, mat, seed=seed + 3, name=name + '_pd', where=lambda c, n: n.z > -.3))
+    L = claw_len * 1.1; E = palm[-1]; rot = Quaternion(S, math.radians(open_deg))
+    for nm, root, dirv, bend, r0 in (('fix', E - U * claw_r * .3, D, U * .22, claw_r * .62),
+                                      ('dac', E + U * claw_r * .32 - D * claw_len * .1, rot @ D, -U * .38, claw_r * .56)):
         p1 = root + dirv * L * .55 + inn * L * inward * .4
         p2 = root + dirv * L + inn * L * inward + bend * L
-        out.append(horn(f'{name}_{nm}a', root, p1, p2, r0, mat, n=6, flat=.8, up=U, t0=0, t1=.55))
-        out.append(horn(f'{name}_{nm}b', root, p1, p2, r0 * 1.03, tip_mat, n=7, flat=.8, up=U, t0=.5, t1=1))
-        for k in range(3):                                # little cream teeth on the inner (biting) edge
-            t = .3 + .18 * k; q = bez(root, p1, p2, 20)[int(t * 19)]; bite = (-U if nm == 'dac' else U)
-            rr = r0 * (1 - t) * .85
-            out.append(horn(f'{name}_{nm}t{k}', q + bite * rr * .6, q + bite * rr * 1.1, q + bite * rr * 1.5 + dirv * rr * .3,
-                            rr * .35, tip_mat, n=4, sides=6, subdiv=0))
+        out.append(horn(f'{name}_{nm}a', root, p1, p2, r0, mat, n=6, up=U, t0=0, t1=.5, shape=BLADE, flat=1.0))
+        out.append(horn(f'{name}_{nm}b', root, p1, p2, r0 * 1.04, tip_mat, n=7, up=U, t0=.45, t1=1, shape=BLADE, flat=1.0))
+        for k in range(4):
+            t = .25 + .15 * k; q = bez(root, p1, p2, 20)[int(t * 19)]; bite = (-U if nm == 'dac' else U)
+            rr = r0 * (1 - t) * .8
+            out.append(horn(f'{name}_{nm}t{k}', q + bite * rr * .5, q + bite * rr * 1.0, q + bite * rr * 1.45 + dirv * rr * .3,
+                            rr * .38, tip_mat, n=4, sides=6, subdiv=0))
     return out
+
+def plate_grid(name, ell_center, ell_radii, mat, az=(-35, 35), el=(-55, -5), cols=3, rows=2, depth=.07, gap=.12, fwd=(0, -1, 0)):
+    """Rounded flat plates laid ON an ellipsoid body (crab sternum / croc belly scutes / armoured belly): az/el = angle
+    range (degrees) around the fwd axis; each plate follows the surface normal, small gaps show the darker body."""
+    C, R = V(ell_center), V(ell_radii); out = []; q = V(fwd).normalized().to_track_quat('-Y', 'Z').to_matrix()
+    da, de = (az[1] - az[0]) / cols, (el[1] - el[0]) / rows
+    for i in range(cols):
+        for j in range(rows):
+            A = math.radians(az[0] + da * (i + .5)); E = math.radians(el[0] + de * (j + .5))
+            d = q @ Vector((math.sin(A) * math.cos(E), -math.cos(A) * math.cos(E), math.sin(E)))
+            p = C + Vector((d.x * R.x, d.y * R.y, d.z * R.z)); n = Vector((d.x / R.x, d.y / R.y, d.z / R.z)).normalized()
+            w = math.radians(da) * (R.x + R.y) / 2 * (1 - gap) / 2 * math.cos(E) ** .3; h = math.radians(de) * R.z * (1 - gap) / 2 * 1.1
+            o = blob(f'{name}{i}{j}', (0, 0, 0), (w, depth, h), mat, segs=14, subdiv=1)
+            o.matrix_world = Matrix.Translation(p) @ n.to_track_quat('-Y', 'Z').to_matrix().to_4x4() @ o.matrix_world
+            out.append(o)
+    return out
+
+def crab_head(name, center, r, shell, cream, lip_mat, iris='#9ae03a', cigar=True, antennae=2.4, seed=2):
+    """The RELL crab's little FACE pod at the front of the shell: round head, eyes close together on stalks with angry
+    lids, long thin curling antennae, a wide toothy grin (+ cigar), two small mouth arms with tiny pincers."""
+    C = V(center); out = [blob(name + '_head', C, (r * 1.15, r * .95, r * .82), shell, segs=20)]
+    out.append(bumps(out[0], 10, r * .07, shell, seed=seed, where=lambda c, n: n.z > 0, name=name + '_hd'))
+    out += toothy_mouth(name + '_mouth', C + Vector((0, -r * .9, -r * .22)), r * 1.55, r * .5, lip_mat, grin=.22, cigar=cigar,
+                        n_up=6, n_low=3, bulge=.25)
+    for s in (1, -1):
+        base = C + Vector((s * r * .22, -r * .35, r * .62)); eye = C + Vector((s * r * .48, -r * .7, r * 1.75))
+        out += creature_eye(f'{name}_eye{s}', eye, r * .38, iris, shell, side=s, fwd=(s * .2, -1, .05), angry=28, lid=.3,
+                            stalk_from=base, stalk_mat=shell, stalk_r=r * .14)
+        a0 = C + Vector((s * r * .55, -r * .45, r * .55))           # long antenna + short one, from beside the stalks
+        for k, (Lk, sp) in enumerate(((antennae, 1.0), (antennae * .6, .7))):
+            pts = bez(a0, a0 + Vector((s * Lk * .35 * sp, -.25, Lk * .75)), a0 + Vector((s * Lk * .85 * sp, Lk * .35, Lk * .7)), 14)
+            out.append(loft(f'{name}_ant{s}{k}', pts, [r * .05 * (1 - i / 13) + .008 for i in range(14)], shell, 6, subdiv=0))
+        arm0 = C + Vector((s * r * .75, -r * .45, -r * .55)); arm1 = C + Vector((s * r * .62, -r * 1.05, -r * .35))
+        out.append(loft(f'{name}_marm{s}', [arm0, arm0.lerp(arm1, .5) + Vector((0, 0, -r * .1)), arm1], [r * .16, r * .15, r * .13], shell, 8))
+        for d in (1, -1):
+            out.append(horn(f'{name}_mcl{s}{d}', arm1, arm1 + Vector((s * -.05, -r * .2, d * r * .12)), arm1 + Vector((-s * r * .15, -r * .32, d * r * .04)),
+                            r * .09, cream, n=5, sides=6, subdiv=0))
+    return out
+
+def drape(name, pts, radii, mat, arc=(-25, 205), thick=.07, up=(0, 0, 1), subdiv=1):
+    """Cloth/blanket/shell lying OVER a body tube: same path + radii as the body (radii x1.05-1.1), cross-section =
+    an arc (degrees, 90 = top) with a thickness -> saddle blanket hanging down both sides, croc saddle-shell, cape."""
+    a0, a1 = [math.radians(x) for x in arc]; n = 14
+    outer = [(math.cos(a0 + (a1 - a0) * k / n), math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+    k = 1 - thick; shape = outer + [(x * k, y * k) for x, y in outer[::-1]]
+    return loft(name, pts, radii, mat, up=up, subdiv=subdiv, shape=shape)
+
+def barrel(name, loc, h, r, wood, band, rot=(0, 0, 0)):
+    """Small barrel prop (bulged staves + 2 iron bands)."""
+    out = [loft(name, [(0, 0, -h / 2), (0, 0, -h * .25), (0, 0, h * .25), (0, 0, h / 2)], [r * .85, r, r, r * .85], wood, 14, up=(1, 0, 0), subdiv=0)]
+    for z in (-h * .3, h * .3):
+        out.append(loft(f'{name}_b{z:.2f}', [(0, 0, z - .03), (0, 0, z + .03)], [r * 1.02, r * 1.02], band, 14, up=(1, 0, 0), subdiv=0))
+    M = Matrix.Translation(V(loc)) @ Matrix.Rotation(math.radians(rot[2]), 4, 'Z') @ Matrix.Rotation(math.radians(rot[0]), 4, 'X')
+    return _place(out, M)
 
 # ------------------------------------------------------------------ face
 def _place(objs, M):
@@ -203,7 +286,7 @@ def creature_eye(name, center, r, iris='#7ad040', lid_mat=None, side=1, fwd=(0, 
             b0 = Vector((-side * r * .95, -r * .55, r * (lid + .95) - side * 0)); b2 = Vector((side * r * 1.0, -r * .35, r * 1.25))
             b0.z -= math.sin(a) * r * .55; b2.z += math.sin(a) * r * .25
             loc.append(loft(name + '_brow', [b0, b0.lerp(b2, .5) + Vector((0, -r * .15, r * .12)), b2],
-                            [(r * .22, r * .12), (r * .28, r * .14), (r * .08, r * .05)], brow_mat or lid_mat, 10, 1.0))
+                            [(r * .16, r * .09), (r * .2, r * .1), (r * .06, r * .04)], brow_mat or lid_mat, 10, 1.0))
     q = V(fwd).normalized().to_track_quat('-Y', 'Z'); M = Matrix.Translation(V(center)) @ q.to_matrix().to_4x4()
     _place(loc, M)
     if stalk_from is not None:
@@ -254,7 +337,7 @@ def toothy_mouth(name, center, width, height, lip_mat, teeth_mat=None, n_up=7, n
     return _place(loc, M)
 
 # ------------------------------------------------------------------ props on the back
-def island(name, center, rx, ry, h, side_mat, grass_mat, sand_mat=None, rock_mat=None, seed=3, rocks=4, n=56):
+def island(name, center, rx, ry, h, side_mat, grass_mat, sand_mat=None, rock_mat=None, seed=3, rocks=4, n=56, rim_mat=None, rim=.2):
     """Floating-chunk island: side_mat body (use the creature's shell when it IS the carapace), grass cap with a
     scalloped edge DRIPPING over the side, a sand patch and low-poly rocks."""
     rnd = random.Random(seed); C = V(center); ph = [rnd.uniform(0, 6.28) for _ in range(3)]
@@ -268,6 +351,11 @@ def island(name, center, rx, ry, h, side_mat, grass_mat, sand_mat=None, rock_mat
             bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
     bm.faces.new(rings[0]); bm.faces.new(rings[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     out = [_obj(name + '_base', bm, side_mat, subdiv=1)]
+    if rim_mat:                                          # raised DISH LIP around the island (RELL crab: island in a red bowl)
+        ring = [C + Vector((math.cos(a) * rx * 1.04 * rad(a), math.sin(a) * ry * 1.04 * rad(a), -h * .02)) for a in
+                (2 * math.pi * i / 48 for i in range(49))]
+        lip = loft(name + '_rim', ring, [(rim * .8, rim)] * 49, rim_mat, 10, up=(0, 0, 1)); out.append(lip)
+        out.append(bumps(lip, 26, rim * .3, rim_mat, seed=seed + 5, where=lambda c, n: n.z > .2, name=name + '_rimd'))
     bm = bmesh.new(); top = bm.verts.new(C + Vector((0, 0, h * .22)))
     mid = [bm.verts.new(C + Vector((math.cos(a) * rx * .97 * rad(a), math.sin(a) * ry * .97 * rad(a), h * .1)))
            for a in (2 * math.pi * i / n for i in range(n))]
@@ -311,6 +399,9 @@ def shipwreck(name, loc, length, wood, dark=None, sail=None, emblem=None, metal=
         out.append(horn(name + '_sprit', (.48 * L, 0, .08 * L), (.75 * L, 0, .25 * L), (1.05 * L, 0, .45 * L), .03 * L, dk, n=5, sides=8, subdiv=0, power=.4))
         out.append(horn(name + '_tip', (1.0 * L, 0, .42 * L), (1.1 * L, 0, .48 * L), (1.2 * L, 0, .54 * L), .03 * L,
                         metal or painted('iron', '#c8ccd4', '#6a6e78', ao=.3, metal=.7, rough=.35), n=4, sides=8, subdiv=0))
+        out.append(loft(name + '_mast2', [(-.36 * L, 0, -.05 * L), (-.38 * L, 0, .72 * L)], [.026 * L, .02 * L], dk, 8, subdiv=0))
+        out.append(loft(name + '_yard2', [(-.37 * L, -.2 * L, .55 * L), (-.37 * L, .2 * L, .56 * L)], [.016 * L, .016 * L], dk, 8, subdiv=0))
+        out.append(prim('cube', name + '_cabin', (-.36 * L, 0, .06 * L), (.1 * L, .17 * L, .08 * L), wood, bevel=.012 * L))
         for e in ((.48 * L, 0, .08 * L), (-.45 * L, 0, .05 * L)):
             out.append(loft(name + '_rope', [e, mt * .97], [.008 * L, .008 * L], dk, 5, subdiv=0))
         if flag:
@@ -319,8 +410,11 @@ def shipwreck(name, loc, length, wood, dark=None, sail=None, emblem=None, metal=
             fw, fh = .55 * L, .4 * L; nx, nz = 10, 6
             bm = bmesh.new(); vs = [[bm.verts.new((-.05 * L - fw * i / nx, .02 * L * math.sin(i * .9 + j * .3) * (i / nx) * 3,
                                                    mt.z - .05 * L - fh * j / nz)) for i in range(nx + 1)] for j in range(nz + 1)]
+            rnd = random.Random(int(L * 100))
             for j in range(nz):
                 for i in range(nx):
+                    if i >= nx - 2 and rnd.random() < (.45 if i == nx - 1 else .2):
+                        continue                         # tattered trailing edge (torn pirate flag)
                     bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
             fo = _obj(name + '_flag', bm, sm, subdiv=1); so = fo.modifiers.new('sol', 'SOLIDIFY'); so.thickness = .012 * L
             fo.modifiers.move(1, 0); out.append(fo)
@@ -393,12 +487,12 @@ def scutes(name, pts, radii, mat, count=10, height=.5, length=None, lean=.3, up=
         for row in rows:
             root = p + U * r * .85 + S * row
             _loft_bm(bm, [root - T * ln * .5, root + U * H * .6 - T * ln * .1, root + U * H + T * ln * lean],
-                     [(ln * .03, ln * .35), (ln * .05, ln * .3), 0], 6, 1.0, S)
+                     [(ln * .1, ln * .4), (ln * .12, ln * .32), 0], 6, 1.0, S)
     return _obj(name, bm, mat, subdiv=1)
 
 # ------------------------------------------------------------------ rig + anim
 def rig_parts(obj, bones, name='Rig', reach=None):
-    """RIGID rig for mounts: every loose part of the finalized mesh is weighted 100% to the bone nearest to its
+    """RIGID rig for mounts (obj = one mesh or a list of MeshParts): every loose part of the finalized mesh is weighted 100% to the bone nearest to its
     centre (distance to the bone segment minus reach[bone]). Robust where automatic weights fail on many
     disconnected pieces (spikes, teeth, props). bones: [(name, head, tail, parent)]. Returns the armature."""
     reach = reach or {}
@@ -409,26 +503,27 @@ def rig_parts(obj, bones, name='Rig', reach=None):
         if p:
             b.parent = arm.edit_bones[p]
     bpy.ops.object.mode_set(mode='OBJECT')
-    bm = bmesh.new(); bm.from_mesh(obj.data); bm.verts.ensure_lookup_table()
-    seen = set(); groups = {bn: obj.vertex_groups.new(name=bn) for bn, *_ in bones}
     segs = [(bn, Vector(h), Vector(t)) for bn, h, t, _ in bones]
     def dist(p, a, b):
         ab = b - a; u = max(0, min(1, (p - a).dot(ab) / max(ab.length_squared, 1e-9))); return (a + ab * u - p).length
-    for v in bm.verts:
-        if v.index in seen:
-            continue
-        stack = [v]; isl = []; seen.add(v.index)
-        while stack:
-            x = stack.pop(); isl.append(x.index)
-            for e in x.link_edges:
-                o = e.other_vert(x)
-                if o.index not in seen:
-                    seen.add(o.index); stack.append(o)
-        c = sum((bm.verts[i].co for i in isl), Vector()) / len(isl)
-        best = min(segs, key=lambda s: dist(c, s[1], s[2]) - reach.get(s[0], 0))[0]
-        groups[best].add(isl, 1.0, 'REPLACE')
-    bm.free()
-    obj.parent = ao; md = obj.modifiers.new('arm', 'ARMATURE'); md.object = ao
+    for ob in (obj if isinstance(obj, (list, tuple)) else [obj]):      # several MeshParts share one rig
+        bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table()
+        seen = set(); groups = {bn: ob.vertex_groups.new(name=bn) for bn, *_ in bones}
+        for v in bm.verts:
+            if v.index in seen:
+                continue
+            stack = [v]; isl = []; seen.add(v.index)
+            while stack:
+                x = stack.pop(); isl.append(x.index)
+                for e in x.link_edges:
+                    o = e.other_vert(x)
+                    if o.index not in seen:
+                        seen.add(o.index); stack.append(o)
+            c = ob.matrix_world @ (sum((bm.verts[i].co for i in isl), Vector()) / len(isl))
+            best = min(segs, key=lambda s: dist(c, s[1], s[2]) - reach.get(s[0], 0))[0]
+            groups[best].add(isl, 1.0, 'REPLACE')
+        bm.free()
+        ob.parent = ao; md = ob.modifiers.new('arm', 'ARMATURE'); md.object = ao
     return ao
 
 def key_rot(arm, bone, frame, axis, deg, extra=None):

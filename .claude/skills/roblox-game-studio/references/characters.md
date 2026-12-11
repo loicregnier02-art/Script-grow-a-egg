@@ -164,17 +164,24 @@ visage plat. Un héros RELL empile des **couches qui se décollent**, chacune bo
 Règle de valeurs : une masse sombre (manteau), une moyenne (chemise), du clair (galons, peau), et un accent
 (violet, seulement à l'intérieur et au col). Tout sombre = illisible dans une scène sombre.
 
-Visage : `decals.py face --style rell` (défaut, **v8 calé sur des gros plans du film RELL**, voir `images/face_rell_v8.jpg`).
-Il dessine :
-- un **grand iris coupé par la paupière du haut** (le blanc ne se voit qu'aux coins), dégradé sombre en haut → clair en bas ;
-- une pupille = **teinte sombre de l'iris** (jamais noir pur) et **un seul gros reflet** en haut à gauche (même côté sur les 2 yeux) ;
-- un trait de paupière **brun très foncé**, épais, qui dépasse le coin externe et **retombe** ; un fin pli de double paupière ;
-  un cil inférieur brun sur la moitié externe ;
-- des sourcils effilés **couleur des cheveux** (`--hair`) : un vieux aux cheveux blancs a des sourcils clairs ;
-- une **peau peinte** teintée par `--skin` : creux des yeux, côté et dessous du nez, narine, ombre de lèvre inférieure,
-  assombrissement des côtés/mâchoire, léger blush — la tête se lit comme un visage peint, pas un autocollant.
+Visage : `decals.py face --style rell` (défaut, **v9**). v8 a été refusé : sur la vraie tête R6 les yeux étaient
+minuscules, trop écartés, en amande fine (effet poupée). v9 est calé sur des gros plans du film RELL ET vérifié sur la
+tête 3D (`images/face_rell_v9.jpg`) :
+- **grands yeux** : chacun ~1/4 de la largeur du visage, centres à x .315/.685, y .5 ; ouverture **haute, presque
+  rectangle arrondi** (dessus plat, côtés raides, bas rond) ; `angry`/`sharp` abaissent la paupière côté nez ;
+- **iris énorme** (≈ 60 % de la largeur de l'œil, toute la hauteur) coupé par la paupière : tiers haut foncé, croissant
+  clair en bas, contour foncé ; le blanc ne se voit qu'aux coins ; pupille = teinte la plus sombre de l'iris (`--pupil slit`
+  = pupille fendue, yeux de bête/capitaine) ;
+- **1 gros reflet** en haut à gauche + 1 petit en bas à droite (même côté sur les 2 yeux) ;
+- **trait de cils très épais** brun-noir, encore plus lourd sur le tiers externe, avec une **aile** qui sort et retombe ;
+  **pli de double paupière** marqué ; cil inférieur brun fin sur la moitié externe ; ombre gris-bleu sous le trait ;
+- **sourcils épais** couleur des cheveux (`--hair`), lourds côté nez ;
+- **peau peinte** teintée par `--skin` (creux des yeux, nez, narine, lèvre, mâchoire, blush).
+**Contrôle obligatoire sur la tête 3D** (jamais sur le PNG à plat) :
+`blender -b --factory-startup -P scripts/blender/face_check.py -- face.png check.png --skin '#c99a7c'`
+→ vue de face + 3/4 de la tête R6 (`assets/r6_base.glb`) avec le décal ; compare à un gros plan RELL.
 Toujours passer `--skin` (= couleur de la tête) et `--hair` (= couleur des cheveux) :
-`python3 decals.py face OUT/face.png --eyes sharp --iris '#7a5236' --hair '#2a2230' --skin '#c99a7c' --brows calm --mouth line`.
+`python3 decals.py face OUT/face.png --eyes sharp --iris '#7a4630' --hair '#2a2230' --skin '#c99a7c' --brows angry --mouth line`.
 `--style flat` garde l'ancien visage, jugé trop simple.
 
 ## Règles de qualité (ce que l'utilisateur a refusé)
@@ -195,7 +202,7 @@ Toujours passer `--skin` (= couleur de la tête) et `--hair` (= couleur des chev
 ```
 python3 decals.py face OUT/face.png --eyes sharp|round|angry|tired|closed --iris '#ffb02e' --brows angry|calm|thick
                    --mouth smirk|grin|line|open|frown|teeth --extra patch_right,scar,stubble,marks,lightning,blush
-                   --hair '#hex' --skin '#hex' [--line '#hex']
+                   --hair '#hex' --skin '#hex' [--line '#hex'] [--pupil round|slit]
 python3 decals.py tattoo OUT/tattoo.png --style lightning|tribal|stripes|runes --color '#141016'
 ```
 Visage = Decal (Face Front) sur `Head`. Tatouages = Decal sur la face voulue d'un bras/du torse.

@@ -40,7 +40,7 @@ def hexcol(h, a=1.0):
 
 # ---------------------------------------------------------------- materials
 def painted(name, top, bottom=None, ao=0.6, noise=0.06, rough=0.7, metal=0.0, emit=0.0,
-            grad='normal', edge=0.0, lines=0.0, mid=None, split=None, split_noise=0.0):
+            grad='normal', edge=0.0, lines=0.0, mid=None, split=None, split_noise=0.0, cavity=0.0, spots=None, blotch=None):
     """Hand-painted look baked into the albedo: colour gradient x AO (+ edge highlights, strand lines).
     grad='normal' : bottom colour on down-facing surfaces, top colour on up-facing ones (bodies, armour).
     grad='attr'   : gradient along the float attribute 'grad' (0 root -> 1 tip), set by strand()/mane().
@@ -49,6 +49,9 @@ def painted(name, top, bottom=None, ao=0.6, noise=0.06, rough=0.7, metal=0.0, em
     split : 0..1 SHARP two-tone (RELL creature paint): below the split = bottom colour (cream belly / white whale
             belly), above it mid -> top. ~0.42 = surfaces facing slightly down turn cream. split_noise 0..0.4 makes
             the border wavy like painted splashes (whale belly).
+    cavity: 0..0.7 darkens concave creases (joints, plate seams, under spikes) -> sculpted read (Cycles Pointiness).
+    spots : ('#hex', scale, radius, opacity) painted dots (crab shell pores, croc scales, whale barnacles).
+    blotch: ('#hex', amount) large soft colour variation (hand-painted, never a flat fill).
     Feeds an Emission socket that bake_painted()/bake_atlas() bakes into the colour map, so the
     stylized shading survives in Roblox (which only gets ColorMap/Roughness/Metalness)."""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
@@ -108,6 +111,23 @@ def painted(name, top, bottom=None, ao=0.6, noise=0.06, rough=0.7, metal=0.0, em
         L.new(er.outputs[0], sc.inputs[0])
         hi = [c + (1 - c) * 0.5 for c in hexcol(top)[:3]] + [1]  # highlight = lighter version of the colour
         col = mix(col, tuple(hi), sc.outputs[0], 'SCREEN')
+    if blotch:
+        bn = N.new('ShaderNodeTexNoise'); bn.inputs['Scale'].default_value = 1.3; bn.inputs['Detail'].default_value = 3
+        br = N.new('ShaderNodeMapRange'); br.inputs[1].default_value = .45; br.inputs[2].default_value = .7
+        br.inputs[3].default_value = 0; br.inputs[4].default_value = blotch[1]; L.new(bn.outputs['Fac'], br.inputs[0])
+        col = mix(col, hexcol(blotch[0]), br.outputs[0], 'MIX')
+    if spots:
+        tcs = N.new('ShaderNodeTexCoord'); vo = N.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = spots[1]
+        L.new(tcs.outputs['Object'], vo.inputs['Vector'])
+        lt = N.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = spots[2]; L.new(vo.outputs['Distance'], lt.inputs[0])
+        so = N.new('ShaderNodeMath'); so.operation = 'MULTIPLY'; so.inputs[1].default_value = spots[3]; L.new(lt.outputs[0], so.inputs[0])
+        col = mix(col, hexcol(spots[0]), so.outputs[0], 'MIX')
+    if cavity:
+        cr = N.new('ShaderNodeMapRange'); cr.inputs[1].default_value = 0.44; cr.inputs[2].default_value = 0.5
+        cr.inputs[3].default_value = 1 - cavity; cr.inputs[4].default_value = 1.0
+        L.new(geo.outputs['Pointiness'], cr.inputs[0])
+        cc = N.new('ShaderNodeCombineColor'); [L.new(cr.outputs[0], cc.inputs[i]) for i in range(3)]
+        col = mix(col, cc.outputs[0], 1.0, 'MULTIPLY')
     nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6
     col = mix(col, nz.outputs['Color'], noise, 'OVERLAY')
     em = N.new('ShaderNodeEmission'); L.new(col, em.inputs['Color'])
@@ -292,7 +312,7 @@ def preview(out_prefix, target=None, views=((35, 18), (-35, 18)), res=(800, 600)
     s.render.resolution_x, s.render.resolution_y = res; s.render.film_transparent = False
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; wn = w.node_tree
     # camera sees the flat bg colour; the model is lit by a neutral ambient (~Roblox outdoor ambient + sun)
-    amb = wn.nodes.new('ShaderNodeBackground'); amb.inputs[0].default_value = (0.42, 0.42, 0.45, 1)
+    amb = wn.nodes.new('ShaderNodeBackground'); amb.inputs[0].default_value = (0.34, 0.35, 0.4, 1)
     cam_bg = wn.nodes['Background']; cam_bg.inputs[0].default_value = hexcol(bg)
     lp = wn.nodes.new('ShaderNodeLightPath'); mx = wn.nodes.new('ShaderNodeMixShader')
     wn.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); wn.links.new(amb.outputs[0], mx.inputs[1])
@@ -306,7 +326,9 @@ def preview(out_prefix, target=None, views=((35, 18), (-35, 18)), res=(800, 600)
     sun = bpy.data.objects.get('rbx_sun')
     if not sun:
         sun = _link(bpy.data.objects.new('rbx_sun', bpy.data.lights.new('rbx_sun', 'SUN')))
-        sun.data.energy = 1.2; sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+        sun.data.energy = 1.6; sun.data.color = (1, .96, .9); sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+        rim = _link(bpy.data.objects.new('rbx_rim', bpy.data.lights.new('rbx_rim', 'SUN')))     # cool back light -> silhouette
+        rim.data.energy = 1.4; rim.data.color = (.8, .88, 1); rim.rotation_euler = (math.radians(60), 0, math.radians(200))
     cam = bpy.data.objects.get('rbx_cam') or _link(bpy.data.objects.new('rbx_cam', bpy.data.cameras.new('rbx_cam')))
     cam.data.lens = 50; s.camera = cam
     paths = []
