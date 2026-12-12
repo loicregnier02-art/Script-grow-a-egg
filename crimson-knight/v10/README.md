@@ -70,10 +70,11 @@ Personnage « inspiré » d'une épéiste blonde en uniforme rouge (photo de l'u
 | `references/character-photo.jpg` | photo de départ |
 | `references/clothing-sheet.png` (+ `-padded`, `-alpha`) | planche Higgsfield v10 (`nano_banana_2_1`, 1,5 crédit) et sa copie alpha (`make_alpha_sheet.py`) |
 | `build_swordswoman.py` | build complet |
-| `sword_hair.py`, `paint_hair.py` | carré blond modélisé (calotte + mèches plates) et son atlas peint |
+| `sword_hair.py`, `paint_hair.py` | carré blond modélisé, v2 d'après la vidéo de l'utilisateur (calotte lisse + grosses mèches rondes), et son atlas peint (sauvegardes `*.v1.bak.py`) |
 | `paint_face.py` → `references/face.png` | visage peint (grands yeux violets, cils marqués, sourcils fins blond foncé) |
 | `r6_swordswoman.blend / .glb / .fbx` | modèle et exports |
-| `preview/v2_tile.png`, `preview/check_limbs.png`, `sweep/sweep_sheet.png` | rendu, test de pose, sweep |
+| `preview/v3_tile.png`, `preview/v3_hair_closeup.png`, `preview/check_limbs.png`, `sweep/sweep_sheet.png` | rendu, gros plan des cheveux, test de pose, sweep |
+| `references/hair-video/` | images tirées de la vidéo de cheveux envoyée par l'utilisateur (étapes + résultat) |
 
 Contenu du modèle :
 - veste rouge ajustée jusqu'à la hanche : col haut noir et blanc, fermeture centrale, brandebourgs noirs ;
@@ -83,10 +84,16 @@ Contenu du modèle :
 - legging rouge et jambières argentées jusqu'au genou ;
 - genouillères modélisées, avec l'hexagone doré pris sur le dessin de la planche ;
 - deux longs pans gris argenté derrière les hanches (alpha) ;
+- cheveux v2, d'après la vidéo envoyée par l'utilisateur : calotte lisse et fine, et peu de mèches **épaisses à section ronde**, lissées et effilées en pointe :
+  - 4 mèches de frange espacées, en crochet vers le milieu du visage ;
+  - 2 mèches de tempe en crochet ;
+  - 3 grosses mèches par côté et 6 derrière, qui rentrent sous le menton et la nuque ;
+  - toutes partent du sommet, donc le dessus forme un épi ;
+  - texture : mèche ombrée en volume, bords foncés qui séparent les mèches, deux fins traits de mèche, reflet doux, pointes plus claires ;
 - chaussures modélisées : semelle, empeigne argent, bride noire, talon, revers doré.
 
 Chiffres :
-- triangles évalués : 91 232 au total, maillage le plus lourd 19 520 (une manche) ;
+- triangles évalués : 92 382 au total (cheveux : 5 892), maillage le plus lourd 19 520 (une manche) ;
 - 37 maillages, images intégrées au .blend, armature `Object_4` à 12 os ;
 - test de pose (bras et jambes levés) réussi : épaulières, genouillères et chaussures suivent leurs os.
 

@@ -1,8 +1,10 @@
 # Swordswoman hair (crimson-knight v10): blonde chin-length bob, built the skill way (fiche 04 + Ominia anime-hair.md, PyroDev method):
 #   1. a continuous cap (calotte) fitted on the real R6 head (ray-cast), thin at the hairline, volume on top;
-#   2. big low-poly locks with a flat TRIANGLE cross-section (left edge, ridge, right edge), roots buried in the cap;
-#      bangs first, then the long straight sides to the chin, crown locks fanned from the part, rounded back to the nape;
-#   3. painted atlas (paint_hair.py): dark edges, lit plane + ridge light, one sheen streak, fibres.
+#   2. v2 (user's hair video): few THICK locks with a round / oval cross-section (tubes), smooth shaded, tapered to a
+#      point, roots buried in the cap; bangs with gaps between them and tips hooked inward, bob sides and back that
+#      turn under at the chin / nape, crown locks fanned from the part on top;
+#   3. painted atlas (paint_hair.py): the tube unwrap is shaded round (lit outer face, dark inner face), with dark
+#      strand lines along each lock, a soft sheen band, and the cap carries strand lines converging on the crown.
 # Coordinates: rig space (studs), head centre (0, 0, 2.5), front -Y, +X = screen-right in the front view.
 # Azimuth th: 0 = front, +90 = +X side, 180 = back. Elevation ph: 0 = head centre height, 90 = top.
 import bpy, bmesh, math, random
@@ -43,7 +45,7 @@ def cap_t(th, ph):                                          # cap thickness over
     s = max(0.0, min(1.0, (ph - ph_min(th)) / (90 - ph_min(th))))
     back = max(0.0, -math.cos(math.radians(th)))
     side = abs(math.sin(math.radians(th)))
-    return 0.04 + 0.13 * s ** 0.7 + 0.05 * back * s + 0.035 * side * s
+    return 0.03 + 0.06 * s ** 0.7 + 0.03 * back * s + 0.02 * side * s      # thin: the thick locks give the volume (v2)
 
 def build_cap(head, name="HairCap"):
     NT, NP = 48, 14
@@ -116,37 +118,66 @@ def add_lock(bm, uv, head, ctrl, width, ridge=0.38, n=12, belly=0.3, curl=0.0, d
     for l in cap0.loops: l[uv].uv = U(0.0, 0.0)
 
 
+def add_tube(bm, uv, head, ctrl, width, thick, n=12, nr=10, belly=0.3, drop=None, var=0, sink=0.35):
+    """One thick lock (video method): oval tube along the path, width across the head surface, thickness outward,
+    sunk a little into the cap, tapered to a single tip vertex; root ring closed. UV: U = around the tube
+    (0.25 = outer face, 0.75 = face against the head), V = root .. tip."""
+    P, Nn = [], []
+    for i in range(n + 1):
+        t = i / n; th, ph, off = bez(ctrl, t); p, nr_ = head.surf(th, ph)
+        q = p + nr_ * (cap_t(th, max(ph, ph_min(th))) + off)
+        if drop is not None: q = q + drop * (t ** 2)
+        P.append(q); Nn.append(nr_)
+    rings = []
+    for i in range(n + 1):
+        t = i / n
+        if i == n: rings.append(bm.verts.new(P[i])); continue
+        T = (P[i + 1] - P[max(i - 1, 0)]).normalized()
+        S = T.cross(Nn[i]).normalized(); No = S.cross(T).normalized()
+        k = (0.72 + 0.28 * math.sin(min(t / belly, 1) * math.pi / 2)) * (1 - t) ** 0.65
+        w, h = width * k, thick * k
+        c = P[i] + No * h * (0.5 - sink)
+        rings.append([bm.verts.new(c + S * (math.cos(2 * math.pi * j / nr) * w / 2) + No * (math.sin(2 * math.pi * j / nr) * h / 2))
+                      for j in range(nr)])
+    def U(x, y): return (var / 6 + 0.005 + 0.157 * x, 0.01 + 0.98 * y)
+    for i in range(n):
+        a, b = rings[i], rings[i + 1]; v0, v1 = i / n, (i + 1) / n
+        for j in range(nr):
+            u0, u1 = j / nr, (j + 1) / nr; j1 = (j + 1) % nr
+            if i + 1 == n:
+                f = bm.faces.new([a[j], a[j1], b]); uvs = [(u0, v0), (u1, v0), ((u0 + u1) / 2, v1)]
+            else:
+                f = bm.faces.new([a[j], a[j1], b[j1], b[j]]); uvs = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+            for l, c_ in zip(f.loops, uvs): l[uv].uv = U(*c_)
+    f = bm.faces.new(rings[0][::-1])
+    for l in f.loops: l[uv].uv = U(0.75, 0.0)
+
 def build_locks(head, seed=31, name="HairLocks"):
-    """v10 swordswoman cut (photo): straight blonde bob to the chin, side-swept bangs to the brows (parted a little to
-    her right), the sides fall straight past the cheeks and turn in under the jaw line, smooth rounded back to the nape."""
+    """Blonde bob, video method: thick round locks. Bangs to the brows with gaps, tips hooked toward the middle;
+    the sides fall past the cheeks and turn under at the chin; rounded back turning under at the nape; crown fanned
+    from a part a little to her right (th -16)."""
     rr = random.Random(seed); bm = bmesh.new(); uv = bm.loops.layers.uv.new("SheetUV")
-    def L(ctrl, w, var=None, **k): add_lock(bm, uv, head, ctrl, w, var=(1 + rr.randrange(2)) if var is None else var, **k)
-    # --- bangs: 6 flat locks, swept from the part (th -18) toward her left, tips at brow height (ph ~ 10..16)
-    for th0, th1, ph1, w in ((-40, -50, 14, .32), (-26, -30, 8, .34), (-12, -6, 6, .34), (2, 12, 8, .34),
-                             (16, 28, 10, .33), (30, 44, 14, .32)):
-        L([(-18, 80, -.05), (th0, 60, .08), (th1 - 3, 32, .06), (th1, ph1, .02)], w, ridge=.26, n=12)
-    for th0, th1, ph1, w in ((-22, -24, 22, .26), (6, 14, 20, .26), (24, 34, 24, .25)):   # thin second fringe layer
-        L([(-18, 82, -.04), (th0, 62, .1), (th1, 34, .08)], w, ridge=.24, n=8)
-    # --- sides: long straight locks down to the chin (ph -36..-42), fuller low, tips turned in
-    for sg in (1, -1):
-        for th0, th1, ph1, w in ((54, 60, -34, .30), (66, 72, -40, .34), (80, 86, -42, .36), (94, 100, -42, .36),
-                                 (108, 114, -40, .36), (122, 126, -38, .36)):
-            L([(sg * (th0 - 10), 72, -.05), (sg * th0, 40, .05), (sg * th1, -14, .1), (sg * (th1 - 3), ph1, .02)], w,
-              ridge=.24, n=13, belly=.25)
-    # --- crown: locks from the part / top, fanned all round, so no cap shows from above
-    def wrap(x): return ((x + 180) % 360) - 180
-    for k in range(16):
-        th1 = wrap(-170 + 340 * k / 15 + rr.uniform(-4, 4)); fr = abs(th1)
-        if fr < 45: continue                                    # the bangs cover the front
-        ph1 = rr.uniform(10, 18) if fr < 120 else rr.uniform(0, 8)
-        L([(-18, 84, -.08), (th1, 76, .08), (th1, (70 + ph1) / 2, .07), (th1, ph1, .03)], rr.uniform(.5, .56),
-          ridge=.24, n=13, belly=.22, var=0)
-    # --- back: rounded bob, layered, ends at the nape (ph -30..-36), tips turned in
-    for th in range(130, 231, 13):
+    PART = -16
+    def L(ctrl, w, h, var=None, **k): add_tube(bm, uv, head, ctrl, w, h, var=(1 + rr.randrange(2)) if var is None else var, **k)
+    # the top is the smooth cap itself (video): no crown locks, only its painted strand lines converging on the crown
+    # roots go 0.14 under the cap surface: a thick tube's upper half would otherwise poke out of the cap (spiky top)
+    # --- back: 6 wide rounded bob locks to the nape, tips turned in (toward the neck = -y)
+    for th in range(135, 226, 18):
         t2 = th + rr.uniform(-3, 3)
-        L([(th, 50, -.05), (th, 20, .08), (t2, -14, .1), (t2, -30 - rr.uniform(0, 5), .02)], .46, ridge=.24, n=12, belly=.25)
-    for th in range(136, 226, 15):
-        L([(th, 30, -.05), (th, 0, .06), (th + rr.uniform(-3, 3), -26, .04)], .4, ridge=.24, n=9)
+        L([(th, 82, -.14), (th, 30, .07), (t2, -12, .08), (t2 + rr.uniform(-6, 6), -30 - rr.uniform(0, 6), .02)], .5, .2, n=12,
+          belly=.3, drop=Vector((0, -.12, .05)))                    # bob ends turned under toward the neck
+    # --- sides: 3 wide locks each side, past the cheeks, turned under at the chin
+    for sg in (1, -1):
+        for th0, ph1, w in ((72, -36, .42), (94, -40, .46), (116, -38, .46)):
+            L([(sg * (th0 - 10), 82, -.14), (sg * th0, 44, .04), (sg * (th0 + 2), -12, .06), (sg * (th0 - 6), ph1, .03)],
+              w, .2, n=13, belly=.3, drop=Vector((-sg * .08, -.02, .03)))
+        # temple lock: a hook curving in toward the face (video's side claws)
+        L([(sg * 44, 74, -.12), (sg * 54, 44, .05), (sg * 58, 10, .05), (sg * 49, -16, .02)], .3, .17, n=12, belly=.3)
+    # --- bangs: 4 thick locks with gaps (the forehead shows between the tips), hooked toward the middle of the face
+    for th1, ph1, w in ((-33, 14, .25), (-11, 7, .26), (11, 7, .26), (33, 14, .25)):
+        sg = 1 if th1 > 0 else -1                                  # C-curve (video's claws): out, then the tip back in
+        L([(PART, 84, -.12), (th1 * 0.7, 64, .05), (th1 + sg * 12, 36, .07), (th1 - sg * 9, ph1, .02)],
+          w, .16, n=12, belly=.3)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-    for p in me.polygons: p.use_smooth = False
+    for p in me.polygons: p.use_smooth = True
     ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); return ob
