@@ -9,16 +9,14 @@
 #   two long pale-silver tails behind the hips (alpha copy of the sheet: their curved outline and points stay);
 #   modelled pauldrons: dome (silver plates + gold band) + alpha fringe skirt + alpha fin cards (gold fins);
 #   high collar ring; modelled shoes (skill rule) on flat patches of the sheet's shoe drawing;
-#   hair modelled in Blender (anime-hair.md): sword_hair.py (cap + bob locks) + painted atlas paint_hair.py;
-#   painted face decal: paint_face.py.
+#   head (hair + face): the skill's anime head generator, run after this build (make_head.sh + head.json).
 # Rig space: studs, Z up, front -Y, torso z 0..2, legs z -2..0, head z 1.9..3.1. Front view: screen-right = +X.
 # Run: blender -b --factory-startup --python build_swordswoman.py   (Blender 5.x)
-import bpy, bmesh, math, sys, os, subprocess, numpy as np
+import bpy, bmesh, math, os, numpy as np
 from mathutils import Matrix, Vector
 D = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/") + "/"
 SKILL = os.environ.get("R6_SKILL_DIR", os.path.expanduser("~/.claude/skills/roblox-character-modeling")).replace("\\", "/") + "/"
 SRC = SKILL + "assets/naruto_cel_paint.blend"
-PY = os.environ.get("R6_PYTHON", sys.executable if "python" in os.path.basename(sys.executable) else "python3")
 bpy.ops.wm.open_mainfile(filepath=SKILL + "assets/standard_r6_rigged.blend")
 bpy.data.objects["Sketchfab_model"].rotation_euler[0] = math.radians(90)
 ico = bpy.data.objects.get("Icosphere")
@@ -331,33 +329,8 @@ for side, xc in (("Left", 0.5), ("Right", -0.5)):
     half = loft([(-0.495, 0.0275, -2.0, -1.62), (0.495, 0.0275, -2.0, -1.62)])
     part(f"Shoe_{side}_SplitShade", *shift(half, 0.0275 * (1 if xc > 0 else -1)), grp, "black")
 
-# ---------- hair: modelled (anime-hair.md): cap fitted on the real head + flat triangle-section bob locks ----------
-sys.path.insert(0, D); import sword_hair as SH
-hair_png = D + "references/hair_atlas.png"
-subprocess.run([PY, "-I", D + "paint_hair.py", hair_png], check=True)
-hd = SH.Head(SH.head_bvh(HEAD, ARM)); hcap = SH.build_cap(hd); hlocks = SH.build_locks(hd)
-bpy.ops.object.select_all(action='DESELECT'); hcap.select_set(True); hlocks.select_set(True)
-bpy.context.view_layer.objects.active = hlocks; bpy.ops.object.join(); hair = hlocks; hair.name = "Hair"
-attach(hair, "Head_01"); O["Hair"] = hair
-
-# ---------- face: painted decal on a thin curved shell in front of the round head ----------
-face_png = D + "references/face.png"
-subprocess.run([PY, "-I", D + "paint_face.py", face_png], check=True)
-fv, ff = [], []; NA, NZ = 12, 6
-for j in range(NZ + 1):
-    for i in range(NA + 1):
-        a = math.radians(-62 + 124 * i / NA); z = 2.0 + 1.0 * j / NZ
-        fv.append((math.sin(a) * 0.606, -math.cos(a) * 0.606, z))
-for j in range(NZ):
-    for i in range(NA): ff.append((j * (NA + 1) + i, j * (NA + 1) + i + 1, (j + 1) * (NA + 1) + i + 1, (j + 1) * (NA + 1) + i))
-fme = bpy.data.meshes.new("Face"); fme.from_pydata(fv, [], ff); fme.update()
-face = bpy.data.objects.new("Face", fme); bpy.context.scene.collection.objects.link(face)
-fuv = fme.uv_layers.new(name="SheetUV")
-for p in fme.polygons:
-    for li in p.loop_indices:
-        vi = fme.loops[li].vertex_index; fuv.data[li].uv = ((vi % (NA + 1)) / NA, (vi // (NA + 1)) / NZ)
-    p.use_smooth = True
-attach(face, "Head_01")
+# ---------- head: NOT built here. The skill's anime head generator (roblox-game-studio anime-r6/tools) adds the
+# modelled hair + painted face on the saved .blend afterwards: see make_head.sh and head.json (v3).
 
 # ---------- materials: sheet -> Emission (flat, unlit), Principled wired for export ----------
 def sheet_mat(name, image, mode=None):
@@ -388,15 +361,12 @@ def flat(name, rgb):
     e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = c
     nt.links.new(e.outputs[0], nt.nodes["Material Output"].inputs["Surface"]); return m
 mat = sheet_mat("Sword_Sheet", img); amat = sheet_mat("Sword_Sheet_Alpha", aimg, "clip")
-himg = bpy.data.images.load(hair_png); himg.pack(); hmat = sheet_mat("Sword_Hair", himg)
-fimg = bpy.data.images.load(face_png); fimg.pack(); fmat = sheet_mat("Sword_Face", fimg, "blend")
 ALPHA = set(o.name for o in TAILS) | set(o.name for o in PAUL if "Fringe" in o.name or "Fins" in o.name)
 for n, ob in O.items():
-    ob.data.materials.clear(); ob.data.materials.append(hmat if n == "Hair" else (amat if n in ALPHA else mat)); ob.visible_shadow = False
-face.data.materials.append(fmat); face.visible_shadow = False
+    ob.data.materials.clear(); ob.data.materials.append(amat if n in ALPHA else mat); ob.visible_shadow = False
 for n in ALPHA:                                                # thin, two-sided, same alpha on both faces
     solidify(O[n], 0.02 if n.startswith("Tail") else 0.012)
-for ob in list(O.values()) + [face]:                           # deform last
+for ob in O.values():                           # deform last
     for md in [m for m in ob.modifiers if m.type == 'ARMATURE']: ob.modifiers.move(list(ob.modifiers).index(md), len(ob.modifiers) - 1)
 
 skin = flat("Skin_Plain", SKIN_RGB); red = flat("Under_Red", RED_RGB); glove = flat("Glove_Black", GLOVE_RGB)

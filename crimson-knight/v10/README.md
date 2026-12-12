@@ -69,11 +69,12 @@ Personnage « inspiré » d'une épéiste blonde en uniforme rouge (photo de l'u
 |---|---|
 | `references/character-photo.jpg` | photo de départ |
 | `references/clothing-sheet.png` (+ `-padded`, `-alpha`) | planche Higgsfield v10 (`nano_banana_2_1`, 1,5 crédit) et sa copie alpha (`make_alpha_sheet.py`) |
-| `build_swordswoman.py` | build complet |
-| `sword_hair.py`, `paint_hair.py` | carré blond modélisé, v2 d'après la vidéo de l'utilisateur (calotte lisse + grosses mèches rondes), et son atlas peint (sauvegardes `*.v1.bak.py`) |
-| `paint_face.py` → `references/face.png` | visage peint (grands yeux violets, cils marqués, sourcils fins blond foncé) |
+| `build_swordswoman.py` | build de la tenue (sauvegardes `build_swordswoman.v1/v2.bak.py`) |
+| `make_head.sh`, `head.json` | tête v3 : coupe et yeux faits avec le générateur de tête anime du skill `roblox-game-studio` (`anime-r6/tools`) |
+| `sword_hair.v1/v2.bak.py`, `paint_hair.v1/v2.bak.py`, `paint_face.v1.bak.py` | anciennes versions des cheveux et du visage (remplacées par la tête v3) |
 | `r6_swordswoman.blend / .glb / .fbx` | modèle et exports |
-| `preview/v3_tile.png`, `preview/v3_hair_closeup.png`, `preview/check_limbs.png`, `sweep/sweep_sheet.png` | rendu, gros plan des cheveux, test de pose, sweep |
+| `preview/v4_tile.png`, `preview/check_limbs.png`, `sweep/sweep_sheet.png`, `headcheck/`, `headcheck_mag/` | rendu, test de pose, sweep, contrôle de la tête (9 vues) et test magenta du cuir chevelu |
+| `references/character-photo-2.jpg` | référence utilisée pour la tête v3 |
 | `references/hair-video/` | images tirées de la vidéo de cheveux envoyée par l'utilisateur (étapes + résultat) |
 
 Contenu du modèle :
@@ -84,16 +85,15 @@ Contenu du modèle :
 - legging rouge et jambières argentées jusqu'au genou ;
 - genouillères modélisées, avec l'hexagone doré pris sur le dessin de la planche ;
 - deux longs pans gris argenté derrière les hanches (alpha) ;
-- cheveux v2, d'après la vidéo envoyée par l'utilisateur : calotte lisse et fine, et peu de mèches **épaisses à section ronde**, lissées et effilées en pointe :
-  - 4 mèches de frange espacées, en crochet vers le milieu du visage ;
-  - 2 mèches de tempe en crochet ;
-  - 3 grosses mèches par côté et 6 derrière, qui rentrent sous le menton et la nuque ;
-  - toutes partent du sommet, donc le dessus forme un épi ;
-  - texture : mèche ombrée en volume, bords foncés qui séparent les mèches, deux fins traits de mèche, reflet doux, pointes plus claires ;
+- tête v3, faite avec le générateur de tête anime du skill `roblox-game-studio` (`anime_face.py` + `anime_head.py`) :
+  - coupe : preset `bob` au menton, raie côté écran droit, frange balayée, blond pâle `#eed79e` ;
+  - texture cel cuite : lumière clé, ombres de recouvrement, mèches, pointes claires, reflets en pointe ;
+  - yeux : forme `sharp`, cils féminins, iris violet `#9468c8`, paupière à 0,3, sourcils fins `stern`, bouche neutre ;
+  - contrôles : 9 vues (`headcheck/`) et test magenta sans cuir chevelu visible (`headcheck_mag/`) ;
 - chaussures modélisées : semelle, empeigne argent, bride noire, talon, revers doré.
 
 Chiffres :
-- triangles évalués : 92 382 au total (cheveux : 5 892), maillage le plus lourd 19 520 (une manche) ;
+- triangles évalués : 97 686 au total (cheveux : 11 154), maillage le plus lourd 19 520 (une manche) ;
 - 37 maillages, images intégrées au .blend, armature `Object_4` à 12 os ;
 - test de pose (bras et jambes levés) réussi : épaulières, genouillères et chaussures suivent leurs os.
 
@@ -111,6 +111,7 @@ Limites propres à ce personnage :
 ## Commandes
 ```
 python -I ~/.claude/skills/roblox-character-modeling/tools/pad_sheet.py <perso>/references/clothing-sheet.png
+(cd swordswoman && ./make_head.sh)                             # épéiste : tête v3, après build_swordswoman.py
 blender -b --factory-startup --python mage/build_mage.py        # ou knight/build_knight.py, swordswoman/build_swordswoman.py
 blender -b --factory-startup --python ~/.claude/skills/roblox-character-modeling/tools/join_sweep.py -- <perso>/r6_<nom>.blend <perso>/sweep
 blender -b --factory-startup --python ~/.claude/skills/roblox-character-modeling/tools/render_eevee.py -- <perso>/r6_<nom>.blend <perso>/preview/v4
