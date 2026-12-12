@@ -67,8 +67,9 @@ Un seul skill, trois briques qui se complètent :
    - `tools/pad_sheet.py` ;
    - copie de `examples/luffy` (chemise ouverte, écharpe, short) ou `examples/izuku` (veste fermée, pantalon long,
      baskets), puis mesure des panneaux dans `PNL` ;
-   - cheveux + visage : **générateur** `tools/anime_head.py` + `tools/anime_face.py` (coupes bob / raie / court /
-     piques / long / queue de cheval, ombrage cel cuit dans la texture, yeux anime), relus avec `tools/head_check.py`
+   - cheveux + visage : **générateur** `tools/anime_head.py` + `tools/anime_face.py` (style **RELL Seas** par
+     défaut : coupes bob / raie / court / piques / long / queue de cheval en grosses mèches superposées, pointes
+     irrégulières, ombrage peint ; grands yeux RELL à trait de cils épais), relus avec `tools/head_check.py`
      — ou cheveux, visage et chapeau du catalogue via le Studio MCP. La tenue construite n'est pas touchée ;
    - `join_sweep` jusqu'à une planche propre ;
    - `render_eevee` + `montage` ;

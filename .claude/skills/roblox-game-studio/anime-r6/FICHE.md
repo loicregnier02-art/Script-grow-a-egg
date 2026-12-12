@@ -233,6 +233,9 @@ l'expression demandée.
 → Dans ce skill : `tools/anime_face.py` peint ce décal transparent, `tools/anime_head.py` le pose sur une fine coque
 devant la tête R6 (avec les cheveux), et `tools/head_check.py` rend face, 3/4, profil, dos, dessus, dessous et la
 figure entière (`--magenta` = diagnostic magenta).
+Style par défaut = **RELL Seas** : grands yeux à iris profond, trait de cils épais avec une aile, pli de paupière,
+sourcils épais ; cheveux en grosses mèches superposées aux pointes irrégulières, ombrage peint (pas d'aplats cel).
+`--style anime` / `"style": "cel"` redonnent le look anime TV plus lisse.
 
 ### Vérifie le regard à deux distances
 

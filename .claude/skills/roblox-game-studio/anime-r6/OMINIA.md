@@ -15,7 +15,7 @@ The knowledge vault is inside this skill at `${CLAUDE_SKILL_DIR}/ominia/` (Obsid
 | `assets/naruto_cel_paint.blend` | the Cel Paint cloth shapes (jacket, sleeves, pants, collar, shoes) the builds append and reshape |
 | `assets/sheet-templates/` | the 3 template sheets + finished example uploaded to ChatGPT with the prompt, plus the past runs' sheets and builds |
 | `tools/` | `pad_sheet.py`, `join_sweep.py`, `join_sweep_sheet.py`, `render_eevee.py`, `montage.py`, `export.py` |
-| `tools/anime_head.py` + `tools/anime_face.py` | **anime hair + face generator** (presets bob / parted / short / spiky / long / ponytail, cel-shaded texture baked in, face decal with anime eyes, lashes, brows, mouth), rigged to the head, unlit like the outfit: `ominia/Roblox/Anime-Characters/techniques/anime-head-generator.md` |
+| `tools/anime_head.py` + `tools/anime_face.py` | **anime hair + face generator, RELL Seas style by default** (presets bob / parted / short / spiky / long / ponytail as chunky layered locks with ragged tips and painted shading; face decal with big RELL eyes: deep iris, thick lash band, crease, thick brows, painted skin shading; `style: "cel"` / `--style anime` = the older smooth anime look), rigged to the head, unlit like the outfit: `ominia/Roblox/Anime-Characters/techniques/anime-head-generator.md` |
 | `tools/head_check.py` | head review: front, 3/4 ×2, profile, back, above, below + full figure (`--magenta` = fiche diagnostic) |
 | `FICHE.md` + `fiche/` | the illustrated style guide: what the result must look like and how to review it |
 | `examples/luffy/` | complete worked build: open shirt, flared short sleeves, sash + knot + tail, shorts with fur cuffs, modelled sandals, hair + hat + face (`build_luffy.py`, `add_head.py`) |
@@ -44,6 +44,7 @@ If 3 or 4 are missing, say which step can't run and what the user can do instead
    - Scripts find the skill through `R6_SKILL_DIR` (default `~/.claude/skills/roblox-game-studio/anime-r6`) and use their own folder as the project folder.
 3. **Hair, face, hat — the outfit stays as built; only the head changes.** Pick ONE route:
    - **Generator (default when the reference has a precise hairstyle/face, or no Studio access):** follow `ominia/Roblox/Anime-Characters/techniques/anime-head-generator.md`.
+     - Default look = RELL Seas (the user's target): keep `style` at its default unless the user asks for a flat TV-anime look.
      - Read the reference: hair colour, cut (bob / parted / short / spiky / long / ponytail), parting side as seen from the front, fringe length, iris colour, eye shape, brows, mouth.
      - `anime_face.py` → `face.png`; write `head.json`; `anime_head.py` on the outfit `.blend` (re-runs replace the old head).
      - `head_check.py` (+ one `--magenta` run): compare front and 3/4 with the reference side by side; tune `length`, `volume`, `bangs`, `part`, `drop`, extra `locks`, then re-run. At least 3 rounds (fiche).

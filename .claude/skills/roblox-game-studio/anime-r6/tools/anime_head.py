@@ -68,6 +68,7 @@ def lock_mesh(bm, H, L, rnd, uvl, rl, vol=1.0, rings=16, sides=8):
     th0, ph0 = L["root"]; th1, ph1 = L["tip"]
     w = L.get("w", .28); off0 = L.get("off", .0); vm = L.get("vol", .05) * vol; curl = L.get("curl", 0.0)
     sway = L.get("sway", 0.0); lift = L.get("lift", 0.0); thick = L.get("thick", .3); layer = L.get("layer", 0.0)
+    layer_end = L.get("layer_end", layer)   # stand-off at the tip: lower it to tuck the tip under the layer below
     tipw = L.get("tipw", .55)            # tip sharpness: lower = longer taper
     lr = rnd.random()
     P, N = [], []
@@ -75,7 +76,7 @@ def lock_mesh(bm, H, L, rnd, uvl, rl, vol=1.0, rings=16, sides=8):
         t = i / (rings - 1); e = t * t * (3 - 2 * t)
         th = th0 + (th1 - th0) * e + sway * math.sin(math.pi * t)
         ph = ph0 + (ph1 - ph0) * t
-        off = off0 + .012 + layer + vm * math.sin(math.pi * min(1.0, t / .85)) ** .7
+        off = off0 + .012 + layer + (layer_end - layer) * t ** 1.5 + vm * math.sin(math.pi * min(1.0, t / .85)) ** .7
         p, nrm = hair_point(H, th, ph, off)
         if lift: p = p + nrm * lift * t ** 1.6
         if curl and t > .6:                                    # tip tucks in toward the head axis
@@ -123,12 +124,12 @@ def crown_mesh(bm, H, line, uvl, rl, off=.03, vol=1.0):
     top = bm.verts.new(H.surf(Vector((0, 0, 1)))[0] + Vector((0, 0, off + .005)))
     for i in range(nt):
         f = bm.faces.new((top, grid[0][i], grid[0][(i + 1) % nt]))
-        for lp in f.loops: lp[uvl].uv = ((i % 4) / 4, 0); lp[rl].uv = (.5, 0)
+        for lp in f.loops: lp[uvl].uv = (.5, 0); lp[rl].uv = (2.5, 0)            # LockRnd x >= 2 marks the crown
     for j in range(nph):
         for i in range(nt):
             f = bm.faces.new((grid[j][i], grid[j + 1][i], grid[j + 1][(i + 1) % nt], grid[j][(i + 1) % nt]))
             for lp, (jj, ii) in zip(f.loops, ((j, i), (j + 1, i), (j + 1, i + 1), (j, i + 1))):
-                lp[uvl].uv = ((ii % 4) / 4, jj / nph); lp[rl].uv = (((i // 4) * .37) % 1, 0)
+                lp[uvl].uv = ((ii - (i // 4) * 4) / 4, jj / nph); lp[rl].uv = (2 + ((i // 4) * .37) % 1, 0)   # 12 clumps of 4 quads, u 0..1 each
 
 # ---------------------------------------------------------------- presets (lists of locks)
 def jitter(rnd, a, s): return a + (rnd.random() * 2 - 1) * s
@@ -179,6 +180,10 @@ def preset(name, P):
         for i in range(7):                                   # roots spread along the parting (no knot), lying on the crown
             th = pth + 180 + (i - 3) * 40
             add("top", root=[pth + (i - 3) * 9, 9], tip=[th, 50], w=.3, vol=.03, layer=.004, tipw=.8)
+        if name != "ponytail":                               # back of the crown: locks from the whorl down the back (no bare cap)
+            for i in range(5):
+                th = 180 + (i - 2) * 34
+                add("crownback", root=[th, 3], tip=[jitter(rnd, th, 6), 48], w=.3, vol=.03, layer=.002, tipw=.8)
         if name == "ponytail":
             for i in range(6):
                 a = i * 60
@@ -199,9 +204,37 @@ def preset(name, P):
         line = lambda th: 55 + 40 * min(1, abs(((th + 180) % 360) - 180) / 75) + max(0, abs(((th + 180) % 360) - 180) - 90) / 90 * 15
     else:
         raise SystemExit(f"unknown hair preset {name}")
+    if P.get("style", "rell") == "rell": L = rellify(L, rnd, name)
     drop = set(P.get("drop", []))
     L = [l for l in L if l["group"] not in drop] + [dict(l, group=l.get("group", "extra")) for l in P.get("locks", [])]
     return L, line
+
+def rellify(L, rnd, name=""):
+    """RELL Seas hair = many chunky locks in layers, ragged uneven tips, gaps that show a darker under-layer,
+    hugging the head (no helmet). Narrow and thin the preset's locks, jitter their lengths, and add a thinner
+    'stray' lock beside most of them (split / forked tips)."""
+    out = []
+    for l in L:
+        g = l["group"]
+        if g == "crownback":                                   # RELL: the back locks start at the whorl themselves
+            continue
+        if g == "top" and name != "ponytail":                   # top locks: tips dive UNDER the back locks' roots (a tip
+            l = dict(l); th1, ph1 = l["tip"]                     # ending flat on the crown reads as a light scale; one
+            out.append(dict(l, tip=[th1, 42], w=l.get("w", .3) * .9, tipw=.6, layer=.02, layer_end=-.02, vol=.03)); continue   # crossing the back layer chips)
+        if g in ("top", "tie", "spike"):
+            out.append(l); continue
+        face = g in ("bangs", "frame")                          # around the face: never longer than the preset (eyes, chest)
+        l = dict(l); l["vol"] = l.get("vol", .05) * .75; l["w"] = l.get("w", .28) * (1.1 if g == "frame" else .86)
+        if g == "back" and name != "ponytail": l["root"] = [l["root"][0], 8]   # from the whorl: covers the back crown
+        l["tipw"] = min(l.get("tipw", .55), .45)
+        th1, ph1 = l["tip"]; l["tip"] = [th1, ph1 + (rnd.uniform(-6, 1) if face else rnd.uniform(-7, 5))]
+        out.append(l)
+        if g != "frame" and rnd.random() < .8:                  # stray (none on the face-framing locks: they read as antennae): thinner, set beside the lock (longer at the back)
+            sd = rnd.choice((-1, 1)); th0, ph0 = l["root"]
+            out.append(dict(l, root=[th0 + sd * 6, ph0 + 2], tip=[th1 + sd * rnd.uniform(5, 9), l["tip"][1] + (rnd.uniform(-7, -1) if face else rnd.uniform(2, 9))],
+                            w=l["w"] * rnd.uniform(.42, .55), vol=l["vol"] * .8, layer=l.get("layer", 0) - .004,   # under the lock: only its tip shows
+                            sway=l.get("sway", 0) + sd * rnd.uniform(2, 6), tipw=.4, group=g))
+    return out
 
 # ---------------------------------------------------------------- colours / texture
 def srgb(h): h = h.lstrip("#"); return np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
@@ -233,7 +266,41 @@ def bake(ob, kind, size, samples=16):
     bpy.data.images.remove(img)
     return a
 
-def hair_texture(ob, color, size=1024):
+def rell_paint(color, light, ao, u, v, r, size, crown=None):
+    """RELL Seas painted hair: every lock is a chunky clump with its own volume (dark edges, lit middle), dark roots,
+    painted fibres, soft light (no hard cel step), deep occlusion where locks overlap (the under-layer reads dark
+    between the locks), a soft broken sheen. Reads at game distance like the RELL catalog hair."""
+    base = srgb(color); lum = float(base @ np.array([.3, .59, .11]))
+    if lum > .5:   # light hair: warm brown-orange shadows, deep = caramel (never olive or grey)
+        dark = np.clip(base * np.array([.62, .44, .3]), 0, 1); deep = np.clip(base * np.array([.38, .24, .15]), 0, 1)
+    else:
+        dark = np.clip(base * np.array([.55, .52, .66]) + .01, 0, 1); deep = np.clip(base * np.array([.25, .24, .34]) + .005, 0, 1)
+    hil = np.clip(base + (1 - base) * (.55 if lum > .5 else .32), 0, 1)
+    m = light > 0
+    lo, hi = np.percentile(light[m], 5), np.percentile(light[m], 95)
+    lit = np.clip((light - lo) / max(1e-4, hi - lo), 0, 1)                            # soft light ramp
+    a0, a1 = np.percentile(ao[m], 4), np.percentile(ao[m], 70)
+    occ = np.clip((ao - a0) / max(1e-4, a1 - a0), 0, 1) ** 1.3                       # 0 = buried under other locks
+    across = np.sin(np.pi * np.clip(u, 0, 1)) ** .7                                   # clump volume across the lock
+    root = np.clip(v / .3, 0, 1) ** .8                                                # dark roots
+    ph = r * 37.0; drift = .05 * np.sin(v * 5 + r * 11)
+    # 2-3 broad strand bands per lock: a lock is only ~30 texels wide in the atlas, finer fibres alias into chevrons
+    f = .65 * np.cos((u + drift) * 2 * np.pi * (1.5 + r) + ph) + .35 * np.cos((u - drift) * 2 * np.pi * (2.5 + r) + ph * 1.7)
+    fib = 1 + .1 * f
+    shade = (.5 + .5 * lit) * (.45 + .55 * across) * (.3 + .7 * occ) * (.6 + .4 * root) * fib
+    if crown is not None: shade = np.where(crown, shade * .72, shade)                # the cap is the under-layer: darker
+    t = np.clip(shade * 1.35, 0, 1.25)
+    lo_t = np.clip(t / .5, 0, 1)[..., None]; hi_t = np.clip((t - .5) / .5, 0, 1)[..., None]
+    img = deep[None, None] * (1 - lo_t) + dark[None, None] * lo_t                     # deep -> dark -> base -> light
+    img = img + (base - img) * hi_t
+    img = img + (hil - img) * (np.clip(t - 1, 0, .25) / .25 * .6)[..., None]
+    band = np.clip(1 - np.abs(v - (.3 + .1 * r)) / .09, 0, 1) * across * lit * np.clip(f * 1.5 + .4, 0, 1)
+    img = img + (hil - img) * (band * .5)[..., None]                                  # soft sheen, broken by the strands
+    tip = np.clip((v - .85) / .15, 0, 1) * .18
+    img = img + (hil - img) * (tip * lit)[..., None]
+    return np.clip(img, 0, 1)
+
+def hair_texture(ob, color, size=1024, style="rell"):
     """Cel texture: bake light + AO + lock coordinates, then paint base / shadow / deep / highlight in numpy."""
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
     if hasattr(sc.cycles, "use_denoising"): sc.cycles.use_denoising = False
@@ -265,6 +332,13 @@ def hair_texture(ob, color, size=1024):
     bpy.data.objects.remove(sun); bg.inputs[0].default_value = old_bg[0]; bg.inputs[1].default_value = old_bg[1]
     bpy.data.materials.remove(white); bpy.data.materials.remove(coord)
     u, v, r = co[..., 0], co[..., 1], co[..., 2]
+    crown = r >= 1.5; r = r % 1
+    if os.environ.get("HAIR_BAKE_DUMP"): np.savez(os.environ["HAIR_BAKE_DUMP"], light=light, ao=ao, co=co)
+    if style == "rell":
+        img = rell_paint(color, light, ao, u, v, r, size, crown)
+        tex = bpy.data.images.new(f"{ob.name}_paint", size, size, alpha=False)
+        tex.pixels.foreach_set(np.concatenate([img, np.ones((size, size, 1))], -1).astype(np.float32).ravel()); tex.pack()
+        return tex
     # palette from the hair colour (sRGB, painted look): base, light, shadow (cooler, darker), deep (overlap)
     base = srgb(color); lum = float(base @ np.array([.3, .59, .11]))
     hil = np.clip(base + (1 - base) * (.62 if lum > .5 else .42), 0, 1)
@@ -327,7 +401,7 @@ def build_hair(H, spec, arm):
     vol = spec.get("volume", 1.0); rnd = random.Random(spec.get("seed", 3))
     me = bpy.data.meshes.new("Hair"); bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("LockUV"); rl = bm.loops.layers.uv.new("LockRnd")
-    crown_mesh(bm, H, line, uvl, rl, vol=vol)
+    crown_mesh(bm, H, line, uvl, rl, off=.022 if spec.get("style", "rell") == "rell" else .03, vol=vol)
     for L in locks:
         lock_mesh(bm, H, L, rnd, uvl, rl, vol=vol)
     bm.normal_update(); bm.to_mesh(me); bm.free()
@@ -340,7 +414,7 @@ def build_hair(H, spec, arm):
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.006); bpy.ops.object.mode_set(mode="OBJECT")
     tmp = bpy.data.materials.new("hair_tmp"); tmp.use_nodes = True; me.materials.append(tmp)
     rig_to_head(ob, arm)   # keep the armature on: the rig pose is what stands the character upright in world space
-    tex = hair_texture(ob, spec.get("color", "#3a2a22"), spec.get("tex", 1024))
+    tex = hair_texture(ob, spec.get("color", "#3a2a22"), spec.get("tex", 1024), spec.get("style", "rell"))
     me.materials.clear(); me.materials.append(unlit("Hair_Cel", tex))
     bpy.data.materials.remove(tmp)
     for uv in [u for u in me.uv_layers if u.name != "UVMap"]: me.uv_layers.remove(uv)   # Roblox reads the first UV only
@@ -359,6 +433,8 @@ def build_hair(H, spec, arm):
 def build_face(head, png, arm):
     """Thin shell over the front of the R6 head carrying the transparent face decal (planar front UVs)."""
     bm = bmesh.new(); bm.from_mesh(head.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)      # split verts would open slits when offset (lines across the eyes)
+    bm.normal_update()
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y > -.3], context="FACES")
     for v in bm.verts: v.co += v.normal * .004
     lo = [min(v.co[i] for v in bm.verts) for i in range(3)]; hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
