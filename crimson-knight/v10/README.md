@@ -1,4 +1,4 @@
-# v10 : Mage d'ombre et Chevalier écarlate, refaits de zéro avec le skill Ominia
+# v10 : Mage d'ombre, Chevalier écarlate et Épéiste écarlate, faits avec le skill Ominia
 
 Les deux personnages ont été refaits entièrement avec le skill `roblox-character-modeling` (Ominia), en suivant son pipeline étape par étape :
 1. **Planche de vêtements** : générée sur Higgsfield à partir de la photo du personnage, des 3 gabarits du skill et de l'exemple fini, avec le prompt du skill.
@@ -63,16 +63,48 @@ Chiffres :
 - triangles évalués : 87 530 au total, maillage le plus lourd 19 520 (une plaque de bras) ;
 - tous les maillages sont sous la limite Roblox de 20 000 par MeshPart.
 
+## Épéiste écarlate (`swordswoman/`)
+Personnage « inspiré » d'une épéiste blonde en uniforme rouge (photo de l'utilisateur), même pipeline Ominia.
+| Fichier | Rôle |
+|---|---|
+| `references/character-photo.jpg` | photo de départ |
+| `references/clothing-sheet.png` (+ `-padded`, `-alpha`) | planche Higgsfield v10 (`nano_banana_2_1`, 1,5 crédit) et sa copie alpha (`make_alpha_sheet.py`) |
+| `build_swordswoman.py` | build complet |
+| `sword_hair.py`, `paint_hair.py` | carré blond modélisé (calotte + mèches plates) et son atlas peint |
+| `paint_face.py` → `references/face.png` | visage peint (grands yeux violets, cils marqués, sourcils fins blond foncé) |
+| `r6_swordswoman.blend / .glb / .fbx` | modèle et exports |
+| `preview/v2_tile.png`, `preview/check_limbs.png`, `sweep/sweep_sheet.png` | rendu, test de pose, sweep |
+
+Contenu du modèle :
+- veste rouge ajustée jusqu'à la hanche : col haut noir et blanc, fermeture centrale, brandebourgs noirs ;
+- tablier blanc bordé d'or, de la hanche jusqu'à la pointe au genou. Son contour est mesuré ligne par ligne sur la planche, donc la bordure dorée reste sur le bord ;
+- manches rouges avec cubitières et canons d'avant-bras argentés, bandes or et noir, gantelets sur gants noirs ;
+- épaulières modélisées : dôme argent à bande dorée, frange blanche (alpha) et éventail d'ailerons dorés (deux cartes alpha croisées) ;
+- legging rouge et jambières argentées jusqu'au genou ;
+- genouillères modélisées, avec l'hexagone doré pris sur le dessin de la planche ;
+- deux longs pans gris argenté derrière les hanches (alpha) ;
+- chaussures modélisées : semelle, empeigne argent, bride noire, talon, revers doré.
+
+Chiffres :
+- triangles évalués : 91 232 au total, maillage le plus lourd 19 520 (une manche) ;
+- 37 maillages, images intégrées au .blend, armature `Object_4` à 12 os ;
+- test de pose (bras et jambes levés) réussi : épaulières, genouillères et chaussures suivent leurs os.
+
+Limites propres à ce personnage :
+- les pans et le tablier sont des pièces fixes sur le torse : une jambe levée très haut passe à travers le tablier ;
+- les manches Cel Paint sont plus larges qu'un bras fin : la planche y est un peu étirée en largeur ;
+- vue de dessous, le bas de la main montre le gant noir (le R6 n'a pas de doigts modélisés).
+
 ## Limites connues
 - Les mains R6 pendent contre le torse : de petits bouts de doublure du manteau touchent l'intérieur des mains (limite notée dans `join-sweep-polish.md`).
 - Le t-shirt monte jusqu'au menton : le R6 n'a pas de cou, et la planche n'a pas de zone de peau pour peindre un col.
 - Chevalier : vu de profil, l'extrémité coupée de la ceinture dépasse un peu derrière la hanche (l'arrière est coupé pour ne pas traverser la cape).
-- Les textures transparentes (cape, tassettes, visage) demandent dans Studio une texture avec canal alpha sur la MeshPart.
+- Les textures transparentes (cape, tassettes, pans, franges, ailerons, visage) demandent dans Studio une texture avec canal alpha sur la MeshPart.
 
 ## Commandes
 ```
 python -I ~/.claude/skills/roblox-character-modeling/tools/pad_sheet.py <perso>/references/clothing-sheet.png
-blender -b --factory-startup --python mage/build_mage.py        # ou knight/build_knight.py
+blender -b --factory-startup --python mage/build_mage.py        # ou knight/build_knight.py, swordswoman/build_swordswoman.py
 blender -b --factory-startup --python ~/.claude/skills/roblox-character-modeling/tools/join_sweep.py -- <perso>/r6_<nom>.blend <perso>/sweep
 blender -b --factory-startup --python ~/.claude/skills/roblox-character-modeling/tools/render_eevee.py -- <perso>/r6_<nom>.blend <perso>/preview/v4
 blender -b --factory-startup --python ~/.claude/skills/roblox-character-modeling/tools/export.py -- <perso>/r6_<nom>.blend
