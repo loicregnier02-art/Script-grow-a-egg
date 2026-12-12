@@ -3,7 +3,7 @@ import bpy, math
 from mathutils import Vector
 import os
 D = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/") + "/"   # project folder: this script sits in it
-SKILL = os.environ.get("R6_SKILL_DIR", os.path.expanduser("~/.claude/skills/roblox-game-studio/anime-r6")).replace("\\", "/") + "/"
+SKILL = (os.environ.get("R6_SKILL_DIR") or next((p for p in (os.path.expanduser("~/.claude/skills/roblox-character-modeling"), os.path.expanduser("~/.claude/skills/roblox-game-studio/anime-r6")) if os.path.isdir(p)), os.path.expanduser("~/.claude/skills/roblox-character-modeling"))).replace("\\", "/") + "/"
 bpy.ops.wm.open_mainfile(filepath=D + "r6_izuku.blend")
 fixes = []
 # 1. open sleeve bottoms showed the bare R6 hand from below: paint the body's down-facing arm faces glove white

@@ -5,7 +5,7 @@
 > du `SKILL.md` racine (aiguillage, fiche de style, règles), puis ce fichier pour les étapes Ominia.
 > `${CLAUDE_SKILL_DIR}` = `roblox-game-studio/anime-r6` ici ; `<skill>` dans les commandes = ce dossier.
 
-**Rule:** for an anime character from a picture ("make this R6"), Ominia is the method. Follow it every time, together with the illustrated style guide `../references/anime-r6-fiche.md`.
+**Rule:** for an anime character from a picture ("make this R6"), Ominia is the method. Follow it every time, together with the illustrated style guide `FICHE.md`.
 
 The knowledge vault is inside this skill at `${CLAUDE_SKILL_DIR}/ominia/` (Obsidian-style notes). Everything else the pipeline needs ships with the skill:
 
@@ -15,6 +15,9 @@ The knowledge vault is inside this skill at `${CLAUDE_SKILL_DIR}/ominia/` (Obsid
 | `assets/naruto_cel_paint.blend` | the Cel Paint cloth shapes (jacket, sleeves, pants, collar, shoes) the builds append and reshape |
 | `assets/sheet-templates/` | the 3 template sheets + finished example uploaded to ChatGPT with the prompt, plus the past runs' sheets and builds |
 | `tools/` | `pad_sheet.py`, `join_sweep.py`, `join_sweep_sheet.py`, `render_eevee.py`, `montage.py`, `export.py` |
+| `tools/anime_head.py` + `tools/anime_face.py` | **anime hair + face generator** (presets bob / parted / short / spiky / long / ponytail, cel-shaded texture baked in, face decal with anime eyes, lashes, brows, mouth), rigged to the head, unlit like the outfit: `ominia/Roblox/Anime-Characters/techniques/anime-head-generator.md` |
+| `tools/head_check.py` | head review: front, 3/4 ×2, profile, back, above, below + full figure (`--magenta` = fiche diagnostic) |
+| `FICHE.md` + `fiche/` | the illustrated style guide: what the result must look like and how to review it |
 | `examples/luffy/` | complete worked build: open shirt, flared short sleeves, sash + knot + tail, shorts with fur cuffs, modelled sandals, hair + hat + face (`build_luffy.py`, `add_head.py`) |
 | `examples/izuku/` | complete worked build: closed hero jacket, belt, sleeves over the hands as gloves, modelled sneakers, hair + face (`build_izuku.py` → `add_shoes.py` → `add_hair_face.py` → `polish.py`) |
 
@@ -39,7 +42,13 @@ If 3 or 4 are missing, say which step can't run and what the user can do instead
    - `python tools/pad_sheet.py <project>/references/clothing-sheet.png` first (no black background to bleed in).
    - Re-measure the sheet's panel boxes (connected components on non-black pixels, colour rows for where blue/fur/skin start) and put them in `PNL`; adjust the shape remaps (hem, sleeve, pant lengths) to the photo.
    - Scripts find the skill through `R6_SKILL_DIR` (default `~/.claude/skills/roblox-game-studio/anime-r6`) and use their own folder as the project folder.
-3. **Hair, face, hat:** Claude does the Studio step itself (catalog search from the Studio MCP, `game:GetObjects`, pick by screenshot, right-click → Save / Export → Export as Obj). Follow section 5 of `ominia/Roblox/Anime-Characters/techniques/hair-face-from-studio-tabby.md`, then `add_head.py` / `add_hair_face.py`. Measure each part's front; set backface culling on their materials; clamp hair inside a hat.
+3. **Hair, face, hat — the outfit stays as built; only the head changes.** Pick ONE route:
+   - **Generator (default when the reference has a precise hairstyle/face, or no Studio access):** follow `ominia/Roblox/Anime-Characters/techniques/anime-head-generator.md`.
+     - Read the reference: hair colour, cut (bob / parted / short / spiky / long / ponytail), parting side as seen from the front, fringe length, iris colour, eye shape, brows, mouth.
+     - `anime_face.py` → `face.png`; write `head.json`; `anime_head.py` on the outfit `.blend` (re-runs replace the old head).
+     - `head_check.py` (+ one `--magenta` run): compare front and 3/4 with the reference side by side; tune `length`, `volume`, `bangs`, `part`, `drop`, extra `locks`, then re-run. At least 3 rounds (fiche).
+   - **Catalog:** Claude does the Studio step itself (catalog search from the Studio MCP, `game:GetObjects`, pick by screenshot, right-click → Save / Export → Export as Obj). Follow section 5 of `ominia/Roblox/Anime-Characters/techniques/hair-face-from-studio-tabby.md`, then `add_head.py` / `add_hair_face.py`. Measure each part's front; set backface culling on their materials; clamp hair inside a hat. If no catalog hair matches the reference cut and colour, switch to the generator.
+   - A hat or helmet: keep the catalog/modelled hat, then generate hair with `volume` lowered or `drop: ["top"]`.
 4. **Join sweep before showing anything:** `tools/join_sweep.py` + `tools/join_sweep_sheet.py` (25 close-ups of every join). Fix every fault and re-run until the sheet is clean: `join-sweep-polish.md`. Shoes and sandals are modelled parts, never a projected picture.
 5. Render (`tools/render_eevee.py` + `tools/montage.py`), export (`tools/export.py` → `.glb` + `.fbx`), show the user.
 6. Check each checklist box only with evidence (a saved file, a measured value or a Studio screenshot).
@@ -48,7 +57,11 @@ If 3 or 4 are missing, say which step can't run and what the user can do instead
 ```
 <python> <skill>/tools/pad_sheet.py <proj>/references/clothing-sheet.png
 "<blender>" -b --factory-startup --python <proj>/build_<name>.py
-"<blender>" -b --factory-startup --python <proj>/add_head.py
+"<blender>" -b --factory-startup --python <proj>/add_head.py          # catalog route
+<python> -I <skill>/tools/anime_face.py <proj>/face.png --iris "#9a6ad8" --hair "#e9c977" --eyes sharp --lashes female --brows stern   # generator route
+"<blender>" -b --factory-startup --python <skill>/tools/anime_head.py -- <proj>/r6_<name>.blend <proj>/head.json
+"<blender>" -b --factory-startup --python <skill>/tools/head_check.py -- <proj>/r6_<name>.blend <proj>/headcheck [--magenta]
+<python> <skill>/tools/join_sweep_sheet.py <proj>/headcheck
 "<blender>" -b --factory-startup --python <skill>/tools/join_sweep.py -- <proj>/r6_<name>.blend <proj>/sweep
 <python> <skill>/tools/join_sweep_sheet.py <proj>/sweep
 "<blender>" -b --factory-startup --python <skill>/tools/render_eevee.py -- <proj>/r6_<name>.blend <proj>/preview/v1

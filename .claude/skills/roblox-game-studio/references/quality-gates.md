@@ -93,7 +93,7 @@ Refuser et corriger :
 - rendu cinématique qui cache un modèle faible ;
 - scène noyée dans une brume ou une teinte unique (violet, bleu) : refus `eveil_v7`.
 
-## Personnage anime R6 — porte de la fiche (`anime-r6-fiche.md`)
+## Personnage anime R6 — porte de la fiche (`../anime-r6/FICHE.md`)
 - [ ] Rendu debout à côté du trio Megumin / Rudeus / Regalia, à hauteur de figure égale :
   - [ ] miniature lisible ;
   - [ ] portrait ressemblant ;

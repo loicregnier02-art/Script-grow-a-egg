@@ -5,7 +5,7 @@ import bpy, bmesh, math, numpy as np
 from mathutils import Matrix, Vector
 import os
 D = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/") + "/"   # project folder: this script sits in it
-SKILL = os.environ.get("R6_SKILL_DIR", os.path.expanduser("~/.claude/skills/roblox-game-studio/anime-r6")).replace("\\", "/") + "/"
+SKILL = (os.environ.get("R6_SKILL_DIR") or next((p for p in (os.path.expanduser("~/.claude/skills/roblox-character-modeling"), os.path.expanduser("~/.claude/skills/roblox-game-studio/anime-r6")) if os.path.isdir(p)), os.path.expanduser("~/.claude/skills/roblox-character-modeling"))).replace("\\", "/") + "/"
 SRC = SKILL + "assets/naruto_cel_paint.blend"
 bpy.ops.wm.open_mainfile(filepath=SKILL + "assets/standard_r6_rigged.blend")
 bpy.data.objects["Sketchfab_model"].rotation_euler[0] = math.radians(90)

@@ -36,7 +36,8 @@ The whole job of building one anime R6 character, in order. Each step links to t
 ## 3. Hair (Blender)
 
 - [ ] **First choice:** the user picks a ready-made hair/face in Roblox Studio with the Tabby plugin and exports it as OBJ: [Hair and face from Studio](hair-face-from-studio-tabby.md). Claude does this Studio step itself (catalog search and Export as Obj; section 5 of that note). Don't ask the user for the export.
-- [ ] Only if there's no export: [Anime hair](anime-hair.md): block out bangs first, crown, back spikes, connect everything, apply mirror and break symmetry.
+- [ ] No export possible, or the catalog item misses the reference: [Anime head generator](anime-head-generator.md) (`tools/anime_face.py` + `tools/anime_head.py`), then `tools/head_check.py` (and `--magenta`) before showing anything.
+- [ ] Modelling by hand in Blender instead: [Anime hair](anime-hair.md): block out bangs first, crown, back spikes, connect everything, apply mirror and break symmetry.
 
 ## 4. UVs (Blender)
 

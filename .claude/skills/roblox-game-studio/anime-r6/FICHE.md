@@ -1,10 +1,10 @@
 # Fiche de style — personnages anime R6 (workflow illustré)
 
 Traduction complète de la fiche illustrée de l'utilisateur, *Anime R6 Character Modeling Workflow – Illustrated*
-(13 pages). Les images sont dans `anime-r6/fiche/`, numérotées par page.
+(13 pages). Les images sont dans `fiche/`, numérotées par page.
 Elle s'applique à **tout personnage anime R6**, quelle que soit la méthode de construction :
-- pipeline Ominia (photo → planche → projection), décrit dans `anime-r6/OMINIA.md` ;
-- kit `rbx_r6kit` / `rbx_character` / `rbx_hair`, décrit dans `references/characters.md`.
+- pipeline Ominia (photo → planche → projection), décrit dans `OMINIA.md` ;
+- kit `rbx_r6kit` / `rbx_character` / `rbx_hair`, décrit dans `references/characters.md` (skill roblox-game-studio).
 
 La fiche dit **à quoi le résultat doit ressembler et comment le relire**. Ominia et le kit disent **comment le construire**.
 
@@ -12,7 +12,7 @@ La fiche dit **à quoi le résultat doit ressembler et comment le relire**. Omin
 
 ## 0. Les trois modèles de référence (p. 1-2)
 
-![Megumin, Rudeus, Regalia](../anime-r6/fiche/01-lineup-megumin-rudeus-regalia.jpg)
+![Megumin, Rudeus, Regalia](fiche/01-lineup-megumin-rudeus-regalia.jpg)
 
 Megumin, Rudeus (visage neutre) et Regalia (blanc et or) définissent le style par défaut des personnages anime.
 **Ouvre ce trio à côté de la référence du nouveau personnage avant de bloquer le modèle.**
@@ -33,9 +33,9 @@ Megumin, Rudeus (visage neutre) et Regalia (blanc et or) définissent le style p
 
 | Modèle | Rôle | Ce qu'il enseigne |
 |---|---|---|
-| ![](../anime-r6/fiche/02-megumin-silhouette.jpg) **Megumin** | silhouette | **Le personnage entier se lit à la taille du jeu.** Le bord du chapeau laisse les deux yeux visibles. Les longues mèches de devant encadrent le fermoir-crâne. La courbe ouverte du bâton se détache de la cape. → Les traits signature du nouveau personnage se repèrent-ils aussi facilement sur une miniature debout ? |
-| ![](../anime-r6/fiche/02-rudeus-likeness.jpg) **Rudeus** | ressemblance | **Garder la ressemblance du portrait jusqu'à la figure entière.** La frange séparée dégage les sourcils. Les iris olive sont sous des paupières détendues. Le grain de beauté est sur la même surface de peau continue que les joues. De loin, la capuche sombre, l'écharpe pâle et le manteau ouvert encadrent toujours ce visage calme. |
-| ![](../anime-r6/fiche/02-regalia-clothing.jpg) **Regalia** | finition des vêtements | **De loin**, la cape fendue et les épaules tournées font la silhouette. **À distance portrait**, les attaches dorées encadrent deux plis de la chemise. **De près**, la cravate a des plis effilés et la pierre violette est sertie. → Ces trois distances décident quels bords méritent de la géométrie et quels plis peuvent être peints. |
+| ![](fiche/02-megumin-silhouette.jpg) **Megumin** | silhouette | **Le personnage entier se lit à la taille du jeu.** Le bord du chapeau laisse les deux yeux visibles. Les longues mèches de devant encadrent le fermoir-crâne. La courbe ouverte du bâton se détache de la cape. → Les traits signature du nouveau personnage se repèrent-ils aussi facilement sur une miniature debout ? |
+| ![](fiche/02-rudeus-likeness.jpg) **Rudeus** | ressemblance | **Garder la ressemblance du portrait jusqu'à la figure entière.** La frange séparée dégage les sourcils. Les iris olive sont sous des paupières détendues. Le grain de beauté est sur la même surface de peau continue que les joues. De loin, la capuche sombre, l'écharpe pâle et le manteau ouvert encadrent toujours ce visage calme. |
+| ![](fiche/02-regalia-clothing.jpg) **Regalia** | finition des vêtements | **De loin**, la cape fendue et les épaules tournées font la silhouette. **À distance portrait**, les attaches dorées encadrent deux plis de la chemise. **De près**, la cravate a des plis effilés et la pierre violette est sertie. → Ces trois distances décident quels bords méritent de la géométrie et quels plis peuvent être peints. |
 
 ---
 
@@ -55,7 +55,7 @@ Megumin, Rudeus (visage neutre) et Regalia (blanc et or) définissent le style p
 
 | R6 nu, face | Rig habillé, même vue |
 |---|---|
-| ![](../anime-r6/fiche/03-bare-r6-front.jpg) | ![](../anime-r6/fiche/02-rudeus-likeness.jpg) |
+| ![](fiche/03-bare-r6-front.jpg) | ![](fiche/02-rudeus-likeness.jpg) |
 
 **Utilise l'image choisie par l'utilisateur pour le trait qu'on révise.**
 - Une capture de jeu montre comment une tenue tombe sur un R6.
@@ -72,7 +72,7 @@ Megumin, Rudeus (visage neutre) et Regalia (blanc et or) définissent le style p
 - Pour comparer des poses : rends les deux versions avec la même caméra, la même lumière, la même échelle et la même
   position des pieds, pour juger la ligne d'épaules et la hauteur des poignets ensemble.
 
-![Broly : épaules d'origine à gauche, test abaissé à droite](../anime-r6/fiche/03-broly-shoulder-height.jpg)
+![Broly : épaules d'origine à gauche, test abaissé à droite](fiche/03-broly-shoulder-height.jpg)
 
 ---
 
@@ -90,7 +90,7 @@ Megumin, Rudeus (visage neutre) et Regalia (blanc et or) définissent le style p
 
 | Regalia : col retourné et fermoir | Gi de combat : empiècement, manches déchirées, ceinture |
 |---|---|
-| ![](../anime-r6/fiche/04-regalia-collar-clasp.jpg) | ![](../anime-r6/fiche/04-battle-gi-clay.jpg) |
+| ![](fiche/04-regalia-collar-clasp.jpg) | ![](fiche/04-battle-gi-clay.jpg) |
 
 - **Regalia.** La taille a été réparée avec une seule tunique continue, dans laquelle les deux plis drapés sont
   modelés.
@@ -116,7 +116,7 @@ Megumin, Rudeus (visage neutre) et Regalia (blanc et or) définissent le style p
 
 | Peau, devant ouvert | Nœud : les pans rentrent sous l'enroulement | Pantalon : revers séparés |
 |---|---|---|
-| ![](../anime-r6/fiche/05-broly-pelt-open-front.jpg) | ![](../anime-r6/fiche/05-broly-knot.jpg) | ![](../anime-r6/fiche/05-broly-trouser-cuffs.jpg) |
+| ![](fiche/05-broly-pelt-open-front.jpg) | ![](fiche/05-broly-knot.jpg) | ![](fiche/05-broly-trouser-cuffs.jpg) |
 
 - **Peau de bête.**
   - Pars d'une peau continue, froncée au nœud de devant.
@@ -144,7 +144,7 @@ Megumin, Rudeus (visage neutre) et Regalia (blanc et or) définissent le style p
 
 ### Construis les cheveux de la silhouette vers l'intérieur
 
-![Planche cheveux Mastermind : face, couches de frange, profil, dos](../anime-r6/fiche/06-hair-sheet-mastermind.jpg)
+![Planche cheveux Mastermind : face, couches de frange, profil, dos](fiche/06-hair-sheet-mastermind.jpg)
 
 Suis la séquence Mastermind.
 1. **Fais une planche face / profil / dos** quand la coupe est un trait distinctif.
@@ -160,11 +160,11 @@ Suis la séquence Mastermind.
 
 | Face : ouverture du front | Profil : recouvrement des mèches | Dos : les couches vont vers la nuque |
 |---|---|---|
-| ![](../anime-r6/fiche/06-hair-front-forehead.jpg) | ![](../anime-r6/fiche/06-hair-profile.jpg) | ![](../anime-r6/fiche/06-hair-rear-nape.jpg) |
+| ![](fiche/06-hair-front-forehead.jpg) | ![](fiche/06-hair-profile.jpg) | ![](fiche/06-hair-rear-nape.jpg) |
 
 ### Garde le volume et assieds les racines
 
-![Broly : cheveux en pics](../anime-r6/fiche/07-broly-spiked-hair.jpg)
+![Broly : cheveux en pics](fiche/07-broly-spiked-hair.jpg)
 
 **Cheveux en pics.** Cas typique : l'utilisateur aime le volume mais voit les cheveux flotter.
 - Garde en place les pointes extérieures approuvées.
@@ -183,6 +183,9 @@ Sur Broly :
    couvrir.
 3. Si la tache reste verte, c'est une mèche visible : identifie-la et corrige sa forme ou sa peinture.
 4. Remets le matériau des cheveux avant la livraison.
+
+→ Dans ce skill : `head_check.py ... --magenta` peint la tête R6 en magenta et cache le visage ; tout magenta visible = trou
+dans les cheveux. Avec `anime_head.py`, ajoute une mèche (`locks`) ou baisse la ligne de la calotte du preset.
 
 ---
 
@@ -205,7 +208,7 @@ Suis le brief du personnage pour le visage et les cheveux.
 
 | Visage avant la frange | Calotte ajustée à la tête | Visage sous les mèches finies |
 |---|---|---|
-| ![](../anime-r6/fiche/08-rudeus-face-no-fringe.jpg) | ![](../anime-r6/fiche/08-rudeus-crown-fitted.jpg) | ![](../anime-r6/fiche/08-rudeus-face-under-locks.jpg) |
+| ![](fiche/08-rudeus-face-no-fringe.jpg) | ![](fiche/08-rudeus-crown-fitted.jpg) | ![](fiche/08-rudeus-face-under-locks.jpg) |
 
 **Quand l'utilisateur fournit une meilleure image, elle devient la référence principale pour ce trait.** Garde
 l'expression demandée.
@@ -227,14 +230,15 @@ l'expression demandée.
 - Construis la frange en géométrie séparée (planche cheveux de la section 04).
 - Juge les proportions du visage avec cette frange visible.
 
-→ Dans ce skill : `scripts/tools/decals.py face` peint le décal transparent et `scripts/blender/face_check.py` le
-rend sur la vraie tête R6 (`--ref` pour la référence à côté).
+→ Dans ce skill : `tools/anime_face.py` peint ce décal transparent, `tools/anime_head.py` le pose sur une fine coque
+devant la tête R6 (avec les cheveux), et `tools/head_check.py` rend face, 3/4, profil, dos, dessus, dessous et la
+figure entière (`--magenta` = diagnostic magenta).
 
 ### Vérifie le regard à deux distances
 
 | Face : paupière et iris | 3/4 : regard sous la frange | Figure entière : expression au repos |
 |---|---|---|
-| ![](../anime-r6/fiche/08-rudeus-face-under-locks.jpg) | ![](../anime-r6/fiche/09-rudeus-three-quarter.jpg) | ![](../anime-r6/fiche/02-rudeus-likeness.jpg) |
+| ![](fiche/08-rudeus-face-under-locks.jpg) | ![](fiche/09-rudeus-three-quarter.jpg) | ![](fiche/02-rudeus-likeness.jpg) |
 
 Pour une retouche du visage seul, pars d'une copie du personnage actuel et fais ces trois passes, chacune relue sur
 un rendu :
@@ -274,7 +278,7 @@ palette de peau et la force des reflets pour la poitrine, les abdos, les flancs 
 
 | Bras : reflet peint et bord inférieur | Arrière : transition des triceps | Figure entière |
 |---|---|---|
-| ![](../anime-r6/fiche/10-broly-arm-highlight.jpg) | ![](../anime-r6/fiche/10-broly-triceps-rear.jpg) | ![](../anime-r6/fiche/10-broly-full-figure.jpg) |
+| ![](fiche/10-broly-arm-highlight.jpg) | ![](fiche/10-broly-triceps-rear.jpg) | ![](fiche/10-broly-full-figure.jpg) |
 
 1. **Modèle le bras en volume.**
    - Une seule surface musculaire continue sur chaque bras R6 natif.
@@ -300,13 +304,13 @@ palette de peau et la force des reflets pour la poitrine, les abdos, les flancs 
 
 | Face : la lumière des clavicules aux abdos | Dos : de la colonne aux épaules |
 |---|---|
-| ![](../anime-r6/fiche/11-broly-torso-front-light.jpg) | ![](../anime-r6/fiche/11-broly-back-light.jpg) |
+| ![](fiche/11-broly-torso-front-light.jpg) | ![](fiche/11-broly-back-light.jpg) |
 
 ### Ajuste la visière dans la coque (Zero, casque)
 
 | Zero : costume et proportions approuvés | Casque : visière, revers violets, cravate |
 |---|---|
-| ![](../anime-r6/fiche/12-zero-costume.jpg) | ![](../anime-r6/fiche/12-zero-helmet-visor.jpg) |
+| ![](fiche/12-zero-costume.jpg) | ![](fiche/12-zero-helmet-visor.jpg) |
 
 Le Zero préféré a :
 - un manteau peint ;
@@ -386,7 +390,7 @@ Trois vues d'un même build = **une seule** relecture.
 
 | Taille du jeu : lire la silhouette | Portrait : vérifier la ressemblance | Détail : tissu et accessoires |
 |---|---|---|
-| ![](../anime-r6/fiche/02-megumin-silhouette.jpg) | ![](../anime-r6/fiche/08-rudeus-face-under-locks.jpg) | ![](../anime-r6/fiche/04-regalia-collar-clasp.jpg) |
+| ![](fiche/02-megumin-silhouette.jpg) | ![](fiche/08-rudeus-face-under-locks.jpg) | ![](fiche/04-regalia-collar-clasp.jpg) |
 
 **Relecture finale** : mets le rendu debout à côté d'un modèle de référence, à hauteur de figure égale.
 - **En miniature** : la tête, le costume et l'accessoire signature se lisent-ils ensemble aussi clairement que chez

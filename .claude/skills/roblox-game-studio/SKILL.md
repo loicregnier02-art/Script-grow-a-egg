@@ -32,8 +32,8 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 | Outil | Rôle | Commande |
 |---|---|---|
 | Blender (headless) — **5.2+ recommandé** | modèles 3D, rig, anims de créatures, rendus de contrôle. Kit `scripts/blender` testé sur 4.0.2 et 5.3.1 ; les `.blend` de `anime-r6/` exigent 5.2+ | `blender -b --factory-startup -P script.py -- OUT` |
-| **`anime-r6/`** (pipeline **Ominia**, fusionné depuis le skill `roblox-character-modeling`) | **personnage anime d'après une photo** : planche de vêtements ChatGPT (templates), tenue Cel Paint projetée sur le rig R6 standard, chaussures modélisées, cheveux/visage/chapeau du catalogue via Studio, **join sweep** (25 gros plans de chaque jonction), rendu 4 vues, export `.glb` + `.fbx` ; exemples complets `luffy/` et `izuku/` ; coffre de notes `ominia/` (PyroDev, Chefo 3D) | `anime-r6/OMINIA.md` |
-| **`references/anime-r6-fiche.md`** + `anime-r6/fiche/` | **fiche de style illustrée** (Megumin / Rudeus / Regalia, Broly, Zero) : 3 passes, bords modélisés vs plis peints, cheveux de la silhouette vers l'intérieur, diagnostic magenta, visage sans cheveux, regard à 2 distances, 3 révisions minimum, contrôle de livraison | à lire pour TOUT perso anime R6 |
+| **`anime-r6/`** (pipeline **Ominia**, fusionné depuis le skill `roblox-character-modeling`) | **personnage anime d'après une photo** : planche de vêtements ChatGPT (templates), tenue Cel Paint projetée sur le rig R6 standard, chaussures modélisées, cheveux/visage générés (`anime_head.py` + `anime_face.py`, relus par `head_check.py`) ou du catalogue via Studio, **join sweep** (25 gros plans de chaque jonction), rendu 4 vues, export `.glb` + `.fbx` ; exemples complets `luffy/` et `izuku/` ; coffre de notes `ominia/` (PyroDev, Chefo 3D) | `anime-r6/OMINIA.md` |
+| **`anime-r6/FICHE.md`** + `anime-r6/fiche/` | **fiche de style illustrée** (Megumin / Rudeus / Regalia, Broly, Zero) : 3 passes, bords modélisés vs plis peints, cheveux de la silhouette vers l'intérieur, diagnostic magenta, visage sans cheveux, regard à 2 distances, 3 révisions minimum, contrôle de livraison | à lire pour TOUT perso anime R6 |
 | `scripts/blender/rbx_blender.py` | kit : `blob/limb/prim/spikes/painted/finalize/bake_painted/rig/key_pose/export_fbx/preview` | importé par tes scripts Blender |
 | `scripts/blender/rbx_r6kit.py` + `assets/r6_base.glb` | **personnages modélisés PAR-DESSUS l'avatar R6 de base** (workflow de l'utilisateur) : vêtements-coques `cloth`, **vêtements RELL `coat_skirt` (pans longs), `mantle` (manteau sur les épaules), `fur_collar`, `wide_hat`, `sash_wrap`**, cols/boutons/bretelles/ceinture à poches/écharpe, plaques d'armure nettes `face_plate`/`band`/`angular_helm`, cheveux mèche par mèche `spiky/bangs/flowing/braid` ; peinture cel-shading `toon()` | voir `references/characters.md` |
 | `scripts/blender/rbx_hair.py` | **cheveux sculptés** (style RELL Seas) : `hairdo` (`long`/`slick`+queue/`messy`/`swept`/`short`), `beard_locks`, `hair_mat` (fibres peintes, reflet), `comb`+`lock` pour du sur-mesure ; texture "Hair" dédiée | importé par tes scripts Blender |
@@ -59,7 +59,7 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 ## Personnages anime R6 — aiguillage (Ominia + fiche + kit)
 
 Un seul skill, trois briques qui se complètent :
-1. **La fiche** `references/anime-r6-fiche.md` dit **à quoi ça doit ressembler et comment relire**. Elle est
+1. **La fiche** `anime-r6/FICHE.md` dit **à quoi ça doit ressembler et comment relire**. Elle est
    obligatoire pour tout personnage anime R6 : trio de référence, 3 passes, 3 révisions, contrôle de livraison.
 2. **Ominia** `anime-r6/OMINIA.md` **construit un perso d'après une image** (« make this R6 », perso d'anime existant,
    photo). Étapes :
@@ -67,7 +67,9 @@ Un seul skill, trois briques qui se complètent :
    - `tools/pad_sheet.py` ;
    - copie de `examples/luffy` (chemise ouverte, écharpe, short) ou `examples/izuku` (veste fermée, pantalon long,
      baskets), puis mesure des panneaux dans `PNL` ;
-   - cheveux, visage et chapeau du catalogue via le Studio MCP ;
+   - cheveux + visage : **générateur** `tools/anime_head.py` + `tools/anime_face.py` (coupes bob / raie / court /
+     piques / long / queue de cheval, ombrage cel cuit dans la texture, yeux anime), relus avec `tools/head_check.py`
+     — ou cheveux, visage et chapeau du catalogue via le Studio MCP. La tenue construite n'est pas touchée ;
    - `join_sweep` jusqu'à une planche propre ;
    - `render_eevee` + `montage` ;
    - `export`.
@@ -75,8 +77,9 @@ Un seul skill, trois briques qui se complètent :
    de tenue** (style RELL : manteaux, pans, fourrure, armures, cheveux sculptés). Voir `references/characters.md`.
 
 Ponts entre les deux :
-- Pas d'accès au catalogue Studio (pas de MCP ni de computer use) → cheveux `rbx_hair.py` + visage `decals.py`,
-  vérifiés avec `face_check.py`, au lieu de l'export OBJ.
+- Pas d'accès au catalogue Studio, ou rien dans le catalogue ne colle à la référence → `anime-r6/tools/anime_head.py`
+  + `anime_face.py` sur le `.blend` de la tenue (note `ominia/.../techniques/anime-head-generator.md`), relu avec
+  `head_check.py` (+ `--magenta`). Garde l'armure/la tenue Ominia telle quelle : seule la tête change.
 - Pas de ChatGPT → l'utilisateur fournit la planche (même mise en page que `anime-r6/assets/sheet-templates/`), ou on
   passe au kit maison.
 - **`tools/join_sweep.py` + `join_sweep_sheet.py` marchent sur n'importe quel `.blend` R6**, y compris ceux du kit
@@ -119,7 +122,7 @@ plante sur `libEGL`/`numpy` : `apt-get install -y libegl1 libgl1 python3-numpy`.
 3. **Systèmes** (`references/scripting.md`) : serveur autoritaire, configs en tables, kit `luau/`.
 4. **Assets** dans cet ordre, chacun vérifié visuellement avant export :
    - modèles/montures/props : `references/models-blender.md`
-   - personnages style anime : **`references/anime-r6-fiche.md` (toujours)** + d'après une image → `anime-r6/OMINIA.md`, original → `references/characters.md`
+   - personnages style anime : **`anime-r6/FICHE.md` (toujours)** + d'après une image → `anime-r6/OMINIA.md`, original → `references/characters.md`
    - animations : `references/animation.md`
    - VFX : `references/vfx.md` ; SFX : `references/sfx.md`
    - map, **ville complète** (`CityGen`), lumière, ambiance : `references/building.md`

@@ -8,6 +8,8 @@ tags: [technique, roblox-studio, hair, face, obj, blender, r6]
 
 The user's way of getting a character's hair and face: no modelling. Pick a ready-made one in Roblox Studio with the **Tabby** plugin, export it as an OBJ, then fit it onto the R6 in Blender. First used on 2026-11-24 for the ninja outfit (see the "Third build" section of [3D cloth pieces](r6-3d-cloth-pieces-blender-mcp.md)). The Studio steps are the user's own words; the Blender steps were measured on that build.
 
+> No Studio MCP, nothing in the catalog that looks like the reference, or a result that reads as a helmet / doll face (the knight build, 2026-12-11)? Use the [Anime head generator](anime-head-generator.md) instead: it models the hair and paints the face on the R6 head.
+
 ## 1. Get it in Studio (the user does this)
 
 1. In Roblox Studio, open the **Tabby** plugin (installed from the Creator Store; not checked here what else it offers).

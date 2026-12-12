@@ -7,7 +7,7 @@ import bpy, bmesh
 from mathutils import Vector
 import os
 D = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/") + "/"   # project folder: this script sits in it
-SKILL = os.environ.get("R6_SKILL_DIR", os.path.expanduser("~/.claude/skills/roblox-game-studio/anime-r6")).replace("\\", "/") + "/"
+SKILL = (os.environ.get("R6_SKILL_DIR") or next((p for p in (os.path.expanduser("~/.claude/skills/roblox-character-modeling"), os.path.expanduser("~/.claude/skills/roblox-game-studio/anime-r6")) if os.path.isdir(p)), os.path.expanduser("~/.claude/skills/roblox-character-modeling"))).replace("\\", "/") + "/"
 bpy.ops.wm.open_mainfile(filepath=D + "r6_izuku.blend")
 ARM = bpy.data.objects["Object_4"]; SHEET = bpy.data.materials["Izuku_Sheet"]; W, H = 1536, 1024
 PATCH = {"red": (1118, 773), "red2": (1140, 746), "white": (1091, 792), "black": (1210, 746), "tread": (1241, 790), "dark": (1085, 781)}

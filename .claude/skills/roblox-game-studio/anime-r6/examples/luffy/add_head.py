@@ -7,7 +7,7 @@ import bpy, math
 from mathutils import Vector, Matrix
 import os
 D = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/") + "/"   # project folder: this script sits in it
-SKILL = os.environ.get("R6_SKILL_DIR", os.path.expanduser("~/.claude/skills/roblox-game-studio/anime-r6")).replace("\\", "/") + "/"
+SKILL = (os.environ.get("R6_SKILL_DIR") or next((p for p in (os.path.expanduser("~/.claude/skills/roblox-character-modeling"), os.path.expanduser("~/.claude/skills/roblox-game-studio/anime-r6")) if os.path.isdir(p)), os.path.expanduser("~/.claude/skills/roblox-character-modeling"))).replace("\\", "/") + "/"
 bpy.ops.wm.open_mainfile(filepath=D + "r6_luffy.blend")
 ARM = bpy.data.objects["Object_4"]; HEAD_C = Vector((0, 0, 2.5)); HEAD_TOP = Vector((0, 0, 3.1))
 def att(studio_handle, studio_att):   # studio coords -> blender coords of the attachment point
