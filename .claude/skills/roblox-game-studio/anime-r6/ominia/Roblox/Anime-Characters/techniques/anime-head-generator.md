@@ -33,7 +33,19 @@ skill, `references/images/face_rell_v9.jpg` and `ref_rell_ingame_sheet.jpg`, whe
   deep occlusion where locks overlap (the under-layer reads dark between the locks), a soft broken sheen. No hard
   shadow shapes (on blonde they read as stains).
 
-![Knight: reference, round 11 render, RELL style front and 3/4](../assets/anime-head-generator/knight-rell-before-after.jpg)
+**Round 13 (2026-12-13): "the hair is not pretty".** The round-12 locks read as separate tubes / noodles, and the
+strands could not be painted: smart-UV gave each lock only ~30 texels. Changes:
+- **Hand-packed atlas UV** (`atlas_cells`): every lock gets its own strip of the 1024 texture (about 50 x 190 px:
+  top face 82 % of the width, underside 18 %); the crown gets the top band (theta across, crown top at the top).
+  This is also the UV Roblox reads.
+- **Painted strands**: 7-11 wavy strands per lock, each a slightly different value, thin dark gaps between them,
+  converging toward the tip like a hand-painted hair card; edges and roots darker; a broken highlight band.
+- **One mass, not noodles**: strays only on about a third of the locks; flatter ribbon cross-section.
+- **Occlusion bake**: the Cycles AO pass returned 1 everywhere in Blender 5.3 (no occlusion, so the paint went flat
+  and brown). Occlusion is now a direct-only diffuse bake lit by a white sky with the sun hidden (fast, ~15 s).
+
+![Reference, round 12, round 13 front and 3/4](../assets/anime-head-generator/hair-round13-before-after.jpg)
+(../assets/anime-head-generator/knight-rell-before-after.jpg)
 
 ![Six presets on the R6 head](../assets/anime-head-generator/presets.jpg)
 
@@ -70,9 +82,9 @@ skill, `references/images/face_rell_v9.jpg` and `ref_rell_ingame_sheet.jpg`, whe
    - the fringe: swept from the parting, or two curtains for a centre part;
    - top locks radiating from the parting.
 5. **Texture.** `style: "rell"` (default) paints as described at the top. `style: "cel"` is the older cel look below.
-   A smart-UV atlas, then three bakes:
+   The per-lock atlas (round 13), then three bakes:
    - Cycles diffuse from a key light at the upper front, screen left, plus a soft sky;
-   - ambient occlusion;
+   - occlusion: direct-only diffuse from a white sky, sun hidden;
    - the lock coordinates.
 
    Numpy then paints, in order:
@@ -131,8 +143,10 @@ Re-run `anime_head.py` on the same `.blend`: it replaces the previous Hair / Hea
 - **Magenta showing:** add a lock over the hole, or `drop` nothing.
 - **Skin band under spikes:** the `spiky` preset has a lower ring for this; add more `locks` with phi 100-125.
 
-- **Chevron / zigzag pattern on the locks:** painted detail finer than ~3 bands per lock aliases (a lock is only about
-  30 texels wide in the 1024 atlas). Keep strand detail broad.
+- **Chevron / zigzag pattern on the locks:** painted detail finer than the texel size aliases. With the per-lock
+  atlas a lock is ~50 px wide: 7-11 strands is the limit.
+- **Whole hair one flat dark colour:** check the occlusion bake is not flat (all values equal): the paint normalises
+  it by percentiles and a flat bake makes every pixel "buried".
 - **Thin light line across each eye (fixed in round 12):** the R6 head mesh has split vertices (1654 for 425
   positions). Offsetting the face shell along their normals opened slits. `build_face` now merges them first.
 

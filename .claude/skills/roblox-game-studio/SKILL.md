@@ -1,6 +1,6 @@
 ---
 name: roblox-game-studio
-description: Build complete Roblox games end to end - Luau scripting, map building, stylized 3D models and creature mounts made in Blender, R6/R15 animations, anime/battlegrounds-style VFX, SFX, UI, data saving and publishing. Use when the user asks to create, extend or polish a Roblox game or any Roblox asset (jeu Roblox, script Luau, map, modèle 3D, monture, pet, personnage R6 / anime, personnage d'après une photo ("make this R6", "fais-le en R6"), tenue projetée depuis une planche, armure, cheveux, animation de combat R6, cinématique, invocation, VFX, effets, SFX, sons, Blender, Rojo, Roblox Studio).
+description: Build complete Roblox games end to end - Luau scripting, map building, stylized 3D models and creature mounts made in Blender, R6/R15 animations, anime/battlegrounds-style VFX (layered particle effects built and checked in Studio: hits, slashes, explosions, projectiles, auras, flipbooks), SFX, UI, data saving and publishing. Use when the user asks to create, extend or polish a Roblox game or any Roblox asset (jeu Roblox, script Luau, map, modèle 3D, monture, pet, personnage R6 / anime, personnage d'après une photo ("make this R6", "fais-le en R6"), tenue projetée depuis une planche, armure, cheveux, animation de combat R6, cinématique, invocation, VFX, effets, SFX, sons, Blender, Rojo, Roblox Studio).
 ---
 
 # Roblox Game Studio
@@ -33,6 +33,7 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 |---|---|---|
 | Blender (headless) — **5.2+ recommandé** | modèles 3D, rig, anims de créatures, rendus de contrôle. Kit `scripts/blender` testé sur 4.0.2 et 5.3.1 ; les `.blend` de `anime-r6/` exigent 5.2+ | `blender -b --factory-startup -P script.py -- OUT` |
 | **`anime-r6/`** (pipeline **Ominia**, fusionné depuis le skill `roblox-character-modeling`) | **personnage anime d'après une photo** : planche de vêtements ChatGPT (templates), tenue Cel Paint projetée sur le rig R6 standard, chaussures modélisées, cheveux/visage générés (`anime_head.py` + `anime_face.py`, relus par `head_check.py`) ou du catalogue via Studio, **join sweep** (25 gros plans de chaque jonction), rendu 4 vues, export `.glb` + `.fbx` ; exemples complets `luffy/` et `izuku/` ; coffre de notes `ominia/` (PyroDev, Chefo 3D) | `anime-r6/OMINIA.md` |
+| **`vfx-pro/`** (skill **roblox-vfx** fusionné, RoClicks / Roqer, MIT) | **VFX construits dans Studio comme un pro** : couches de ParticleEmitters (15-30) à textures/flipbooks dessinés en numpy, une horloge d'émission par attributs (`Emit.luau`), `Build.luau` (JSON → instances), `Capture.luau` (figer 4-6 moments et vérifier), `Shapes.luau` (croissants, anneaux, dômes), `LESSONS.md` + base de connaissances mesurée (combat, auras, particules UI), agents `vfx-builder` / `vfx-qa` | `vfx-pro/VFX.md` |
 | **`anime-r6/FICHE.md`** + `anime-r6/fiche/` | **fiche de style illustrée** (Megumin / Rudeus / Regalia, Broly, Zero) : 3 passes, bords modélisés vs plis peints, cheveux de la silhouette vers l'intérieur, diagnostic magenta, visage sans cheveux, regard à 2 distances, 3 révisions minimum, contrôle de livraison | à lire pour TOUT perso anime R6 |
 | `scripts/blender/rbx_blender.py` | kit : `blob/limb/prim/spikes/painted/finalize/bake_painted/rig/key_pose/export_fbx/preview` | importé par tes scripts Blender |
 | `scripts/blender/rbx_r6kit.py` + `assets/r6_base.glb` | **personnages modélisés PAR-DESSUS l'avatar R6 de base** (workflow de l'utilisateur) : vêtements-coques `cloth`, **vêtements RELL `coat_skirt` (pans longs), `mantle` (manteau sur les épaules), `fur_collar`, `wide_hat`, `sash_wrap`**, cols/boutons/bretelles/ceinture à poches/écharpe, plaques d'armure nettes `face_plate`/`band`/`angular_helm`, cheveux mèche par mèche `spiky/bangs/flowing/braid` ; peinture cel-shading `toon()` | voir `references/characters.md` |
@@ -100,6 +101,23 @@ Règles fusionnées :
 - **Logos.** Jamais de vrais logos ou emblèmes : remplace-les par un emblème original. Crédite PyroDev / Chefo 3D quand
   la méthode vient d'eux ; ne copie jamais leurs meshes ou textures. Le rig est sous CC BY-SA (`anime-r6/CREDITS.md`).
 
+## VFX — aiguillage (vfx-pro + kit maison)
+
+- **Effet construit dans Studio** (coup, slash, explosion, projectile, aura, charge, onde de choc, pickup) avec le
+  Studio MCP → **`vfx-pro/VFX.md` est la méthode.** Lis d'abord `vfx-pro/LESSONS.md`, puis
+  `vfx-pro/knowledge/README.md` et la *Quality Bar* (`knowledge/combat-vfx/01 Rules/Quality Bar.md`). Boucle :
+  nommer le coup → plan des couches → textures (`vfx-pro/scripts/vfxtex.py`) → `Build` → `Capture.hold` à 4-6
+  moments → corriger → upload groupé (demander avant) → brancher (serveur → `UnreliableRemoteEvent` → clients).
+- **Sans Studio MCP** (fichiers seulement, Rojo) → le kit maison : `luau/VFX.luau` (presets, recettes, impact frames,
+  ombre), textures `scripts/tools/vfx_textures.py`, maquette `scripts/blender/vfx_mock.py`, règles `references/vfx.md`.
+  Les règles de `vfx-pro/LESSONS.md` et de la *Quality Bar* valent aussi ici (couches, valeurs sombres, timing).
+- **Clip de référence** à copier → `vfx-pro/scripts/clip_frames.py` (planche + tableau timing/luminosité/couleur).
+- **Flipbook rendu en 3D / meshes d'effet** → `vfx-pro/references/vfx-rendered-flipbooks.md` + `vfx-pro/scripts/vfxblender.py`
+  (écrit pour le Blender MCP ; en headless, l'exécuter dans `blender -b --python`) ou `scripts/blender/vfx_meshes.py`.
+- **Retours de l'utilisateur sur un effet** → ajoute une leçon dans `vfx-pro/LESSONS.md` (règle, *Why*, *How to apply*).
+- Agents optionnels : copier `vfx-pro/agents/vfx-builder.md` et `vfx-qa.md` dans `~/.claude/agents/`.
+- Licence : MIT (RoClicks ; adapté du skill de Roqer, TabooHarmony) — garder `vfx-pro/LICENSE*`.
+
 ## Direction artistique (transversale)
 
 Cible : action-RPG Roblox en **réalisme stylisé anime**, finition inspirée de **RELL Seas** (persos R6 aux vêtements
@@ -125,7 +143,7 @@ plante sur `libEGL`/`numpy` : `apt-get install -y libegl1 libgl1 python3-numpy`.
    - modèles/montures/props : `references/models-blender.md`
    - personnages style anime : **`anime-r6/FICHE.md` (toujours)** + d'après une image → `anime-r6/OMINIA.md`, original → `references/characters.md`
    - animations : `references/animation.md`
-   - VFX : `references/vfx.md` ; SFX : `references/sfx.md`
+   - VFX : `vfx-pro/VFX.md` + `vfx-pro/LESSONS.md` (dans Studio), sinon `references/vfx.md` ; SFX : `references/sfx.md`
    - map, **ville complète** (`CityGen`), lumière, ambiance : `references/building.md`
    - **lumière et look RELL** (presets, lumières de cinéma, contrôle anti-teinte) : `references/lighting-look.md`
 5. **Intégration** : uploader les assets (Studio ou Open Cloud), mettre les IDs dans les configs.

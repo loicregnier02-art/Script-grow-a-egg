@@ -64,7 +64,7 @@ def hair_point(H, th, ph, off):
     return p + nrm * off - Vector((0, 0, (ph - 90) / 90 * 2 * H.r.z)), nrm
 
 # ---------------------------------------------------------------- locks
-def lock_mesh(bm, H, L, rnd, uvl, rl, vol=1.0, rings=16, sides=8):
+def lock_mesh(bm, H, L, rnd, uvl, rl, vol=1.0, rings=16, sides=8, al=None, cell=None):
     th0, ph0 = L["root"]; th1, ph1 = L["tip"]
     w = L.get("w", .28); off0 = L.get("off", .0); vm = L.get("vol", .05) * vol; curl = L.get("curl", 0.0)
     sway = L.get("sway", 0.0); lift = L.get("lift", 0.0); thick = L.get("thick", .3); layer = L.get("layer", 0.0)
@@ -103,15 +103,33 @@ def lock_mesh(bm, H, L, rnd, uvl, rl, vol=1.0, rings=16, sides=8):
             a, b = rings_v[i][k], rings_v[i][(k + 1) % sides]; c, d = rings_v[i + 1][(k + 1) % sides], rings_v[i + 1][k]
             try: faces.append((bm.faces.new((a, b, c, d)), i, k))
             except ValueError: pass
-    try: bm.faces.new(rings_v[0][::-1])
+    try:
+        cap = bm.faces.new(rings_v[0][::-1])
+        for lp in cap.loops:
+            lp[uvl].uv = (.5, 0); lp[rl].uv = (lr, 0)
+            if al is not None: lp[al].uv = (cell[0] + cell[2] * .4, cell[1] + cell[3] * .01)
     except ValueError: pass
-    for f, i, k in faces:                                       # LockUV: u across the lock, v root -> tip
-        for lp, (ii, kk) in zip(f.loops, ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))):
-            u = (math.cos(2 * math.pi * kk / sides) + 1) / 2
+    half = sides // 2
+    for f, i, k in faces:                                       # LockUV: u across the lock (0..1 over the top face, mirrored
+        for lp, (ii, kk) in zip(f.loops, ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))):   # underneath), v root -> tip
+            u = kk / half if kk <= half else 2 - kk / half
             lp[uvl].uv = (u, ii / (rings - 1)); lp[rl].uv = (lr, 0)
+            if al is not None:                                  # atlas: the lock's own cell, top face 82 % of its width
+                x0, y0, cw, ch = cell; pad = 1.5 / 1024
+                fx = .82 * kk / half if kk <= half else .82 + .18 * (kk - half) / half
+                lp[al].uv = (x0 + pad + (cw - 2 * pad) * fx, y0 + pad + (ch - 2 * pad) * ii / (rings - 1))
     return len(faces)
 
-def crown_mesh(bm, H, line, uvl, rl, off=.03, vol=1.0):
+def atlas_cells(n, y1=.775):
+    """One cell per lock in the band y 0..y1 of the texture, cells about 3x taller than wide (a lock is long)."""
+    best = None
+    for r in range(1, 12):
+        c = math.ceil(n / r); asp = (y1 / r) / (1 / c)
+        if best is None or abs(math.log(asp / 3)) < best[0]: best = (abs(math.log(asp / 3)), r, c)
+    _, r, c = best
+    return [((i % c) / c, (i // c) * y1 / r, 1 / c, y1 / r) for i in range(n)]
+
+def crown_mesh(bm, H, line, uvl, rl, off=.03, vol=1.0, al=None, y0=.78):
     """Continuous crown cap over the head down to the hairline line(theta) (phi limit, degrees)."""
     nt, nph = 48, 26; grid = []
     for j in range(nph + 1):
@@ -124,12 +142,18 @@ def crown_mesh(bm, H, line, uvl, rl, off=.03, vol=1.0):
     top = bm.verts.new(H.surf(Vector((0, 0, 1)))[0] + Vector((0, 0, off + .005)))
     for i in range(nt):
         f = bm.faces.new((top, grid[0][i], grid[0][(i + 1) % nt]))
-        for lp in f.loops: lp[uvl].uv = (.5, 0); lp[rl].uv = (2.5, 0)            # LockRnd x >= 2 marks the crown
+        for lp in f.loops:
+            lp[uvl].uv = (.5, 0); lp[rl].uv = (2.5, 0)            # LockRnd x >= 2 marks the crown
+            if al is not None: lp[al].uv = ((i + .5) / nt, 1 - 1.5 / 1024)
+        if al is not None:
+            for lp, ii in zip(f.loops[1:], (i, i + 1)): lp[al].uv = (ii / nt, 1 - 6 / 1024)
     for j in range(nph):
         for i in range(nt):
             f = bm.faces.new((grid[j][i], grid[j + 1][i], grid[j + 1][(i + 1) % nt], grid[j][(i + 1) % nt]))
             for lp, (jj, ii) in zip(f.loops, ((j, i), (j + 1, i), (j + 1, i + 1), (j, i + 1))):
                 lp[uvl].uv = ((ii - (i // 4) * 4) / 4, jj / nph); lp[rl].uv = (2 + ((i // 4) * .37) % 1, 0)   # 12 clumps of 4 quads, u 0..1 each
+                if al is not None:                               # atlas: crown band y0..1, theta across, crown top at the top
+                    lp[al].uv = (ii / nt, 1 - 6 / 1024 - (1 - 6 / 1024 - y0 - 1.5 / 1024) * jj / nph)
 
 # ---------------------------------------------------------------- presets (lists of locks)
 def jitter(rnd, a, s): return a + (rnd.random() * 2 - 1) * s
@@ -224,12 +248,13 @@ def rellify(L, rnd, name=""):
         if g in ("top", "tie", "spike"):
             out.append(l); continue
         face = g in ("bangs", "frame")                          # around the face: never longer than the preset (eyes, chest)
-        l = dict(l); l["vol"] = l.get("vol", .05) * .75; l["w"] = l.get("w", .28) * (1.1 if g == "frame" else .86)
+        l = dict(l); l["vol"] = l.get("vol", .05) * .75; l["w"] = l.get("w", .28) * (1.1 if g == "frame" else .95)
+        l["thick"] = l.get("thick", .3) * .75                     # flatter ribbons: a painted card, not a tube
         if g == "back" and name != "ponytail": l["root"] = [l["root"][0], 8]   # from the whorl: covers the back crown
         l["tipw"] = min(l.get("tipw", .55), .45)
         th1, ph1 = l["tip"]; l["tip"] = [th1, ph1 + (rnd.uniform(-6, 1) if face else rnd.uniform(-7, 5))]
         out.append(l)
-        if g != "frame" and rnd.random() < .8:                  # stray (none on the face-framing locks: they read as antennae): thinner, set beside the lock (longer at the back)
+        if g != "frame" and rnd.random() < .35:                 # a few only: many strays read as noodles                  # stray (none on the face-framing locks: they read as antennae): thinner, set beside the lock (longer at the back)
             sd = rnd.choice((-1, 1)); th0, ph0 = l["root"]
             out.append(dict(l, root=[th0 + sd * 6, ph0 + 2], tip=[th1 + sd * rnd.uniform(5, 9), l["tip"][1] + (rnd.uniform(-7, -1) if face else rnd.uniform(2, 9))],
                             w=l["w"] * rnd.uniform(.42, .55), vol=l["vol"] * .8, layer=l.get("layer", 0) - .004,   # under the lock: only its tip shows
@@ -249,7 +274,7 @@ def blur(a, r):
         a = (np.take(c, range(2 * r + 1, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 2 * r - 1), axis=ax)) / (2 * r + 1)
     return a
 
-def bake(ob, kind, size, samples=16):
+def bake(ob, kind, size, samples=16, passes=("DIRECT", "INDIRECT")):
     img = bpy.data.images.new(f"{ob.name}_{kind}", size, size, alpha=False, float_buffer=True)
     img.colorspace_settings.name = "Non-Color"
     for m in ob.data.materials:
@@ -257,7 +282,7 @@ def bake(ob, kind, size, samples=16):
     sc = bpy.context.scene; sc.cycles.samples = samples
     bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
     if kind == "DIFFUSE":
-        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=8)
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter=set(passes), margin=8)
     else:
         bpy.ops.object.bake(type=kind, margin=8)
     a = np.array(img.pixels[:]).reshape(size, size, 4)[..., :3].copy()
@@ -267,37 +292,46 @@ def bake(ob, kind, size, samples=16):
     return a
 
 def rell_paint(color, light, ao, u, v, r, size, crown=None):
-    """RELL Seas painted hair: every lock is a chunky clump with its own volume (dark edges, lit middle), dark roots,
-    painted fibres, soft light (no hard cel step), deep occlusion where locks overlap (the under-layer reads dark
-    between the locks), a soft broken sheen. Reads at game distance like the RELL catalog hair."""
+    """RELL Seas painted hair (round 13): one cohesive mass of locks, each painted like a hand-painted hair card:
+    fine strands along the lock (each strand a slightly different value, thin dark gaps between them, a gentle wave),
+    darker lock edges and roots, soft light from above, deep occlusion where locks overlap, a broken anime highlight
+    band across the upper third, lighter tips. Needs the per-lock atlas (each lock ~50 px wide) to hold the strands."""
     base = srgb(color); lum = float(base @ np.array([.3, .59, .11]))
     if lum > .5:   # light hair: warm brown-orange shadows, deep = caramel (never olive or grey)
-        dark = np.clip(base * np.array([.62, .44, .3]), 0, 1); deep = np.clip(base * np.array([.38, .24, .15]), 0, 1)
+        dark = np.clip(base * np.array([.66, .5, .36]), 0, 1); deep = np.clip(base * np.array([.4, .26, .17]), 0, 1)
     else:
-        dark = np.clip(base * np.array([.55, .52, .66]) + .01, 0, 1); deep = np.clip(base * np.array([.25, .24, .34]) + .005, 0, 1)
-    hil = np.clip(base + (1 - base) * (.55 if lum > .5 else .32), 0, 1)
+        dark = np.clip(base * np.array([.55, .52, .66]) + .012, 0, 1); deep = np.clip(base * np.array([.25, .24, .34]) + .006, 0, 1)
+    hil = np.clip(base + (1 - base) * (.6 if lum > .5 else .38), 0, 1)
     m = light > 0
     lo, hi = np.percentile(light[m], 5), np.percentile(light[m], 95)
-    lit = np.clip((light - lo) / max(1e-4, hi - lo), 0, 1)                            # soft light ramp
+    lit = np.clip((light - lo) / max(1e-4, hi - lo), 0, 1)
     a0, a1 = np.percentile(ao[m], 4), np.percentile(ao[m], 70)
-    occ = np.clip((ao - a0) / max(1e-4, a1 - a0), 0, 1) ** 1.3                       # 0 = buried under other locks
-    across = np.sin(np.pi * np.clip(u, 0, 1)) ** .7                                   # clump volume across the lock
-    root = np.clip(v / .3, 0, 1) ** .8                                                # dark roots
-    ph = r * 37.0; drift = .05 * np.sin(v * 5 + r * 11)
-    # 2-3 broad strand bands per lock: a lock is only ~30 texels wide in the atlas, finer fibres alias into chevrons
-    f = .65 * np.cos((u + drift) * 2 * np.pi * (1.5 + r) + ph) + .35 * np.cos((u - drift) * 2 * np.pi * (2.5 + r) + ph * 1.7)
-    fib = 1 + .1 * f
-    shade = (.5 + .5 * lit) * (.45 + .55 * across) * (.3 + .7 * occ) * (.6 + .4 * root) * fib
-    if crown is not None: shade = np.where(crown, shade * .72, shade)                # the cap is the under-layer: darker
-    t = np.clip(shade * 1.35, 0, 1.25)
+    occ = np.clip((ao - a0) / max(1e-4, a1 - a0), 0, 1) ** 1.3
+    uc = np.clip(u, 0, 1)
+    edge = np.clip(1 - np.minimum(uc, 1 - uc) / .16, 0, 1) ** 1.5                     # lock edges turn away: darker
+    root = np.clip(v / .28, 0, 1) ** .8
+    # strands: 7-11 per lock (5-7 px each in the atlas), wavy, one value each, thin dark gap between neighbours
+    ns = np.where(crown, 6.0, 7 + 4 * r) if crown is not None else 7 + 4 * r
+    sc = uc * ns + .35 * np.sin(v * 7 + r * 13) * (1 - v * .5)
+    sid = np.floor(sc); fr = sc - sid
+    h = np.modf(np.abs(np.sin(sid * 12.9898 + r * 78.233)) * 43758.5453)[0]
+    gd = np.modf(np.abs(np.sin(sid * 7.13 + r * 31.7)) * 9187.31)[0]                  # each gap its own depth: no corduroy
+    gap = np.clip(1 - np.minimum(fr, 1 - fr) / .1, 0, 1) * (.35 + .65 * gd)
+    strand = (.86 + .22 * h) * (1 - .22 * gap)
+    shade = (.5 + .5 * lit) * (.32 + .68 * occ) * (.62 + .38 * root) * (1 - .32 * edge) * strand
+    if crown is not None: shade = np.where(crown, shade * .78, shade)                # the cap is the under-layer
+    t = np.clip(shade * 1.3, 0, 1.25)
     lo_t = np.clip(t / .5, 0, 1)[..., None]; hi_t = np.clip((t - .5) / .5, 0, 1)[..., None]
-    img = deep[None, None] * (1 - lo_t) + dark[None, None] * lo_t                     # deep -> dark -> base -> light
+    img = deep[None, None] * (1 - lo_t) + dark[None, None] * lo_t
     img = img + (base - img) * hi_t
-    img = img + (hil - img) * (np.clip(t - 1, 0, .25) / .25 * .6)[..., None]
-    band = np.clip(1 - np.abs(v - (.3 + .1 * r)) / .09, 0, 1) * across * lit * np.clip(f * 1.5 + .4, 0, 1)
-    img = img + (hil - img) * (band * .5)[..., None]                                  # soft sheen, broken by the strands
-    tip = np.clip((v - .85) / .15, 0, 1) * .18
-    img = img + (hil - img) * (tip * lit)[..., None]
+    img = img + (hil - img) * (np.clip(t - 1, 0, .25) / .25 * .55)[..., None]
+    # highlight band: across the upper third, broken per strand (ragged top and bottom edge), only where lit
+    vc = .3 + .08 * r + .05 * (h - .5); hw = .06 + .03 * h
+    band = np.clip(1 - np.abs(v - vc) / hw, 0, 1) ** .7 * (h > .3) * (1 - gap) * (1 - edge) * np.clip((lit - .35) / .4, 0, 1)
+    if crown is not None: band = np.where(crown, 0, band)
+    img = img + (hil - img) * (band * .7)[..., None]
+    tip = np.clip((v - .82) / .18, 0, 1) * .2
+    img = img + (hil - img) * (tip * lit * (1 - gap))[..., None]
     return np.clip(img, 0, 1)
 
 def hair_texture(ob, color, size=1024, style="rell"):
@@ -324,8 +358,11 @@ def hair_texture(ob, color, size=1024, style="rell"):
     bg = wo.node_tree.nodes.get("Background"); old_bg = tuple(bg.inputs[0].default_value), bg.inputs[1].default_value
     bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = .6
     ob.data.materials.clear(); ob.data.materials.append(white)
-    light = blur(bake(ob, "DIFFUSE", size, 32)[..., 0], 3)
-    ao = blur(bake(ob, "AO", size, 64)[..., 0], 4)
+    light = blur(bake(ob, "DIFFUSE", size, 64)[..., 0], 2)       # small blur: locks sit side by side in the atlas
+    # occlusion = how much white sky each point sees (sun hidden). The Cycles AO pass came back flat (all 1) in Blender 5.3.
+    sun.hide_render = True; bg.inputs[1].default_value = 1.0
+    ao = blur(bake(ob, "DIFFUSE", size, 96, passes=("DIRECT",))[..., 0], 3)   # direct sky only: fast; 96 samples = no grain
+    sun.hide_render = False
     ob.data.materials.clear(); ob.data.materials.append(coord)
     co = bake(ob, "EMIT", size, samples=1)
     ob.data.materials.clear(); [ob.data.materials.append(m) for m in keep]
@@ -400,18 +437,17 @@ def build_hair(H, spec, arm):
     name = spec.get("preset", "bob"); locks, line = preset(name, spec)
     vol = spec.get("volume", 1.0); rnd = random.Random(spec.get("seed", 3))
     me = bpy.data.meshes.new("Hair"); bm = bmesh.new()
+    al = bm.loops.layers.uv.new("UVMap")                       # first UV = the one Roblox reads: hand-packed atlas
     uvl = bm.loops.layers.uv.new("LockUV"); rl = bm.loops.layers.uv.new("LockRnd")
-    crown_mesh(bm, H, line, uvl, rl, off=.022 if spec.get("style", "rell") == "rell" else .03, vol=vol)
-    for L in locks:
-        lock_mesh(bm, H, L, rnd, uvl, rl, vol=vol)
+    crown_mesh(bm, H, line, uvl, rl, off=.022 if spec.get("style", "rell") == "rell" else .03, vol=vol, al=al)
+    cells = atlas_cells(len(locks))
+    for L, cell in zip(locks, cells):                          # each lock gets its own strip of texture (~50 x 190 px)
+        lock_mesh(bm, H, L, rnd, uvl, rl, vol=vol, al=al, cell=cell)
     bm.normal_update(); bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new("Hair", me); bpy.context.scene.collection.objects.link(ob)
     for p in me.polygons: p.use_smooth = True
-    me.uv_layers.new(name="UVMap"); me.uv_layers.active = me.uv_layers["UVMap"]
+    me.uv_layers.active = me.uv_layers["UVMap"]
     if hasattr(me.uv_layers["UVMap"], "active_render"): me.uv_layers["UVMap"].active_render = True
-    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.006); bpy.ops.object.mode_set(mode="OBJECT")
     tmp = bpy.data.materials.new("hair_tmp"); tmp.use_nodes = True; me.materials.append(tmp)
     rig_to_head(ob, arm)   # keep the armature on: the rig pose is what stands the character upright in world space
     tex = hair_texture(ob, spec.get("color", "#3a2a22"), spec.get("tex", 1024), spec.get("style", "rell"))

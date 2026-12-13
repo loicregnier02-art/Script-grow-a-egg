@@ -1,0 +1,355 @@
+# Labeled texture library (UNSORTED OS RESOURCES)
+
+Named showcase parts (Workspace/Textures/*) and mesh effects. Name tells you what the sheet is.
+
+- Assets/Meshes/Effects/Hit1  `8731728937` 4x4/oneshot/1fps
+- Assets/Meshes/Effects/Hit1  `9448614737` 
+- Assets/Meshes/Effects/Hit1  `8708881616` 
+- Assets/Meshes/Effects/Hit1  `8402270315` 
+- Assets/Meshes/Effects/Hit1  `8030760338` 
+- Assets/Meshes/Effects/Hit1  `9165496243` 4x4/oneshot/1fps
+- Assets/Meshes/Effects/Hit1  `9685043954` 
+- Assets/Meshes/Effects/Hit1  `9685043954` 
+- Assets/Meshes/Effects/Hit1  `8708881616` 
+- Assets/Meshes/Effects/Hit2  `8708881616` 
+- Assets/Meshes/Effects/Hit2  `8030760338` 
+- Assets/Meshes/Effects/Hit2  `9165496243` 4x4/oneshot/1fps
+- Assets/Meshes/Effects/Hit2  `8030760338` 
+- Assets/Meshes/Effects/Hit2  `9685043954` 
+- Assets/Meshes/Effects/Hit2  `9448614737` 
+- Assets/Meshes/Effects/Hit2  `8708881616` 
+- Assets/Meshes/Effects/Hit2  `8708881616` 
+- Assets/Meshes/Effects/Hit2  `8708881616` 
+- Assets/Meshes/Effects/Hit2  `8402270315` 
+- Assets/Meshes/Effects/Hit3  `9688790351` 
+- Assets/Meshes/Effects/Hit3  `9685043954` 
+- Assets/Meshes/Effects/Hit3  `9685043954` 
+- Assets/Meshes/Effects/Hit3  `9448614737` 
+- Assets/Meshes/Effects/Hit3  `8708881616` 
+- Assets/Meshes/Effects/Hit3  `8708881616` 
+- Assets/Meshes/Effects/Hit3  `9448614737` 
+- Assets/Meshes/Effects/Hit3  `8402270315` 
+- Assets/Meshes/Effects/Hit3  `9281308716` 
+- Assets/Meshes/Effects/Hit3  `9802270863` 
+- Assets/Meshes/Effects/Hit3  `9802269879` 
+- Assets/Meshes/Effects/Hit3  `9688769295` 
+- Assets/Meshes/Model  `15740276373` 2x2/random/0fps
+- Assets/Meshes/Model  `15612970009` 
+- Assets/Meshes/Model  `15612970009` 
+- Assets/Meshes/Model  `15755836987` 
+- Assets/Meshes/Model  `15755638596` 
+- Assets/Meshes/Model  `15612970009` 
+- Assets/Meshes/Model  `15426684133` 
+- Assets/Meshes/Model  `15933275229` 
+- Assets/Meshes/Model  `15932920704` 
+- Assets/Meshes/Model  `13366469414` 
+- Assets/Meshes/Model  `15950732546` 
+- Assets/Meshes/Model  `15486083983` 
+- Assets/Meshes/Model  `15620313312` 
+- Assets/Meshes/Model  `16001877312` 
+- Assets/Meshes/Model  `16001866725` 
+- Assets/Meshes/Model  `16007998944` 
+- Assets/Meshes/Model  `16001877312` 
+- Assets/Meshes/Model  `16001866725` 
+- Assets/Meshes/Model  `15612970009` 
+- Assets/Meshes/Model  `15612970009` 
+- Assets/Meshes/Model  `15740276373` 2x2/random/0fps
+- Assets/Meshes/Model  `13548576250` 
+- Assets/Meshes/Model  `16010390262` 
+- Assets/Meshes/Model  `16010204912` 
+- Assets/Meshes/Model  `16010378085` 4x4/oneshot/1fps
+- Assets/Meshes/Model  `16010698693` 4x4/oneshot/1fps
+- Assets/Meshes/Model  `16010690731` 
+- Assets/Meshes/Model  `16010349788` 
+- Assets/Meshes/Model  `16010204912` 
+- Assets/Meshes/Model  `16010661934` 
+- Assets/Meshes/Model  `15740276373` 2x2/random/0fps
+- Assets/Meshes/Model  `16010204912` 
+- Assets/Meshes/Model  `16010223310` 
+- Assets/Meshes/Model  `16010823598` 
+- Assets/Meshes/Model  `16010823598` 
+- Assets/Meshes/Model  `16009266206` 
+- Assets/Meshes/Model  `15612970009` 
+- Assets/Meshes/Model  `15612970009` 
+- Assets/Meshes/Model  `13350500478` 8x8/oneshot/1fps
+- Assets/Meshes/Model  `16009567511` 
+- Assets/Meshes/Model  `16009643467` 
+- Assets/Meshes/Model  `16009151649` 4x4/oneshot/1fps
+- Assets/Meshes/Model  `16009151649` 4x4/oneshot/1fps
+- Textures/Flipbooks/2x2Butterfly  `11362067232` 2x2/oneshot/20fps
+- Textures/Flipbooks/2x2Phoenix  `14475651883` 2x2/oneshot/40fps
+- Textures/Flipbooks/4x4???  `14200879082` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4BloodSplash  `14601007537` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4BubblePop  `9295449811` 4x4/oneshot/20fps
+- Textures/Flipbooks/4x4CartoonShockwave  `13705118182` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Confetti  `11137599166` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Crack  `13783882492` 4x4/oneshot/20fps
+- Textures/Flipbooks/4x4ElectroBall  `12360035207` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Glitch  `12237413962` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4HeartDissolve  `12758468376` 4x4/oneshot/20fps
+- Textures/Flipbooks/4x4HeartLightning  `14431633138` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4KanjiFlipbook  `14990829312` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Lightning  `14366190868` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Lightning  `9732664178` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Lightning  `11862032588` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4LightningStrike  `15923930072` 4x4/oneshot/20fps
+- Textures/Flipbooks/4x4LineDisolve  `16433757077` 4x4/oneshot/20fps
+- Textures/Flipbooks/4x4MagicBurst  `11895782540` 4x4/oneshot/5fps
+- Textures/Flipbooks/4x4MagicBurst  `13582043821` 4x4/oneshot/20fps
+- Textures/Flipbooks/4x4Runes  `11910560348` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4SandAuraThing  `12386017408` 4x4/oneshot/20fps
+- Textures/Flipbooks/4x4Shock  `16651298188` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Slash  `15657359362` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Slash  `10843348496` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Smoke  `14442131728` 4x4/oneshot/20fps
+- Textures/Flipbooks/4x4Smoke  `14709263628` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4SmokeRing  `14709268503` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Soul  `15657357309` 4x4/oneshot/3fps
+- Textures/Flipbooks/4x4Sphere  `14451121834` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4Sphere  `14267547915` 4x4/oneshot/3fps
+- Textures/Flipbooks/4x4Water  `14526168571` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4WaterBubble  `14850580310` 4x4/oneshot/40fps
+- Textures/Flipbooks/4x4WaterRipple  `14709236536` 4x4/oneshot/40fps
+- Textures/Flipbooks/8x8???  `12414215754` 8x8/oneshot/20fps
+- Textures/Flipbooks/8x8Confetti?  `15841621175` 8x8/oneshot/40fps
+- Textures/Flipbooks/8x8Energy  `11446801985` 8x8/oneshot/40fps
+- Textures/Flipbooks/8x8FlameWings  `14776390707` 8x8/oneshot/40fps
+- Textures/Flipbooks/8x8Lightning  `14197086122` 8x8/oneshot/5fps
+- Textures/Flipbooks/8x8MagicAura  `14590103902` 8x8/oneshot/3fps
+- Textures/Flipbooks/8x8PurpleLightning  `14079007947` 8x8/oneshot/40fps
+- Textures/Flipbooks/8x8RealisticFire  `11458438415` 8x8/oneshot/40fps
+- Textures/Flipbooks/8x8Shockwave  `13736910148` 8x8/oneshot/5fps
+- Textures/Flipbooks/8x8Slash  `12390183964` 8x8/oneshot/40fps
+- Textures/Flipbooks/8x8Smoke  `14727016281` 8x8/oneshot/3fps
+- Textures/Flipbooks/8x8Smoke  `11828552375` 8x8/oneshot/40fps
+- Textures/Flipbooks/8x8Spherefx  `14709239500` 8x8/oneshot/40fps
+- Textures/Flipbooks/8x8SpookyFace  `14947864431` 8x8/oneshot/20fps
+- Textures/Flipbooks/8x8Swirl  `14793182993` 8x8/oneshot/3fps
+- Textures/Flipbooks/Burst  `15246593122` 
+- Textures/Flipbooks/FancyCircle  `12873482835` 
+- Textures/Flipbooks/Fate  `12179045702` 
+- Textures/Flipbooks/Lines  `16640652838` 2x2/oneshot/40fps
+- Textures/Flipbooks/MagicCircle  `11902285919` 
+- Textures/Flipbooks/MagicLines  `14475273913` 
+- Textures/Flipbooks/Part  `14066311352` 8x8/oneshot/20fps
+- Textures/Flipbooks/Part  `11941047152` 8x8/oneshot/20fps
+- Textures/Flipbooks/Part  `11447021694` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `14442131728` 4x4/oneshot/20fps
+- Textures/Flipbooks/Part  `14393243408` 4x4/oneshot/20fps
+- Textures/Flipbooks/Part  `12865691168` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `12830011666` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `12865656309` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `13455668887` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `12779603482` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `14842257638` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `15011456461` 4x4/oneshot/20fps
+- Textures/Flipbooks/Part  `12780365055` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `11917388916` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `12683695494` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `15011454473` 4x4/oneshot/20fps
+- Textures/Flipbooks/Part  `15011447462` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `15011441052` 4x4/oneshot/3fps
+- Textures/Flipbooks/Part  `11844017484` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `11846336638` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `11749129449` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `12123878312` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `15011478368` 4x4/oneshot/20fps
+- Textures/Flipbooks/Part  `15011464541` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `14354336687` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `15011474319` 4x4/oneshot/20fps
+- Textures/Flipbooks/Part  `15011471927` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `15011468690` 4x4/oneshot/3fps
+- Textures/Flipbooks/Part  `13233046382` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `13365068138` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `14550142746` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `11794599322` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `13336761812` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `14496415643` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `11515478646` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `12930785601` 2x2/oneshot/40fps
+- Textures/Flipbooks/Part  `11517935503` 4x4/oneshot/3fps
+- Textures/Flipbooks/Part  `12906276200` 4x4/oneshot/5fps
+- Textures/Flipbooks/Part  `14200879082` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `12602224662` 8x8/oneshot/20fps
+- Textures/Flipbooks/Part  `13414392494` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `14471362207` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `13803462600` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `14480839965` 4x4/oneshot/3fps
+- Textures/Flipbooks/Part  `14483718869` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `14394427356` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `13980004222` 4x4/oneshot/20fps
+- Textures/Flipbooks/Part  `11895782540` 4x4/oneshot/5fps
+- Textures/Flipbooks/Part  `14476165199` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `11862032588` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `11861733639` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `12878027420` 8x8/oneshot/3fps
+- Textures/Flipbooks/Part  `12169768457` 8x8/oneshot/40fps
+- Textures/Flipbooks/Part  `11389369395` 4x4/oneshot/20fps
+- Textures/Flipbooks/Part  `13669808632` 4x4/oneshot/40fps
+- Textures/Flipbooks/Part  `14431663347` 4x4/oneshot/5fps
+- Textures/Flipbooks/ScreenFlare  `12105193694` 
+- Textures/Lightning  `16878076248` 4x4/oneshot/1fps
+- Textures/Lightning  `16878096297` 
+- Textures/Lightning  `16892359595` 
+- Textures/Lightning  `16879962690` 4x4/oneshot/1fps
+- Textures/Lightning  `16997086012` 4x4/oneshot/1fps
+- Textures/Lightning  `17006200673` 4x4/oneshot/1fps
+- Textures/Lightning  `16867342570` 4x4/oneshot/1fps
+- Textures/Lightning  `16867347280` 4x4/oneshot/1fps
+- Textures/Lightning  `17005881987` 4x4/oneshot/1fps
+- Textures/Lightning  `17062426399` 4x4/oneshot/1fps
+- Textures/Lightning  `16878181512` 
+- Textures/Misc/Basic Weapon Slashes By DogmathPan  `9181472421` 4x4/oneshot/16fps
+- Textures/Misc/Fire Particles by DogmathPan  `8511527728` 
+- Textures/Misc/Fire Particles by DogmathPan  `9687958728` 4x4/oneshot/1fps
+- Textures/Misc/Fire Particles by DogmathPan  `8599882518` 
+- Textures/Misc/Model  `13712004355` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13887130388` 4x4/loop/1fps
+- Textures/Misc/Model  `13887114225` 
+- Textures/Misc/Model  `13887157156` 
+- Textures/Misc/Model  `12506449597` 
+- Textures/Misc/Model  `14163162698` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14162711722` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14163162698` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14162711722` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13180760354` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14162701953` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14162708907` 4x4/oneshot/1fps
+- Textures/Misc/Model  `11372606236` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14162656592` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14006773822` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14162037963` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14162686582` 4x4/oneshot/1fps
+- Textures/Misc/Model  `11627083142` 8x8/loop/10fps
+- Textures/Misc/Model  `14162683221` 4x4/oneshot/1fps
+- Textures/Misc/Model  `12414215754` 8x8/oneshot/1fps
+- Textures/Misc/Model  `14006234837` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14004722845` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14004145197` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14119169004` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14039691837` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14150560623` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13973467824` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13992224965` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14004151283` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14117827133` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14141676861` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13992220545` 4x4/oneshot/1fps
+- Textures/Misc/Model  `12757089364` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14004739953` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14006737380` 2x2/oneshot/1fps
+- Textures/Misc/Model  `13712007292` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14004161351` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14004727601` 8x8/oneshot/1fps
+- Textures/Misc/Model  `14162698198` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14162694001` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14028720860` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14083067299` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14152768329` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13992214801` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14106669939` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14106674607` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13992202083` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14117822736` 4x4/oneshot/1fps
+- Textures/Misc/Model  `14106379216` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13992197350` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13992190852` 4x4/oneshot/1fps
+- Textures/Misc/Model  `12350056117` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13712002536` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13712001094` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13052525496` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13992057187` 8x8/oneshot/1fps
+- Textures/Misc/Model  `13992066650` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13992083690` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13712000835` 8x8/oneshot/1fps
+- Textures/Misc/Model  `13712003438` 8x8/oneshot/1fps
+- Textures/Misc/Model  `13712003050` 8x8/oneshot/1fps
+- Textures/Misc/Model  `13973332586` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13972837092` 4x4/oneshot/1fps
+- Textures/Misc/Model  `12942158384` 
+- Textures/Misc/Model  `13953700240` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13953717713` 4x4/oneshot/1fps
+- Textures/Misc/Model  `13711999895` 
+- Textures/Misc/Model  `12356442287` 4x4/oneshot/1fps
+- Textures/Misc/Model  `12350056117` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13674360091` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13674360091` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13674360091` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13674360091` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13674360091` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13674360091` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13674360091` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `7845168136` 
+- Textures/Misc/Slash  `7845168136` 
+- Textures/Misc/Slash  `7845168136` 
+- Textures/Misc/Slash  `7845168136` 
+- Textures/Misc/Slash  `13675373197` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13674360091` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13684001601` 
+- Textures/Misc/Slash  `13684001601` 
+- Textures/Misc/Slash  `13684001601` 
+- Textures/Misc/Slash  `13684001601` 
+- Textures/Misc/Slash  `13676340630` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13676697224` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13676697224` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13676697224` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13676697224` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13676697224` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13676697224` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13676340630` 4x4/oneshot/1fps
+- Textures/Misc/Slash  `13683892970` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13683892970` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13683892970` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13683892970` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13683892970` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13683892970` 2x2/oneshot/1fps
+- Textures/Misc/Slash  `13675402560` 
+- Textures/Misc/waterparticles  `9833123440` 
+- Textures/Part  `15440984216` 
+- Textures/Part  `17426661930` 
+- Textures/TESTING AREA/Shield  `7447358016` 
+- Textures/TESTING AREA/Shield  `7447358016` 
+- Textures/TESTING AREA/black star was here  `15124806555` 2x2/oneshot/9999999980506447872fps
+- Textures/TESTING AREA/black star was here  `15098067965` 
+- Textures/TESTING AREA/black star was here  `14762356114` 
+- Textures/TESTING AREA/black star was here  `14762356114` 
+- Textures/TESTING AREA/black star was here  `12159555294` 
+- Textures/TESTING AREA/black star was here  `15124806555` 2x2/oneshot/9999999980506447872fps
+- Textures/TESTING AREA/black star was here  `14986440374` 4x4/oneshot/9999999980506447872fps
+- Textures/TESTING AREA/black star was here  `14986440374` 4x4/oneshot/9999999980506447872fps
+- Textures/TESTING AREA/black star was here  `12159555294` 
+- Textures/TESTING AREA/black star was here  `14762356114` 
+- Textures/TESTING AREA/black star was here  `15020647902` 
+- Textures/TESTING AREA/black star was here  `12425798505` 
+- Textures/TESTING AREA/black star was here  `14010433967` 4x4/oneshot/30fps
+- Textures/TESTING AREA/black star was here  `12425798505` 
+- Textures/TESTING AREA/black star was here  `15269685466` 
+- Textures/Textures i recommend!/Examples/Part  `16511734784` 
+- Textures/Textures i recommend!/Examples/Part  `16924566159` 
+- Textures/Textures i recommend!/Examples/Part  `16924640817` 
+- Textures/Textures i recommend!/Examples/Part  `3052949762` 
+- Textures/Textures i recommend!/Examples/Part  `12403112662` 
+- Textures/Textures i recommend!/Examples/Part  `9499725747` 4x4/oneshot/1fps
+- Textures/Textures i recommend!/Examples/Part  `10365553480` 
+- Textures/Textures i recommend!/Examples/Part  `9499725747` 4x4/oneshot/1fps
+- Textures/Textures i recommend!/Examples/Part  `12403112662` 
+- Textures/Textures i recommend!/Examples/Part  `14590086212` 
+- Textures/Textures i recommend!/Examples/Part  `14590086212` 
+- Textures/Textures i recommend!/Examples/Part/Beams/Beam  `10528782340` 
+- Textures/Textures i recommend!/Examples/Part/Beams/Beam  `13703813488` 
+- Textures/Textures i recommend!/Examples/Part/Beams/Beam  `14952999944` 
+- Textures/Textures i recommend!/Examples/Part/Beams/Beam  `6091474388` 
+- Textures/Textures i recommend!/Examples/Thingies  `14590086212` 
+- Textures/Textures i recommend!/Examples/Thingies  `3052949762` 
+- Textures/Textures i recommend!/Examples/Thingies  `7648565918` 
+- Textures/Textures i recommend!/Examples/Thingies  `18648347460` 
+- Textures/Textures i recommend!/Examples/Thingies  `14590086212` 
+- Textures/Textures i recommend!/Examples/Thingies/Attachment/BEAMS/Beam  `11829306338` 
+- Textures/Textures i recommend!/Examples/Thingies/Attachment/BEAMS/Beam  `14050906710` 
+- Textures/Textures i recommend!/Examples/Thingies/Attachment/BEAMS/Beam  `12191903502` 
+- Textures/Textures i recommend!/Examples/Thingies/Attachment/BEAMS/Beam  `12191903502` 
+- Textures/Textures i recommend!/Examples/Thingies/Attachment/BEAMS/Beam  `6091474388` 
+- Textures/Textures i recommend!/Examples/Thingies/Attachment/BEAMS/Beam  `10528782340` 
+- Textures/Textures i recommend!/Examples/Thingies/Attachment/BEAMS/Beam  `14050828219` 
+- Textures/Textures i recommend!/Examples/Thingies/Attachment/BEAMS/Beam  `13315699616` 
+- Textures/Textures i recommend!/Examples/Thingies/Attachment/BEAMS/Beam  `12191903502` 

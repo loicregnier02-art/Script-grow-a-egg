@@ -1,5 +1,8 @@
 # VFX anime / battlegrounds
 
+> Pour un effet construit dans Studio (Studio MCP), la méthode est `../vfx-pro/VFX.md` (lis `../vfx-pro/LESSONS.md`
+> d'abord). Ce fichier reste valable pour le kit `luau/VFX.luau` et les textures `vfx_textures.py`.
+
 Regarde d'abord `images/ref_vfx_ultimate_frames.jpg`, `images/ref_anim_r6_boxing_sheet.jpg` (vent blanc, impact
 frames blancs), `images/ref_anim_vfx_sheet_2.jpg`, `images/ref_anim_vfx_sheet_3.jpg`, et l'anti-référence
 `images/antiref_bad_output_sheet.jpg`.
