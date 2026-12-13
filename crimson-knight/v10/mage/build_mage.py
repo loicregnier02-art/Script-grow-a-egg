@@ -6,16 +6,14 @@
 #     sheet's own coat-front panel, sleeves pushed up below the elbow (bare forearms, photo), hood lying on the back;
 #   - slim trousers with their own front / back / side panels; modelled high-top sneakers (Izuku add_shoes method)
 #     on flat patches of the sheet's sneaker drawing;
-#   - hair modelled in Blender (anime-hair.md, PyroDev): mage_hair.py + painted atlas paint_hair.py;
-#   - painted face decal: paint_face.py.
+#   - head (hair + face): the skill's anime head generator, run after this build (make_head.sh + head.json).
 # Rig space: studs, Z up, front -Y, torso z 0..2, legs z -2..0, head z 1.9..3.1. Front view: screen-right = +X.
 # Run: blender -b --factory-startup --python build_mage.py   (Blender 5.x: the skill's .blend files are 5.x)
-import bpy, bmesh, math, sys, os, subprocess, numpy as np
+import bpy, bmesh, math, os, numpy as np
 from mathutils import Matrix, Vector
 D = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/") + "/"
 SKILL = os.environ.get("R6_SKILL_DIR", os.path.expanduser("~/.claude/skills/roblox-character-modeling")).replace("\\", "/") + "/"
 SRC = SKILL + "assets/naruto_cel_paint.blend"
-PY = os.environ.get("R6_PYTHON", sys.executable if "python" in os.path.basename(sys.executable) else "python3")
 bpy.ops.wm.open_mainfile(filepath=SKILL + "assets/standard_r6_rigged.blend")
 bpy.data.objects["Sketchfab_model"].rotation_euler[0] = math.radians(90)
 ico = bpy.data.objects.get("Icosphere")
@@ -256,33 +254,8 @@ for p in hme.polygons:
 hme.flip_normals() if sum((p.normal.y for p in hme.polygons)) < 0 else None   # outer face out (else the lining shows)
 attach(hood, "Torso_00"); O["Coat_Hood"] = hood
 
-# ---------- hair: modelled (anime-hair.md): cap fitted on the real head + triangle-section locks; painted atlas ----------
-sys.path.insert(0, D); import mage_hair as MH
-hair_png = D + "references/hair_atlas.png"
-subprocess.run([PY, "-I", D + "paint_hair.py", hair_png], check=True)
-hd = MH.Head(MH.head_bvh(HEAD, ARM)); hcap = MH.build_cap(hd); hlocks = MH.build_locks(hd)
-bpy.ops.object.select_all(action='DESELECT'); hcap.select_set(True); hlocks.select_set(True)
-bpy.context.view_layer.objects.active = hlocks; bpy.ops.object.join(); hair = hlocks; hair.name = "Hair"
-attach(hair, "Head_01"); O["Hair"] = hair
-
-# ---------- face: painted decal on a thin curved shell in front of the round head ----------
-face_png = D + "references/face.png"
-subprocess.run([PY, "-I", D + "paint_face.py", face_png], check=True)
-fv, ff = [], []; NA, NZ = 12, 6
-for j in range(NZ + 1):
-    for i in range(NA + 1):
-        a = math.radians(-62 + 124 * i / NA); z = 2.0 + 1.0 * j / NZ
-        fv.append((math.sin(a) * 0.606, -math.cos(a) * 0.606, z))
-for j in range(NZ):
-    for i in range(NA): ff.append((j * (NA + 1) + i, j * (NA + 1) + i + 1, (j + 1) * (NA + 1) + i + 1, (j + 1) * (NA + 1) + i))
-fme = bpy.data.meshes.new("Face"); fme.from_pydata(fv, [], ff); fme.update()
-face = bpy.data.objects.new("Face", fme); bpy.context.scene.collection.objects.link(face)
-fuv = fme.uv_layers.new(name="SheetUV")
-for p in fme.polygons:
-    for li in p.loop_indices:
-        vi = fme.loops[li].vertex_index; fuv.data[li].uv = ((vi % (NA + 1)) / NA, (vi // (NA + 1)) / NZ)
-    p.use_smooth = True
-attach(face, "Head_01")
+# ---------- head: NOT built here. The skill's anime head generator (roblox-game-studio anime-r6/tools) adds the
+# modelled hair + painted face on the saved .blend afterwards: see make_head.sh and head.json (v3).
 
 # ---------- materials: sheet -> Emission (flat, unlit), Principled wired for export ----------
 def sheet_mat(name, image, alpha=False):
@@ -310,12 +283,9 @@ def flat(name, rgb):
     e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = c
     nt.links.new(e.outputs[0], nt.nodes["Material Output"].inputs["Surface"]); return m
 mat = sheet_mat("Mage_Sheet", img)
-himg = bpy.data.images.load(hair_png); himg.pack(); hmat = sheet_mat("Mage_Hair", himg)
-fimg = bpy.data.images.load(face_png); fimg.pack(); fmat = sheet_mat("Mage_Face", fimg, alpha=True)
 lining = flat("Coat_Lining", LINING_RGB)
 for n, ob in O.items():
-    ob.data.materials.clear(); ob.data.materials.append(hmat if n == "Hair" else mat); ob.visible_shadow = False
-face.data.materials.append(fmat); face.visible_shadow = False
+    ob.data.materials.clear(); ob.data.materials.append(mat); ob.visible_shadow = False
 for md in J.modifiers:                                           # Roblox MeshPart limit 20k tris: the solidified coat at
     if md.type == 'SUBSURF':                                     # subdivision 2 was 33k, at 1 it is well under
         md.levels = 1; md.render_levels = 1

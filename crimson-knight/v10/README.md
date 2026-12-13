@@ -19,13 +19,13 @@ Les deux personnages ont été refaits entièrement avec le skill `roblox-charac
 ## Mage d'ombre (`mage/`)
 | Fichier | Rôle |
 |---|---|
-| `references/character-photo.jpg` | photo de départ |
+| `references/character-photo.jpg`, `references/character-photo-2.jpg` | photos de départ (la 2e : manteau à capuche ouvert, t-shirt blanc, cheveux en bataille) |
 | `references/clothing-sheet.png` (+ `-padded`) | planche Higgsfield v10 |
-| `build_mage.py` | build complet (sauvegarde `build_mage.v1.bak.py`) |
-| `mage_hair.py`, `paint_hair.py` | cheveux modélisés (calotte + mèches à section triangulaire) et leur atlas peint |
-| `paint_face.py` → `references/face.png` | visage peint (yeux en amande, iris bleu-gris, sourcils fins) |
+| `build_mage.py` | tenue seule (sauvegardes `build_mage.v1.bak.py`, `build_mage.v2.bak.py`) |
+| `head.json`, `make_head.sh` | tête v3 : générateur de tête anime du skill `roblox-game-studio` (cheveux + visage) |
+| `mage_hair.v2.bak.py`, `paint_hair.v2.bak.py`, `paint_face.v2.bak.py` | ancienne tête v2 (sauvegardes, plus utilisées) |
 | `r6_mage.blend / .glb / .fbx` | modèle et exports |
-| `preview/v4_all.png`, `preview/check_limbs.png`, `sweep/sweep_sheet.png` | rendu, test de pose, sweep |
+| `preview/v5_all.png`, `preview/check_limbs.png`, `sweep/sweep_sheet.png`, `headcheck/`, `headcheck_mag/` | rendu, test de pose, sweep, contrôle de la tête (9 vues) et test magenta du cuir chevelu |
 
 Contenu du modèle :
 - long manteau ouvert jusqu'au mollet, avec doublure sombre ;
@@ -33,12 +33,19 @@ Contenu du modèle :
 - manches remontées sous le coude, avec les avant-bras nus ;
 - capuche posée dans le dos ;
 - pantalon slim avec ses propres panneaux avant, arrière et côtés ;
-- baskets montantes modélisées, couleurs prises sur le dessin de la planche.
+- baskets montantes modélisées, couleurs prises sur le dessin de la planche ;
+- tête v3, faite avec le générateur de tête anime (style RELL Seas, round 13) du skill `roblox-game-studio` :
+  - coupe : preset `short`, raie côté écran droit, frange sur le front, bleu nuit `#272b3b`, volume 1,1 ;
+  - 11 mèches ajoutées dans `head.json` (`locks`) : 9 épis sur le dessus, rejetés vers l'arrière et décollés (`lift`),
+    et 2 mèches qui rebiquent au-dessus des oreilles, pour le désordre de la photo au lieu d'un casque lisse ;
+  - yeux : forme `sharp`, cils masculins, iris bleu-gris `#4a5f8e`, paupière à 0,38, sourcils `stern`, bouche neutre ;
+  - contrôles : 9 vues (`headcheck/`) et test magenta sans cuir chevelu visible (`headcheck_mag/`).
 
 Chiffres :
-- triangles évalués : 80 794 au total, maillage le plus lourd 19 520 (une manche) ;
+- triangles évalués : 91 922 au total (cheveux : 16 566), maillage le plus lourd 19 520 (une manche) ;
 - le manteau passe de 33 472 à 8 544 triangles une fois sa subdivision réglée à 1 ;
-- 39 maillages, images intégrées au .blend, armature `Object_4` à 12 os.
+- 39 maillages, images intégrées au .blend, armature `Object_4` à 12 os ;
+- test de pose (bras et jambes levés) réussi : les cheveux et le visage suivent l'os de la tête.
 
 ## Chevalier écarlate (`knight/`)
 | Fichier | Rôle |
@@ -112,6 +119,7 @@ Limites propres à ce personnage :
 ```
 python -I ~/.claude/skills/roblox-character-modeling/tools/pad_sheet.py <perso>/references/clothing-sheet.png
 (cd swordswoman && ./make_head.sh)                             # épéiste : tête v3, après build_swordswoman.py
+(cd mage && ./make_head.sh)                                    # mage : tête v3, après build_mage.py (SKIP_CHECK=1 pour sauter les 2 x 9 vues)
 blender -b --factory-startup --python mage/build_mage.py        # ou knight/build_knight.py, swordswoman/build_swordswoman.py
 blender -b --factory-startup --python ~/.claude/skills/roblox-character-modeling/tools/join_sweep.py -- <perso>/r6_<nom>.blend <perso>/sweep
 blender -b --factory-startup --python ~/.claude/skills/roblox-character-modeling/tools/render_eevee.py -- <perso>/r6_<nom>.blend <perso>/preview/v4
