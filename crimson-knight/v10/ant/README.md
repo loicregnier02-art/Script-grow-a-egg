@@ -88,6 +88,6 @@ blender -b --factory-startup --python ant/build_ant.py
   - deux longues ailes lilas, du haut du dos jusqu'aux genoux.
 - Retiré (absent de la planche) : pointes d'épaulières, lames, griffes, pieds d'oiseau, pagne.
 - Sorties : `r6_ant_v5.blend/.glb/.fbx`, `preview/v5_*`, `preview/v5_check_pose_*`, `sweep_v5/`.
-- 19 pièces, 82 080 triangles ; la plus lourde est la manche, à 19 520 triangles (sous 20k).
+- 19 pièces, **19 080 triangles pour tout le personnage** (budget 20k). Les coques Cel Paint sont réduites de 78 720 à 15 720 triangles : 1 subdivision au lieu de 2, puis une décimation symétrique figée dans le maillage (`BUDGET` dans `build_ant_v5.py`). L'ancienne version est sauvegardée dans `build_ant_v5.v1.bak.py`.
 - Test des membres : OK.
 - Écrit, non testé dans Studio.

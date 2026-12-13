@@ -87,6 +87,28 @@ def map_piece(name):
             uvs.append(uv)
         for li, uv in zip(p.loop_indices, uvs): uvl.data[li].uv = uv
     uvl.active = True; uvl.active_render = True
+# ---------- triangle budget: the whole character <= 20,000 triangles (body shells ~16k, the rest ~3.4k) ----------
+BUDGET = {"Cloth_Jacket": 4200, "Cloth_Sleeve_Left": 2900, "Cloth_Sleeve_Right": 2900, "Cloth_Pants_Left": 2900, "Cloth_Pants_Right": 2900}
+def evaluated_tris(ob):
+    dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh()
+    t = sum(len(p.vertices) - 2 for p in me.polygons); ob.evaluated_get(dg).to_mesh_clear(); return t
+def decimate(ob, target):
+    """Bake the Cel Paint subdivision (1 level instead of 2) + a symmetric collapse into the mesh, at about `target` tris."""
+    arms = [m for m in ob.modifiers if m.type == 'ARMATURE']
+    for m in arms: m.show_viewport = False                      # bake the rest shape, not the posed one
+    for m in ob.modifiers:
+        if m.type == 'SUBSURF': m.levels = m.render_levels = 1
+    tris = evaluated_tris(ob)
+    if tris > target:
+        d = ob.modifiers.new("Decimate", 'DECIMATE'); d.decimate_type = 'COLLAPSE'; d.ratio = target / tris
+        d.use_symmetry = ob.name == "Cloth_Jacket"; d.symmetry_axis = 'X'; d.use_collapse_triangulate = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    old = ob.data; ob.data = me
+    for m in [m for m in ob.modifiers if m.type in ('SUBSURF', 'DECIMATE')]: ob.modifiers.remove(m)
+    if old.users == 0: bpy.data.meshes.remove(old)
+    for m in arms: m.show_viewport = True
+for n, t in BUDGET.items(): decimate(S[n], t)
 for n in TAKE: map_piece(n)
 
 def unlit(name, image=None, rgb=None):
