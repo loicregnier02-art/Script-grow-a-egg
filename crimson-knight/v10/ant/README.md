@@ -77,3 +77,17 @@ blender -b --factory-startup --python ant/build_ant.py
 - 68 pièces, 89 048 triangles ; la plus lourde est la manche, à 19 520 triangles (sous 20k).
 - Test des membres : OK.
 - Écrit, non testé dans Studio.
+
+## v5 — d'après la planche de personnage de l'utilisateur (`references/character-sheet.png`)
+
+- `make_sheet_concept.py` découpe les vues de face, de profil et de dos de la planche en 12 panneaux (torse, bras, jambes). Le fond et les ailes dessinées par-dessus le corps sont remplis avec la chitine la plus proche ; les reflets rouges des bras sont gardés. Résultat : `references/clothing-sheet-v5.png` et `.json`.
+- `build_ant_v5.py` (méthode Ominia) :
+  - silhouette R6 en blocs comme sur la planche : coques Cel Paint sur les blocs R6, chaque face prenant la vue qu'elle regarde ;
+  - tête d'insecte noire avec les yeux rouges lumineux en V ;
+  - antennes segmentées coudées ;
+  - deux longues ailes lilas, du haut du dos jusqu'aux genoux.
+- Retiré (absent de la planche) : pointes d'épaulières, lames, griffes, pieds d'oiseau, pagne.
+- Sorties : `r6_ant_v5.blend/.glb/.fbx`, `preview/v5_*`, `preview/v5_check_pose_*`, `sweep_v5/`.
+- 19 pièces, 82 080 triangles ; la plus lourde est la manche, à 19 520 triangles (sous 20k).
+- Test des membres : OK.
+- Écrit, non testé dans Studio.

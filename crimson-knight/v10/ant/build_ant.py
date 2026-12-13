@@ -37,6 +37,7 @@ OMINIA = bool(os.environ.get("ANT_OMINIA"))
 SKIP = {"Torso_Shell", "Torso_PecL", "Torso_PecR", "Torso_Collar", "Torso_Waist"} | {f"Torso_Ab{s}{i}" for s in "LR" for i in range(3)} | \
        {f"{k}{s}_{p}" for s in "LR" for k, p in (("Arm", "Shell"), ("Arm", "Guard"), ("Arm", "Upper"), ("Leg", "Shell"), ("Leg", "Thigh"),
                                                     ("Leg", "Knee"), ("Leg", "ShinKeel"))} if OMINIA else set()
+SKIP_PREFIX = tuple(x for x in os.environ.get("ANT_SKIP_EXTRA", "").split(",") if x)   # more pieces to drop (name prefixes)
 V = Vector
 
 # ---------------------------------------------------------------- cel ramp atlas (lighting baked into the texture)
@@ -114,7 +115,7 @@ TMP = bpy.data.materials.new("tmp")
 KEY = V((-.45, -.72, .55)).normalized(); RIM = V((.55, .6, .35)).normalized()
 def finish(ob, group, kind, extra_light=0.0):
     """Apply modifiers, give every face a ramp UV from its normal (key light + a little back rim), parent to bone."""
-    if ob.name in SKIP:
+    if ob.name in SKIP or (SKIP_PREFIX and ob.name.startswith(SKIP_PREFIX)):
         me = ob.data; bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); return None
     smooth = any(m.type == 'SUBSURF' for m in ob.modifiers)       # shells: smooth cel bands; spikes/plates: facets
     dg = bpy.context.evaluated_depsgraph_get()
