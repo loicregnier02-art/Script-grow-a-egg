@@ -1,6 +1,6 @@
 ---
 name: roblox-game-studio
-description: Build complete Roblox games end to end - Luau scripting, map building, stylized 3D models and creature mounts made in Blender, R6/R15 animations, anime/battlegrounds-style VFX (layered particle effects built and checked in Studio: hits, slashes, explosions, projectiles, auras, flipbooks), SFX, UI, data saving and publishing. Use when the user asks to create, extend or polish a Roblox game or any Roblox asset (jeu Roblox, script Luau, map, modèle 3D, monture, pet, personnage R6 / anime, personnage d'après une photo ("make this R6", "fais-le en R6"), tenue projetée depuis une planche, armure, cheveux, animation de combat R6, cinématique, invocation, VFX, effets, SFX, sons, Blender, Rojo, Roblox Studio).
+description: Build complete Roblox games end to end - Luau scripting, map building, stylized 3D models and creature mounts made in Blender, R6/R15 animations, anime/battlegrounds-style VFX (layered particle effects built and checked in Studio: hits, slashes, explosions, projectiles, auras, flipbooks), SFX, UI, data saving and publishing; plus D4Seven's gamedev kit (walk/run cycles with numeric gates, combat camera rules, lighting pass, stylised buildings, VFX capture metrics, Studio plugins, project setup, Gemini video study). Use when the user asks to create, extend or polish a Roblox game or any Roblox asset (jeu Roblox, script Luau, map, modèle 3D, monture, pet, personnage R6 / anime, personnage d'après une photo ("make this R6", "fais-le en R6"), tenue projetée depuis une planche, armure, cheveux, animation de combat R6, cinématique, invocation, VFX, effets, SFX, sons, Blender, Rojo, Roblox Studio, walk cycle / marche / course, caméra de combat, hit-stop, éclairage / lighting, maison / bâtiment stylisé, plugins Studio, setup de projet).
 ---
 
 # Roblox Game Studio
@@ -35,6 +35,7 @@ Chaque ligne écrite coûte du quota. Avant d'écrire un fichier, vérifie qu'il
 | **`anime-r6/`** (pipeline **Ominia**, fusionné depuis le skill `roblox-character-modeling`) | **personnage anime d'après une photo** : planche de vêtements ChatGPT (templates), tenue Cel Paint projetée sur le rig R6 standard, chaussures modélisées, cheveux/visage générés (`anime_head.py` + `anime_face.py`, relus par `head_check.py`) ou du catalogue via Studio, **join sweep** (25 gros plans de chaque jonction), rendu 4 vues, export `.glb` + `.fbx` ; exemples complets `luffy/` et `izuku/` ; coffre de notes `ominia/` (PyroDev, Chefo 3D) | `anime-r6/OMINIA.md` |
 | **`vfx-pro/`** (skill **roblox-vfx** fusionné, RoClicks / Roqer, MIT) | **VFX construits dans Studio comme un pro** : couches de ParticleEmitters (15-30) à textures/flipbooks dessinés en numpy, une horloge d'émission par attributs (`Emit.luau`), `Build.luau` (JSON → instances), `Capture.luau` (figer 4-6 moments et vérifier), `Shapes.luau` (croissants, anneaux, dômes), `LESSONS.md` + base de connaissances mesurée (combat, auras, particules UI), agents `vfx-builder` / `vfx-qa` | `vfx-pro/VFX.md` |
 | **`anime-r6/FICHE.md`** + `anime-r6/fiche/` | **fiche de style illustrée** (Megumin / Rudeus / Regalia, Broly, Zero) : 3 passes, bords modélisés vs plis peints, cheveux de la silhouette vers l'intérieur, diagnostic magenta, visage sans cheveux, regard à 2 distances, 3 révisions minimum, contrôle de livraison | à lire pour TOUT perso anime R6 |
+| **`gamedev-kit/`** (kit **roblox-ai-gamedev-kit** de D4Seven, MIT) | 8 mini-guides + outils : `walk-cycle` (marche/course qui ne glisse pas + `walk_gates.py`), `combat-camera` (hit-stop, shake, impact frames), `roblox-lighting-pass` (27 interrupteurs A/B + `lighting_pass.luau`, skybox depuis un 360), `stylized-buildings` (`house_kit.py` Blender), `vfx-capture-metrics` (mesures chiffrées d'un VFX vs plaque propre), `studio-plugins`, `roblox-ai-project-setup`, `gemini-watch` ; + `LIBRARY.md` (76 outils notés) | `gamedev-kit/README.md` |
 | `scripts/blender/rbx_blender.py` | kit : `blob/limb/prim/spikes/painted/finalize/bake_painted/rig/key_pose/export_fbx/preview` | importé par tes scripts Blender |
 | `scripts/blender/rbx_r6kit.py` + `assets/r6_base.glb` | **personnages modélisés PAR-DESSUS l'avatar R6 de base** (workflow de l'utilisateur) : vêtements-coques `cloth`, **vêtements RELL `coat_skirt` (pans longs), `mantle` (manteau sur les épaules), `fur_collar`, `wide_hat`, `sash_wrap`**, cols/boutons/bretelles/ceinture à poches/écharpe, plaques d'armure nettes `face_plate`/`band`/`angular_helm`, cheveux mèche par mèche `spiky/bangs/flowing/braid` ; peinture cel-shading `toon()` | voir `references/characters.md` |
 | `scripts/blender/rbx_hair.py` | **cheveux sculptés** (style RELL Seas) : `hairdo` (`long`/`slick`+queue/`messy`/`swept`/`short`), `beard_locks`, `hair_mat` (fibres peintes, reflet), `comb`+`lock` pour du sur-mesure ; texture "Hair" dédiée | importé par tes scripts Blender |
@@ -118,6 +119,30 @@ Règles fusionnées :
 - Agents optionnels : copier `vfx-pro/agents/vfx-builder.md` et `vfx-qa.md` dans `~/.claude/agents/`.
 - Licence : MIT (RoClicks ; adapté du skill de Roqer, TabooHarmony) — garder `vfx-pro/LICENSE*`.
 
+
+## Kit D4Seven (gamedev-kit) — aiguillage
+
+Chaque dossier de `gamedev-kit/` est un ancien skill autonome : lis son `GUIDE.md` (son `README.md` dit ce qu'il faut).
+Ces guides sont des **outils dans la route de ce skill**, jamais une route concurrente : quand ils divergent,
+les règles de ce SKILL.md, d'`anime-r6/` et de `vfx-pro/` gagnent (et les règles du projet de l'utilisateur gagnent sur tout).
+- **Marche / course / sprint** ("ça glisse", "ça tremble") → `gamedev-kit/walk-cycle/GUIDE.md` ; valider avec
+  `python3 gamedev-kit/walk-cycle/walk_gates.py clip.json` (exit 1 = FAIL). Les anims de combat restent dans `rbx_anim.py`.
+- **Caméra de combat** (hit-stop, shake, impact frames, finisher, ultime) → `gamedev-kit/combat-camera/GUIDE.md`.
+- **Lumière / matériaux PBR "plats" / plan vitrine** → `references/lighting-look.md` + `luau/Look` d'abord (look RELL),
+  puis `gamedev-kit/roblox-lighting-pass/GUIDE.md` pour les étapes A/B (`scripts/lighting_pass.luau`, snapshot réversible ;
+  `scripts/panorama_to_skybox.py` pour une skybox maison).
+- **Maison, boutique, tour, stand** → `gamedev-kit/stylized-buildings/GUIDE.md` + `scripts/house_kit.py`
+  (`blender -b --factory-startup -P house_kit.py -- --selftest`), avec `references/building.md`.
+- **Noter un VFX en chiffres** (couverture, contraste au sol, blanc brûlé, flashs/s) → `gamedev-kit/vfx-capture-metrics/`
+  (plaque propre + plan avec effet ; scripts vidéo = ffmpeg). Complète `Capture.luau` de `vfx-pro`, ne le remplace pas.
+- **Plugins Studio** (SineVFX, Arc, VFX Forge, Eclipse Animator, Rojo, Gen3d) → `gamedev-kit/studio-plugins/GUIDE.md`.
+- **Nouveau projet** (dossier, prompt de jeu en 12 parties, clés hors git) → `gamedev-kit/roblox-ai-project-setup/GUIDE.md`.
+- **Étudier une vidéo YouTube** → `gamedev-kit/gemini-watch/GUIDE.md` : il faut **Claude in Chrome** + le compte Google
+  de l'utilisateur (AI Studio) ; impossible sans navigateur. Toujours vérifier ses affirmations sur de vraies frames
+  (`vfx-pro/scripts/clip_frames.py`).
+- **Choisir un outil externe** → `gamedev-kit/LIBRARY.md` (✅ prouvé / 🟡 essayé / ⚪ pas testé ; vérifier licence et prix).
+- Licence : MIT (D4Seven) — garder `gamedev-kit/LICENSE`.
+
 ## Direction artistique (transversale)
 
 Cible : action-RPG Roblox en **réalisme stylisé anime**, finition inspirée de **RELL Seas** (persos R6 aux vêtements
@@ -142,7 +167,7 @@ plante sur `libEGL`/`numpy` : `apt-get install -y libegl1 libgl1 python3-numpy`.
 4. **Assets** dans cet ordre, chacun vérifié visuellement avant export :
    - modèles/montures/props : `references/models-blender.md`
    - personnages style anime : **`anime-r6/FICHE.md` (toujours)** + d'après une image → `anime-r6/OMINIA.md`, original → `references/characters.md`
-   - animations : `references/animation.md`
+   - animations : `references/animation.md` (marche/course : `gamedev-kit/walk-cycle/GUIDE.md` ; caméra de combat : `gamedev-kit/combat-camera/GUIDE.md`)
    - VFX : `vfx-pro/VFX.md` + `vfx-pro/LESSONS.md` (dans Studio), sinon `references/vfx.md` ; SFX : `references/sfx.md`
    - map, **ville complète** (`CityGen`), lumière, ambiance : `references/building.md`
    - **lumière et look RELL** (presets, lumières de cinéma, contrôle anti-teinte) : `references/lighting-look.md`
