@@ -2,8 +2,9 @@
 # (roblox-character-modeling): standard R6 rig + the skill's Cel Paint shells as bare olive skin + the sheet
 # (references/clothing-sheet.png, painted by make_sheet.py) projected panel by panel; modelled parts on top
 # (skill rule: shoes, heads and hard add-ons are modelled), cel-shaded with a baked ramp (celkit.py):
-#   - tall pointed white bone mask with dark spots over the top of the head, glowing orange eyes, long hooked
-#     nose, wide laughing mouth with fangs (face decal), long pointed ears with dark spots and green earrings;
+#   - a big pointed bone worn as a helmet (hood open on the face, dark marks), glowing orange eyes, bony nose
+#     ridge, tall open laughing mouth (face decal) with modelled canines and a pointed chin; muscles painted on the sheet;
+#     long pointed ears with dark spots and green earrings;
 #   - long messy dark purple hair down to the thighs, a few spiky strands sticking out;
 #   - brown shaggy mantle open on the chest, three rows of hanging fringe;
 #   - bone necklace with two small white skulls and bone fragments;
@@ -32,7 +33,7 @@ O = {}; TMP = bpy.data.materials.new("tmp_goblin"); rnd = random.Random(9)
 RAMPS = {
     "skin":  [(0, "#3e4a1c"), (.42, "#5f6e2a"), (.62, "#8a9a3a"), (.85, "#a8b84e"), (.96, "#c4d06a")],
     "bone":  [(0, "#7c7a70"), (.4, "#aeaba0"), (.62, "#d6d3c8"), (.84, "#eeece4"), (.95, "#fbfaf6")],
-    "spot":  [(0, "#1e1c18"), (.6, "#2e2a24")],
+    "spot":  [(0, "#2e2c26"), (.6, "#46423a")],
     "glow":  [(0, "#ff5a22"), (.5, "#ff9a50")],
     "hair":  [(0, "#16101f"), (.4, "#241b36"), (.65, "#382b4e"), (.86, "#4e3f6c"), (.96, "#66558a")],
     "cloth": [(0, "#2e2014"), (.42, "#4a3422"), (.66, "#644a30"), (.88, "#7e6040")],
@@ -94,7 +95,7 @@ stretch_below(S["Cloth_Jacket"].data, 0.45, -0.1)                # bare torso do
 for n in ("Cloth_Sleeve_Left", "Cloth_Sleeve_Right"): stretch_below(S[n].data, 0.7, -0.02)
 for n in ("Cloth_Pants_Left", "Cloth_Pants_Right"): stretch_below(S[n].data, -0.2, -1.82)   # into the feet
 
-BUDGET = {"Cloth_Jacket": 2000, "Cloth_Sleeve_Left": 1200, "Cloth_Sleeve_Right": 1200, "Cloth_Pants_Left": 1000, "Cloth_Pants_Right": 1000}
+BUDGET = {"Cloth_Jacket": 1800, "Cloth_Sleeve_Left": 1000, "Cloth_Sleeve_Right": 1000, "Cloth_Pants_Left": 900, "Cloth_Pants_Right": 900}
 def evaluated_tris(ob):
     dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh()
     t = sum(len(p.vertices) - 2 for p in me.polygons); ob.evaluated_get(dg).to_mesh_clear(); return t
@@ -169,20 +170,45 @@ for li, uv in zip(range(4), ((0, 0), (1, 0), (1, 1), (0, 1))): uvl.data[li].uv =
 fimg = bpy.data.images.load(D + "references/face.png"); fimg.pack()
 me.materials.append(K.tex_mat("Goblin_Face", fimg, clip=True))
 face = bpy.data.objects.new("Face", me); bpy.context.scene.collection.objects.link(face); K.attach(face, "Head_01"); O["Face"] = face
-# long hooked nose between the eyes
-horn("Nose", (0, -.6, 2.72), (0, -.86, 2.58), (0, -.8, 2.36), .085, "Head_01", "skin", n=7, sides=8, flat=.9)
-# tall pointed bone mask over the top of the head, point between the eyes, dark spots
-mask = K.shell("Mask", [(2.8, .67, .7, .67), (3.05, .66, .7, .66), (3.3, .5, .55, .48, -.02), (3.55, .3, .34, .28, -.05),
-                        (3.8, .12, .14, .1, -.08), (3.97, 0, 0, 0, -.1)], sides=24, power=2.2, close_bot=False)
+# bony triangular nose ridge from under the hood down to the upper lip
+horn("Nose", (0, -.6, 2.86), (0, -.84, 2.68), (0, -.8, 2.47), .11, "Head_01", "skin", n=8, sides=8, flat=.85)
+# modelled canines over the decal's, pointed chin under the mouth
+for sg, sx in ((1, "L"), (-1, "R")):
+    horn(f"Fang{sx}_Up", (sg * .22, -.6, 2.42), (sg * .22, -.64, 2.34), (sg * .23, -.635, 2.26), .04, "Head_01", "bone", n=5, sides=6)
+    horn(f"Fang{sx}_Low", (sg * .2, -.6, 2.03), (sg * .2, -.635, 2.09), (sg * .21, -.63, 2.15), .032, "Head_01", "bone", n=5, sides=6)
+fin(K.wedge("Chin", [(-.42, -.6, 2.0), (.42, -.6, 2.0), (.12, -.62, 1.86), (0, -.63, 1.76), (-.12, -.62, 1.86)], .08), "Head_01", "skin", -.1)
+# bone helmet: a big pointed bone worn as a hood over the head, open on the face, thick rim, irregular dark marks
+HS = [(2.0, .68, .71, .72), (2.4, .71, .74, .74), (2.8, .71, .76, .74), (3.1, .63, .7, .66), (3.35, .49, .56, .5, -.02),
+      (3.6, .31, .38, .3, -.05), (3.85, .14, .18, .12, -.09), (4.08, 0, 0, 0, -.14)]
+def smooth_secs(secs, k=2):                                         # extra in-between rings (Catmull-Rom), no subdivision
+    out = []; pad = [secs[0]] + secs + [secs[-1]]
+    for i in range(len(secs) - 1):
+        a, b, c, d = [list(x) + [0.0] * (5 - len(x)) for x in pad[i:i + 4]]
+        for j in range(k):
+            t = j / k; out.append(tuple(.5 * (2 * b[m] + (-a[m] + c[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t
+                                              + (-a[m] + 3 * b[m] - 3 * c[m] + d[m]) * t ** 3) for m in range(5)))
+    return out + [secs[-1]]
+hood = K.shell("Mask", smooth_secs(HS), sides=36, power=2.2, close_bot=False, subdiv=0)
+K.freeze(hood); bm = bmesh.new(); bm.from_mesh(hood.data)
+def in_face(c): return c.y < -.25 and abs(c.x) < .54 and c.z < 2.88 + .1 * abs(c.x) / .54
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if in_face(f.calc_center_median())], context='FACES'); bm.to_mesh(hood.data); bm.free()
+sol = hood.modifiers.new("sol", 'SOLIDIFY'); sol.thickness = .06; sol.use_rim = True
 from mathutils.bvhtree import BVHTree
-bvh = BVHTree.FromObject(mask, bpy.context.evaluated_depsgraph_get()); spots = []
-for k, (th, z, r) in enumerate([(-30, 3.0, .07), (25, 3.12, .06), (5, 3.42, .055), (-15, 3.62, .045), (60, 2.95, .06), (-70, 3.25, .06),
-                                (95, 3.3, .05), (-110, 2.98, .07), (140, 3.2, .06), (180, 3.0, .07), (-160, 3.45, .05), (40, 3.6, .04)]):
+bvh = BVHTree.FromObject(hood, bpy.context.evaluated_depsgraph_get())
+def blotch(name, c, n, r, k=9):
+    n = V(n).normalized(); up = V((0, 0, 1)) if abs(n.z) < .9 else V((0, 1, 0)); a = up.cross(n).normalized(); b = n.cross(a)
+    pts = [c + (a * math.cos(2 * math.pi * i / k) * 1.3 + b * math.sin(2 * math.pi * i / k) * .8) * r * rnd.uniform(.55, 1.25) for i in range(k)]
+    vs = [tuple(p) for p in pts] + [tuple(p - n * .02) for p in pts]
+    fs = [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, k + i, k + (i + 1) % k, (i + 1) % k) for i in range(k)]
+    ob = plane(name, vs, fs); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(ob.data); bm.free()
+    return fin(ob, "Head_01", "spot")
+for k, (th, z, r) in enumerate([(-38, 3.02, .07), (30, 3.14, .055), (8, 3.45, .05), (-12, 3.7, .04), (62, 2.7, .06), (-66, 3.3, .065),
+                                (90, 3.05, .05), (-95, 2.55, .07), (120, 2.3, .05), (140, 3.25, .06), (180, 2.9, .07), (-150, 2.45, .06),
+                                (-165, 3.5, .05), (45, 3.62, .04), (-120, 2.95, .05), (160, 2.25, .055)]):
     t = math.radians(th); d = V((math.sin(t), -math.cos(t), 0))
     hit, nrm, _, _ = bvh.ray_cast(V((0, 0, z)) + d * 3, -d)
-    if hit: spots.append(fin(K.disc(f"Mask_Spot{k}", hit + nrm * .012, nrm, r, r * .8, .02, 8), "Head_01", "spot"))
-fin(mask, "Head_01", "bone")
-fin(K.wedge("Mask_Point", [(-.42, -.72, 2.98), (.42, -.72, 2.98), (.12, -.735, 2.8), (0, -.74, 2.66), (-.12, -.735, 2.8)], .05), "Head_01", "bone", .05)
+    if hit and hit.xy.dot(d.xy) > 0: blotch(f"Mask_Spot{k}", hit + nrm * .012, nrm, r)
+fin(hood, "Head_01", "bone")
 for sg, sx in ((1, "L"), (-1, "R")):
     # long pointed ears sticking out sideways, dark spots, green earring
     fin(K.wedge(f"Ear{sx}", [(sg * .56, -.2, 2.42), (sg * .58, .16, 2.66), (sg * 1.62, .0, 2.86), (sg * .98, -.12, 2.56)], .07), "Head_01", "skin")
