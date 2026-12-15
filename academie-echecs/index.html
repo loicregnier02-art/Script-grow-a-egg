@@ -278,6 +278,12 @@ body.wide #work{display:none}body:not(.wide) #page{display:none}
 .fb p{margin:2px 0 0;font-size:15px}
 .pfoot.ok .fb p{color:var(--okink)}.pfoot.ko .fb p{color:var(--badink)}
 .lcard{max-width:720px;margin:12px auto}
+.keys li{font-size:19px;font-weight:800;margin:6px 0}
+.trap{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0 76px;padding:12px 16px;border-radius:14px;background:var(--badbg);color:var(--badink);font-weight:700}
+.trap svg{width:24px;height:24px;flex:none}
+@media(max-width:600px){.trap{margin-left:0}}
+.modal .card.sheet{width:min(640px,100%);max-height:85dvh;text-align:left;display:flex;flex-direction:column;gap:14px}
+.sheetb{overflow:auto;text-align:left}
 .coachrow{display:flex;gap:14px;align-items:flex-start}
 .avatar{width:62px;height:62px;border-radius:50%;background:var(--ok);flex:none;position:relative;box-shadow:0 4px 0 var(--okd)}
 .avatar .p{inset:8px}
@@ -643,8 +649,8 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 function warmPuzzles(){const lo=S.pr-450,hi=S.pr-100;let src=P.pool.filter(p=>p[3]>=lo&&p[3]<=hi&&!(p[0] in S.sol));if(src.length<8)src=P.pool.filter(p=>p[3]<=Math.max(900,hi));
  return shuffle(src.slice()).slice(0,8).sort((a,b)=>a[3]-b[3])}
 function lessonPuzzles(n){const l=LS[n-1];const test=new Set(dayPuzzles(l.ex).map(p=>p[0]));const all=poolFor(l.ex.th).filter(p=>!test.has(p[0]));
- let src=all.filter(p=>p[3]>=l.ex.lo-100&&p[3]<=l.ex.lo+(l.ex.hi-l.ex.lo)*.5);if(src.length<6)src=all.slice(0,Math.max(12,src.length));
- return shuffle(src.slice()).slice(0,6).sort((a,b)=>a[3]-b[3])}
+ let src=all.filter(p=>p[3]>=l.ex.lo-100&&p[3]<=l.ex.lo+(l.ex.hi-l.ex.lo)*.5);if(src.length<10)src=all.slice(0,Math.max(20,src.length));
+ return shuffle(src.slice()).slice(0,10).sort((a,b)=>a[3]-b[3])}
 const themeNames=p=>(p[4]||'').split(' ').filter(t=>TH[t]&&!/^mateIn|^(short|long|veryLong|middlegame|endgame|opening|crushing|advantage|master|masterVsMaster|oneMove)$/.test(t)).map(t=>TH[t]).slice(0,2).join(', ');
 function recordPuzzle(p,clean,rate){const first=!(p[0] in S.sol);if(first||clean)S.sol[p[0]]=clean?1:0;
  if(rate&&first){const exp=1/(1+10**((p[3]-S.pr)/400));const K=S.np<30?40:20;S.pr=Math.max(400,Math.min(3000,S.pr+K*((clean?1:0)-exp)));S.np++}
@@ -783,15 +789,17 @@ function lineMe(n,j,d){if(n===17&&d.f===START)return'b';return ME[n+':'+j]||d.f.
 function lineUcis(d){const g=new Chess(d.f);const out=[];for(const s of (d.l||'').split(' ').filter(Boolean)){const mv=g.move(s);if(!mv)break;out.push(mv.from+mv.to+(mv.promotion||''))}return out}
 const side=c=>c==='w'?'Blancs':'Noirs';
 let PL=null;
-function buildSteps(n){const l=LS[n-1];const st=[{k:'intro'}];
- l.sec.forEach(([h,b],i)=>st.push({k:'text',h,b,i}));
+function buildSteps(n){const l=LS[n-1];const st=[{k:'rule'}];
  l.dg.forEach((d,j)=>{const u=lineUcis(d);const me=lineMe(n,j,d);
   if(!u.length)st.push({k:'show',d,me});else if(u.length>24)st.push({k:'watch',d,me,u});
   else if(u.length>=6){st.push({k:'watch',d,me,u});st.push({k:'line',d,me,u,replay:1})}else st.push({k:'line',d,me,u})});
- if(l.att.length)st.push({k:'warn'});
  l.quiz.forEach((q,i)=>st.push({k:'quiz',q,i,ord:shuffle(q.o.map((_,j)=>j))}));
  if(!l.exam&&P){const ps=lessonPuzzles(n);ps.forEach((p,i)=>st.push({k:'pz',p,i,tot:ps.length}))}
- st.push({k:'keys'});return st}
+ return st}
+const first=t=>{const m=String(t).match(/^.*?[.!?](?=\s|$)/);return m?m[0]:t};
+function sheet(l){const box=document.createElement('div');box.className='modal';
+ box.innerHTML=`<div class="card sheet" role="dialog" aria-modal="true" aria-label="Explication"><div class="sheetb">${l.sec.map(([h,b])=>`<h3>${esc(h)}</h3>${b}`).join('')}${l.att.length?`<h3 style="color:var(--badink)">Les pièges</h3><ul>${l.att.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:''}</div><button class="b blue full" type="button" data-a="0">Fermer</button></div>`;
+ box.onclick=e=>{if(e.target===box||e.target.closest('[data-a]'))box.remove()};$('#player').appendChild(box);box.querySelector('button').focus()}
 async function openPlayer(n){closePop();stopGames();setAna(false);document.body.classList.add('noscroll');$('#player').classList.add('on');
  $('#pbody').innerHTML='<div class="lcard"><p class="pload muted">Préparation de la leçon…</p></div>';$('#pfoot').innerHTML='';$('#pfoot').className='pfoot';$('#pbar').style.width='0%';
  const l=LS[n-1];PL={n,l,c:CATS[l.cat],st:[],i:0,hearts:5,good:0,ch:0,qok:0,t0:Date.now(),done:0};hearts();
@@ -812,15 +820,13 @@ function boardStep(sideHtml){const pb=$('#pbody');pb.innerHTML=`<div class="pgri
 function pmsg(t,k){const el=$('#pmsg');if(el){el.textContent=t;el.className='pmsg'+(k?' '+k:'')}}
 function plRender(){const s=plStep();const l=PL.l,c=PL.c;$('#pbar').style.width=(PL.done/PL.st.length*100)+'%';
  const pb=$('#pbody');pb.style.setProperty('--nc',c.c);pb.scrollTop=0;canMove=()=>false;onUser=null;PL.key=null;
- if(s.k==='intro'){const nT=l.sec.length,nE=l.dg.length,nQ=l.quiz.length,nP=PL.st.filter(x=>x.k==='pz').length;
-  pb.innerHTML=`<div class="lcard intro"><span class="tag">${esc(c.t)} · Jour ${PL.n}</span><h1>${esc(l.t)}</h1><p class="lead">${esc(l.s)}</p>
-  ${l.obj.length?`<h3>Ce que tu vas savoir faire</h3><ul class="obj">${l.obj.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`:''}
-  <div class="chips3"><span>${nT} fiche${nT>1?'s':''}</span>${nE?`<span>${nE} exemple${nE>1?'s':''} à jouer</span>`:''}${nQ?`<span>${nQ} question${nQ>1?'s':''}</span>`:''}${nP?`<span>${nP} défis</span>`:''}<span>5 cœurs</span></div>
-  <p class="muted">Chaque erreur coûte un cœur. Sur l'échiquier, c'est toi qui joues : glisse ou clique les pièces.</p></div>`;
+ if(s.k==='intro'){const nE=l.dg.length,nQ=l.quiz.length,nP=PL.st.filter(x=>x.k==='pz').length;
+  pb.innerHTML=`<div class="lcard intro"><span class="tag">${esc(c.t)} · Jour ${PL.n}</span><h1>${esc(l.t)}</h1>
+  ${l.obj.length?`<p class="lead"><b>Objectif :</b> ${esc(l.obj[0])}</p>`:''}
+  <div class="chips3">${nE?`<span>${nE} position${nE>1?'s':''} à jouer</span>`:''}${nP?`<span>${nP} défis</span>`:''}${nQ?`<span>${nQ} questions</span>`:''}<span>5 cœurs</span></div></div>`;
   return foot({btn:'C\'est parti'})}
- if(s.k==='text'){pb.innerHTML=`<div class="lcard"><span class="tag">Fiche ${s.i+1}/${l.sec.length}</span>${bubble(`<h2>${esc(s.h)}</h2>${s.b}`)}</div>`;return foot({btn:'Continuer'})}
- if(s.k==='warn'){pb.innerHTML=`<div class="lcard"><span class="tag" style="color:var(--badink)">Attention</span>${bubble(`<h2 style="display:flex;gap:8px;align-items:center;color:var(--badink)">${ICO.warn}Les pièges à éviter</h2><ul>${l.att.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`,'warnb')}</div>`;return foot({btn:'J\'ai compris'})}
- if(s.k==='keys'){pb.innerHTML=`<div class="lcard"><span class="tag">Résumé</span>${bubble(`<h2>À retenir</h2><ul class="keys">${l.key.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`)}</div>`;return foot({btn:'Terminer la leçon'})}
+ if(s.k==='rule'){pb.innerHTML=`<div class="lcard"><span class="tag">${esc(c.t)} · Jour ${PL.n}</span><h1 style="margin:0 0 14px">${esc(l.t)}</h1>${bubble(`<ul class="keys">${l.key.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`)}
+  ${l.att.length?`<div class="trap">${ICO.warn}<span><b>Piège :</b> ${esc(first(l.att[0]))}</span></div>`:''}</div>`;return foot({btn:'À l\'échiquier',sec:[['Explication',()=>sheet(l)]]})}
  if(s.k==='quiz')return plQuiz(s);
  if(s.k==='show'){boardStep(`<span class="tag">Exemple</span><p style="margin:0">${esc(s.d.c)}</p>`);setPos(s.d.f,s.me);return foot({btn:'Continuer'})}
  if(s.k==='watch')return plWatch(s);
@@ -872,12 +878,12 @@ async function plLineMove(s,u){if(!canMove())return;const exp=s.u[PL.ply];let ok
  else if(s.errs>=2){hintSq=exp.slice(0,2);render();pmsg('Pas tout à fait. Indice : la pièce à jouer est entourée en bleu.','ko')}
  else pmsg('Pas tout à fait. Réessaie !','ko')}
 function plHint(s){if(!PL||PL.wait||PL.ply>=s.u.length)return;s.miss=true;hintSq=s.u[PL.ply].slice(0,2);render();
- pmsg(s.k==='pz'?'La pièce à jouer est entourée en bleu.':`La pièce à jouer est entourée en bleu. Idée : ${s.d.c}`,'info')}
+ pmsg('La pièce à jouer est entourée en bleu.','info')}
 function plLineDone(s){PL.wait=true;PL.ch++;if(!s.miss)PL.good++;snd('ok');
  if(s.k==='pz'){recordPuzzle(s.p,!s.miss,true);save()}
  foot({state:'ok',title:s.miss?'C\'est bon !':pick(PRAISE),text:s.k==='pz'?(themeNames(s.p)?'Thème : '+themeNames(s.p)+'.':''):s.d.c})}
 function plFail(){if(!PL)return;const pb=$('#pbody');BHOME.appendChild(BW);canMove=()=>false;
- pb.innerHTML=`<div class="endc"><span class="ic hero">${ICO.heartb}</span><div class="big" style="color:var(--heart)">Plus de cœurs !</div><p class="lead">Pas grave : chaque erreur t'apprend quelque chose. Relis les fiches, puis recommence la leçon.</p></div>`;
+ pb.innerHTML=`<div class="endc"><span class="ic hero">${ICO.heartb}</span><div class="big" style="color:var(--heart)">Plus de cœurs !</div><p class="lead">Recommence : tu vas y arriver.</p></div>`;
  const n=PL.n;foot({btn:'Recommencer',fn:()=>openPlayer(n),sec:[['Quitter',closePlayer]]})}
 function plEnd(){const n=PL.n,l=PL.l;BHOME.appendChild(BW);$('#pbar').style.width='100%';
  const acc=PL.ch?Math.round(PL.good/PL.ch*100):100;const secs=Math.round((Date.now()-PL.t0)/1000);const first=!S.les[n];
@@ -932,7 +938,6 @@ function vHome(){setWide(true);CTX.lesson=null;const T=ensureToday();const cn=ne
   <div class="card"><div class="lvl"><span class="ic"><span class="p ${r[2]}"></span></span><div style="flex:1"><b>${esc(r[0])}</b><span class="muted">${S.xp} XP${nx?' · encore '+(nx[1]-S.xp)+' pour '+esc(nx[0]):''}</span><div class="bar gold" style="margin-top:6px"><i style="width:${nx?(S.xp-r[1])/(nx[1]-r[1])*100:100}%"></i></div></div></div></div>
   ${seanceCard(T)}
   <div class="card"><h3>Niveau tactique</h3><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:34px;font-weight:900">${Math.round(S.pr)}</b><span class="muted">objectif 2000</span></div><div class="bar blue" style="margin:8px 0 12px"><i style="width:${Math.min(100,Math.max(0,(S.pr-400)/16))}%"></i></div><a class="b full" href="#entrainement">S'entraîner</a></div>
-  <div class="note"><b>Soyons honnêtes :</b> 2000 Elo en un mois, presque personne n'y arrive. Ici tu apprends en 30 jours ce que sait un joueur de 2000 ; ton classement montera avec les parties longues jouées et analysées.</div>
  </aside></div>`;
  page.querySelectorAll('[data-n]').forEach(b=>b.onclick=e=>{e.stopPropagation();openPop(+b.dataset.n,+b.dataset.x)});
  page.querySelectorAll('[data-guide]').forEach(a=>a.onclick=e=>{e.preventDefault();location.hash='#cours';setTimeout(()=>{const t=document.getElementById('u-'+a.dataset.guide);if(t)t.scrollIntoView({behavior:'smooth'})},80)});
@@ -949,11 +954,10 @@ function openPop(n,x){const was=document.querySelector(`.pop[data-p="${n}"]`);cl
  const r=d.getBoundingClientRect();if(r.bottom>innerHeight-90)window.scrollBy({top:r.bottom-innerHeight+110,behavior:'smooth'})}
 function vSeance(){setWide(true);CTX.lesson=null;const T=ensureToday();const n=T.n,l=LS[n-1];const done=STEPS.filter(s=>T.s[s.k]).length;
  page.innerHTML=`<div class="pg"><p class="muted" style="margin:0 0 4px;font-weight:800">${esc(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</p>
- <h1>Ta séance de 2 h</h1><p class="lead">Jour ${n} : <b>${esc(l.t)}</b>. Fais les étapes dans l'ordre ; chacune se coche toute seule.</p>
+ <h1>Ta séance de 2 h</h1><p class="lead">Jour ${n} : <b>${esc(l.t)}</b></p>
  <div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0"><span class="ic" style="width:40px;height:40px">${ICO.clock}</span><b id="tmV" style="font-size:30px;font-weight:900;font-variant-numeric:tabular-nums">0:00:00</b><span class="muted">/ 2:00:00</span><span style="flex:1"></span><button class="b blue" type="button" id="tmB">Démarrer le chrono</button></div>
  <div class="bar" style="margin:18px 0 8px"><i style="width:${done/6*100}%"></i></div><p class="muted" style="margin:0 0 10px">${done}/6 étapes · ${done===6?'séance terminée, bravo !':'+10 XP par étape, +50 XP pour la séance complète'}</p>
- <div class="card">${STEPS.map((s,i)=>`<div class="quest"><span class="qi ${T.s[s.k]?'done':''}" style="--qc:${s.c}">${T.s[s.k]?`<span class="ic" style="width:22px;height:22px">${ICO.check}</span>`:i+1}</span><span class="qt"><b>${s.t} · ${s.m} min</b><span>${s.d}</span></span><button class="b s ${T.s[s.k]?'':'pri'}" type="button" data-step="${s.k}">${T.s[s.k]?'Refaire':'Go'}</button></div>`).join('')}</div>
- <h3>Le bon état d'esprit</h3><ul><li>Coupe les notifications : 2 h concentrées valent mieux que 4 h distraites.</li><li>Pendant les exercices, calcule toute la ligne avant de toucher une pièce.</li><li>Une erreur n'est pas un échec : c'est la leçon du jour. Demande au coach pourquoi.</li></ul><p class="pload muted"></p></div>`;
+ <div class="card">${STEPS.map((s,i)=>`<div class="quest"><span class="qi ${T.s[s.k]?'done':''}" style="--qc:${s.c}">${T.s[s.k]?`<span class="ic" style="width:22px;height:22px">${ICO.check}</span>`:i+1}</span><span class="qt"><b>${s.t} · ${s.m} min</b><span>${s.d}</span></span><button class="b s ${T.s[s.k]?'':'pri'}" type="button" data-step="${s.k}">${T.s[s.k]?'Refaire':'Go'}</button></div>`).join('')}</div><p class="pload muted"></p></div>`;
  page.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>runStep(b.dataset.step));tmRender();$('#tmB').onclick=()=>{TM.on?tmStop():tmStart();tmRender()}}
 async function runStep(k){const T=ensureToday();const n=T.n,l=LS[n-1];
  if(k==='cours')return openPlayer(n);
@@ -983,8 +987,7 @@ function vProfil(){setWide(true);CTX.lesson=null;const {r,nx}=rank();const nb=Ob
  <div class="badges">${BADGES.map(([k,t,d,p])=>`<div class="badge ${S.badges[k]?'':'off'}"><div class="med"><span class="p ${p}"></span></div><b>${esc(t)}</b>${esc(d)}</div>`).join('')}</div>
  ${weakHtml()}
  <h2 style="margin-top:24px">Réglages</h2><div class="card"><div class="field"><span style="font-weight:800;font-size:14px">Échiquier</span><div class="swatches">${Object.entries(BT).map(([k,t])=>`<button type="button" class="sw" data-bt="${k}" aria-pressed="${(S.prefs.bt||'bois')===k}"><i style="background:linear-gradient(135deg,${t[0]} 50%,${t[1]} 50%)"></i>${t[2]}</button>`).join('')}</div></div>
- <div class="field"><span style="font-weight:800;font-size:14px">Sons</span><div class="swatches"><button type="button" class="sw" id="sndB" aria-pressed="${S.prefs.snd!==false}">${S.prefs.snd!==false?'Activés':'Coupés'}</button></div></div></div>
- <div class="note" style="margin-top:20px"><b>Soyons honnêtes :</b> passer à 2000 Elo en un mois, presque personne n'y arrive. Ce programme te donne en 30 jours les connaissances d'un joueur de 2000 ; ton classement montera avec les parties longues que tu joues et analyses. Garde la routine après le mois.</div></div>`;
+ <div class="field"><span style="font-weight:800;font-size:14px">Sons</span><div class="swatches"><button type="button" class="sw" id="sndB" aria-pressed="${S.prefs.snd!==false}">${S.prefs.snd!==false?'Activés':'Coupés'}</button></div></div></div></div>`;
  page.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{S.prefs.bt=b.dataset.bt;applyPrefs();save();vProfil()});
  $('#sndB').onclick=()=>{S.prefs.snd=S.prefs.snd===false;save();vProfil();snd('ok')}}
 function vDay(n){setWide(false,'fiche');const l=LS[n-1];const c=CATS[l.cat];CTX.lesson={n,l};S.read[n]=S.read[n]||1;
