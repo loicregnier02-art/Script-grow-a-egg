@@ -278,6 +278,10 @@ body.wide #work{display:none}body:not(.wide) #page{display:none}
 .fb p{margin:2px 0 0;font-size:15px}
 .pfoot.ok .fb p{color:var(--okink)}.pfoot.ko .fb p{color:var(--badink)}
 .lcard{max-width:720px;margin:12px auto}
+.pbslot{min-width:0 !important}
+.pbody{padding-bottom:12px}
+@media(max-width:899px){.zfail .pside{display:none}.pfoot.ko .fb p{font-size:14px}.zscore{margin:4px 0}.zscore b{font-size:19px}.zscore small{font-size:10px}.zscore div{padding:2px 6px}.ztag{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pside .pmsg{font-size:15px}}
+.trap.atk{background:#f6e7f0;color:#8a1f55}.trap.atk .ic{width:26px;height:26px;flex:none}
 .zscore{display:flex;gap:8px;margin:8px 0}.zscore div{flex:1;border:2px solid var(--line);border-radius:12px;padding:6px 8px;text-align:center}
 .zscore b{display:block;font-size:24px;font-weight:900;color:var(--nc)}.zscore small{font-size:12px;font-weight:800;color:var(--mute);text-transform:uppercase}
 .zcard{display:grid;gap:12px}.zf{display:grid;gap:4px}.zf label{font-weight:800;font-size:14px}.zf select{font:inherit;font-weight:700;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:inherit}
@@ -291,6 +295,7 @@ body.wide #work{display:none}body:not(.wide) #page{display:none}
 .atkban>.ic{width:46px;height:46px;border-radius:12px;background:#c2367a;position:relative;flex:none}.atkban>.ic .p{inset:5px}
 .atkban>span:nth-child(2){flex:1;display:grid}.atkban b{font-size:18px}.atkban small{opacity:.85;font-weight:700}
 .keys li{font-size:19px;font-weight:800;margin:6px 0}
+@media(max-width:600px){.lcard>h1{font-size:24px}.lcard .coachrow .avatar{display:none}.lcard .bubble{padding:4px 10px}.lcard .bubble::before{display:none}.lcard .keys{gap:4px;margin:6px 0}.keys li{font-size:16px;padding:7px 12px;margin:2px 0}.trap{margin-top:10px;padding:9px 12px;font-size:14px}}
 .trap{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0 76px;padding:12px 16px;border-radius:14px;background:var(--badbg);color:var(--badink);font-weight:700}
 .trap svg{width:24px;height:24px;flex:none}
 @media(max-width:600px){.trap{margin-left:0}}
@@ -502,9 +507,9 @@ function checkBadges(){for(const [k,t,,p,f] of BADGES){if(!S.badges[k]&&f()){S.b
 const STEPS=[
  {k:'warm',t:'Échauffement',m:10,d:'8 exercices faciles pour réveiller ta vision.',c:'#ff9600'},
  {k:'cours',t:'Leçon du jour',m:25,d:'La leçon interactive : coups à trouver, quiz et défis.',c:'#58b02c'},
- {k:'ex',t:'Test du jour',m:30,d:'La série notée : 70 % pour valider le jour.',c:'#1899d6'},
- {k:'tech',t:'Technique',m:15,d:'Une finale ou un mat à gagner contre Stockfish.',c:'#55657a'},
- {k:'partie',t:'Partie 10+5',m:30,d:'Une vraie partie à la pendule contre l\'IA.',c:'#c2367a'},
+ {k:'ex',t:'Test du jour',m:25,d:'La série notée : 70 % pour valider le jour.',c:'#1899d6'},
+ {k:'zero',t:'Zéro coup inutile',m:25,d:'Une partie où chaque coup doit servir : 15 coups utiles d\'affilée.',c:'#c2367a'},
+ {k:'partie',t:'Partie 10+5',m:25,d:'Une vraie partie à la pendule contre l\'IA.',c:'#2f7fd6'},
  {k:'ana',t:'Bilan de partie',m:10,d:'Précision, erreurs, et explications du coach.',c:'#14917f'}];
 function stepDone(k){const T=ensureToday();if(T.s[k])return;T.s[k]=1;addXP(10);
  if(STEPS.every(s=>T.s[s.k])){S.sessions=(S.sessions||0)+1;toast('Séance du jour terminée : bravo !',ICO.trophy);addXP(50)}}
@@ -808,17 +813,18 @@ function buildSteps(n){const l=LS[n-1];const st=[{k:'rule'}];
   else if(u.length>=6){st.push({k:'watch',d,me,u});st.push({k:'line',d,me,u,replay:1})}else st.push({k:'line',d,me,u})});
  l.quiz.forEach((q,i)=>st.push({k:'quiz',q,i,ord:shuffle(q.o.map((_,j)=>j))}));
  if(!l.exam&&P){const ps=lessonPuzzles(n);ps.forEach((p,i)=>st.push({k:'pz',p,i,tot:ps.length}))}
- return st}
+ st.push({k:'zero'});return st}
+const ATKL=["Avec une pièce de plus, ne cherche pas le matériel : va chercher le roi tout de suite.", "Avant chaque coup, regarde la dernière rangée adverse : si le roi n'a pas de case, une tour ou la dame peut mater.", "Roi entouré de ses propres pièces = cible du cavalier. Cherche l'échec de dame qui force la prise.", "Cavalier et tour près du roi, c'est souvent mat : amène-les ensemble, pas l'un après l'autre.", "Deux fous vers le roi sur des diagonales ouvertes : ouvre-les, même avec un sacrifice.", "La dame mate avec un appui : cherche quelle pièce peut la protéger à côté du roi.", "Échecs d'abord, prises ensuite, menaces enfin : c'est l'ordre de calcul d'un attaquant.", "Chaque échec peut cacher une fourchette : cherche la case qui attaque le roi et une pièce.", "Une pièce clouée ne défend plus rien : attaque-la encore, avec un pion si possible.", "Roi et dame sur la même ligne ? Un échec de fou ou de tour gagne la dame.", "Une pièce devant ta dame ou ton fou vers le roi : bouge-la avec une menace, c'est deux coups en un.", "Le défenseur clé du roi doit partir : sacrifie pour le dévier ou attire le roi sur une case mortelle.", "Compte qui défend le roi. Prends le défenseur, même si ça coûte une qualité.", "Avant de reprendre, cherche un échec ou une menace plus forte : garde l'initiative.", "Développe vite et roque : chaque coup de pion inutile est un temps de retard sur l'attaque.", "Joue des ouvertures qui ouvrent le jeu (e4, gambits) : tu attaques dès le 10e coup.", "Même avec les Noirs, contre-attaque : réponds à une attaque sur l'aile par un coup au centre.", "Les leviers de pions ouvrent les colonnes vers le roi : pousse le pion qui casse son abri.", "Chaque pièce doit regarder le roi adverse. Une pièce qui ne participe pas, c'est un attaquant en moins.", "Plus d'attaquants que de défenseurs, alors seulement sacrifie : Fxh7+, Cxf7, Txh7.", "Avant d'attaquer, coupe sa contre-attaque : un coup calme qui tue sa seule idée vaut une pièce.", "En finale, le roi devient un attaquant : centralise-le avant de pousser les pions.", "Tour active derrière le pion passé, roi qui avance : on attaque aussi en finale.", "Un pion passé sur la 6e rangée vaut une pièce : sacrifie pour le faire passer.", "Avec la dame, cherche les attaques doubles : un échec qui attaque aussi une pièce.", "Calcule la ligne forcée jusqu'au bout avant de sacrifier : échecs, prises, menaces, à chaque coup.", "Bien défendre, c'est préparer la contre-attaque : chaque coup de défense doit créer une menace.", "Garde ton temps pour les moments d'attaque : joue vite les coups évidents.", "Choisis les positions où c'est toi qui attaques : l'adversaire fait plus d'erreurs en défense.", "Tout ensemble : initiative, échecs, prises, menaces. Zéro coup inutile."];
 const first=t=>{const m=String(t).match(/^.*?[.!?](?=\s|$)/);return m?m[0]:t};
 function sheet(l){const box=document.createElement('div');box.className='modal';
  box.innerHTML=`<div class="card sheet" role="dialog" aria-modal="true" aria-label="Explication"><div class="sheetb">${l.sec.map(([h,b])=>`<h3>${esc(h)}</h3>${b}`).join('')}${l.att.length?`<h3 style="color:var(--badink)">Les pièges</h3><ul>${l.att.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:''}</div><button class="b blue full" type="button" data-a="0">Fermer</button></div>`;
  box.onclick=e=>{if(e.target===box||e.target.closest('[data-a]'))box.remove()};$('#player').appendChild(box);box.querySelector('button').focus()}
-async function openPlayer(n){closePop();stopGames();setAna(false);document.body.classList.add('noscroll');$('#player').classList.add('on');
+async function openPlayer(n){Z=null;closePop();stopGames();setAna(false);document.body.classList.add('noscroll');$('#player').classList.add('on');
  $('#pbody').innerHTML='<div class="lcard"><p class="pload muted">Préparation de la leçon…</p></div>';$('#pfoot').innerHTML='';$('#pfoot').className='pfoot';$('#pbar').style.width='0%';
  const l=LS[n-1];PL={n,l,c:CATS[l.cat],st:[],i:0,hearts:5,good:0,ch:0,qok:0,t0:Date.now(),done:0};hearts();
  try{await loadPuzzles()}catch(e){}
  if(!PL||PL.n!==n)return;PL.st=buildSteps(n);M={name:'player'};canMove=()=>false;onUser=null;plRender()}
-function closePlayer(){PL=null;$('#player').classList.remove('on');document.body.classList.remove('noscroll');BHOME.appendChild(BW);$('#player .modal')?.remove();idle('Choisis une activité.');route()}
+function closePlayer(){PL=null;Z=null;$('#pbody').classList.remove('zfail');$('#player').classList.remove('on');document.body.classList.remove('noscroll');BHOME.appendChild(BW);$('#player .modal')?.remove();idle('Choisis une activité.');route()}
 function hearts(hit){const h=$('#hearts');h.innerHTML=`<span class="ic">${PL&&PL.hearts>0?ICO.heart:ICO.heartb}</span>${PL?PL.hearts:5}`;h.setAttribute('aria-label',(PL?PL.hearts:5)+' cœurs');if(hit){h.classList.remove('hit');void h.offsetWidth;h.classList.add('hit')}}
 function plStep(){return PL&&PL.st[PL.i]}
 function plNext(){if(!PL)return;PL.i++;PL.done=Math.max(PL.done,PL.i);if(PL.i>=PL.st.length)return plEnd();plRender()}
@@ -828,10 +834,18 @@ function foot(o){const f=$('#pfoot');f.className='pfoot'+(o.state?' '+o.state:''
  if(!o.state)f.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>o.sec[+b.dataset.s][1]());
  if(o.nobtn)return;$('#pbtn').onclick=()=>{if(!$('#pbtn').disabled)(o.fn||plNext)()};if(!o.dis&&o.state)$('#pbtn').focus({preventScroll:true})}
 function bubble(inner,cls=''){return`<div class="coachrow"><span class="avatar"><span class="p wN"></span></span><div class="bubble ${cls}">${inner}</div></div>`}
+const RO=window.ResizeObserver?new ResizeObserver(()=>fitBoard()):null;
+/* l'échiquier prend toute la place disponible : jamais besoin de faire défiler */
+function fitBoard(){const pb=$('#pbody'),slot=$('#pbslot');if(!slot||!pb.contains(slot))return;
+ const side=pb.querySelector('.pside');const wide=innerWidth>=900;const W=pb.clientWidth-32,H=pb.clientHeight-22;
+ const sz=wide?Math.min(W-320-22,H,680):Math.min(W,H-(side?side.offsetHeight+12:0),620);
+ slot.style.width=Math.max(200,Math.floor(sz))+'px'}
+addEventListener('resize',()=>fitBoard());
 function boardStep(sideHtml){const pb=$('#pbody');pb.innerHTML=`<div class="pgrid"><div class="pbslot" id="pbslot"></div><div class="pside">${bubble(sideHtml)}</div></div>`;$('#pbslot').appendChild(BW);
+ fitBoard();if(RO){RO.disconnect();RO.observe(pb);RO.observe(pb.querySelector('.pside'))}
  $('#evb').classList.remove('on');pb.scrollTop=0}
 function pmsg(t,k){const el=$('#pmsg');if(el){el.textContent=t;el.className='pmsg'+(k?' '+k:'')}}
-function plRender(){const s=plStep();const l=PL.l,c=PL.c;$('#pbar').style.width=(PL.done/PL.st.length*100)+'%';
+function plRender(){Z=null;$('#pbody').classList.remove('zfail');const s=plStep();const l=PL.l,c=PL.c;$('#pbar').style.width=(PL.done/PL.st.length*100)+'%';
  const pb=$('#pbody');pb.style.setProperty('--nc',c.c);pb.scrollTop=0;canMove=()=>false;onUser=null;PL.key=null;
  if(s.k==='intro'){const nE=l.dg.length,nQ=l.quiz.length,nP=PL.st.filter(x=>x.k==='pz').length;
   pb.innerHTML=`<div class="lcard intro"><span class="tag">${esc(c.t)} · Jour ${PL.n}</span><h1>${esc(l.t)}</h1>
@@ -839,8 +853,10 @@ function plRender(){const s=plStep();const l=PL.l,c=PL.c;$('#pbar').style.width=
   <div class="chips3">${nE?`<span>${nE} position${nE>1?'s':''} à jouer</span>`:''}${nP?`<span>${nP} défis</span>`:''}${nQ?`<span>${nQ} questions</span>`:''}<span>5 cœurs</span></div></div>`;
   return foot({btn:'C\'est parti'})}
  if(s.k==='rule'){pb.innerHTML=`<div class="lcard"><span class="tag">${esc(c.t)} · Jour ${PL.n}</span><h1 style="margin:0 0 14px">${esc(l.t)}</h1>${bubble(`<ul class="keys">${l.key.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`)}
+  <div class="trap atk"><span class="ic"><span class="p wQ"></span></span><span><b>Attaquant :</b> ${esc(ATKL[PL.n-1]||'')}</span></div>
   ${l.att.length?`<div class="trap">${ICO.warn}<span><b>Piège :</b> ${esc(first(l.att[0]))}</span></div>`:''}</div>`;return foot({btn:'À l\'échiquier',sec:[['Explication',()=>sheet(l)]]})}
  if(s.k==='quiz')return plQuiz(s);
+ if(s.k==='zero')return plZero(s);
  if(s.k==='show'){boardStep(`<span class="tag">Exemple</span><p style="margin:0">${esc(s.d.c)}</p>`);setPos(s.d.f,s.me);return foot({btn:'Continuer'})}
  if(s.k==='watch')return plWatch(s);
  if(s.k==='line'||s.k==='pz')return plLine(s)}
@@ -855,6 +871,10 @@ function plQuiz(s){const pb=$('#pbody');let selO=null;
   else{snd('ko');loseHeart();PL.st.push(Object.assign({},s,{retry:1,ord:shuffle(s.ord.slice())}));
    if(PL.hearts<=0)return foot({state:'ko',title:'Bonne réponse : '+s.q.o[0],text:s.q.e,btn:'Continuer',fn:plFail});
    foot({state:'ko',title:'Bonne réponse : '+s.q.o[0],text:s.q.e+' On reverra cette question à la fin.'})}}}
+function plZero(s){const {c,o}=lessonZero(PL.n);
+ if(!E.ready){$('#pbody').innerHTML=`<div class="lcard">${bubble('<h2>Défi attaquant</h2><p>Stockfish charge encore. Patiente quelques secondes.</p>')}</div>`;return foot({btn:'Réessayer',fn:plRender,sec:[['Passer',plNext]]})}
+ zBegin(c,Object.assign({},o,{onDone:(msg,tries)=>{if(!PL)return;PL.ch++;if(tries===1)PL.good++;hearts();$('#pbar').style.width=(PL.done/PL.st.length*100)+'%';
+  foot({state:'ok',title:'Défi réussi !',text:msg+(tries>1?` Réussi au ${tries}e essai.`:' Du premier coup.'),btn:'Continuer',fn:plNext})}}))}
 function loseHeart(){PL.hearts=Math.max(0,PL.hearts-1);hearts(true)}
 function plWatch(s){const d=s.d;boardStep(`<span class="tag">Regarde bien</span><p style="margin:0 0 6px"><b>${esc(d.c)}</b></p><p class="pmsg" id="pmsg">Avance coup par coup : chaque coup est expliqué ici.</p>`);
  setPos(d.f,s.me);let w=0;
@@ -864,7 +884,7 @@ function plWatch(s){const d=s.d;boardStep(`<span class="tag">Regarde bien</span>
  const upd=()=>{const end=w>=s.u.length;const nx=PL.st[PL.i+1];
   foot({btn:end?(nx&&nx.replay?'À toi de la rejouer':'Continuer'):'Coup suivant',fn:end?plNext:step,sec:end?[['Revoir',()=>{setPos(d.f,s.me);w=0;say();upd()}]]:[['◀',back],['Tout voir',()=>{while(w<s.u.length){applyUci(s.u[w],true);w++}say();upd()}]]})};
  upd()}
-function plLine(s){const pz=s.k==='pz';s.errs=0;s.miss=false;
+function plLine(s,again){const pz=s.k==='pz';if(!again){s.errs=0;s.miss=false}
  if(pz){s.u=s.p[2].split(' ');s.me=new Chess(s.p[1]).turn()==='w'?'b':'w'}
  const u=s.u,me=s.me,f=pz?s.p[1]:s.d.f;
  let head;if(pz){const th=themeNames(s.p);head=`<span class="tag">Défi ${s.i+1}/${s.tot} · difficulté ${s.p[3]}</span><p style="margin:0 0 6px"><b>Les ${side(me)} jouent et gagnent.</b>${th?' Thème : '+esc(th)+'.':''}</p>`}
@@ -876,7 +896,9 @@ function plLine(s){const pz=s.k==='pz';s.errs=0;s.miss=false;
  auto(s,pz?650:400)}
 function auto(s,delay=600){if(PL.ply>=s.u.length)return plLineDone(s);
  if(G.turn()!==s.me){PL.wait=true;setTimeout(()=>{if(!PL||plStep()!==s)return;applyUci(s.u[PL.ply]);PL.ply++;const c=s.k!=='pz'&&(s.d.cm||{})[PL.ply];if(c)pmsg(moveLabel(PL.ply)+' — '+c);auto(s)},delay)}
- else{PL.wait=false;if(!$('#pmsg').textContent)pmsg('À toi : trouve le coup.','info')}}
+ else{PL.wait=false;const e=s.u[PL.ply];
+  if(s.errs>=2&&e){hintSq=e.slice(0,2);if(s.errs>=3)arrows=[{u:e,c:'#58b02c'}];render();drawArrows()}
+  if(!$('#pmsg').textContent)pmsg(s.errs>=3?'La flèche verte montre le coup.':s.errs>=2?'La pièce à jouer est entourée en bleu.':s.errs?'On recommence : trouve le bon coup.':'À toi : trouve le coup.','info')}}
 async function plLineMove(s,u){if(!canMove())return;const exp=s.u[PL.ply];let ok=u===exp;
  if(!ok){const g2=new Chess(G.fen());const mv=g2.move(uo(u));if(mv&&g2.in_checkmate()&&(s.k==='pz'||PL.ply===s.u.length-1))ok=true}
  if(ok){applyUci(u);PL.ply++;const c=s.k!=='pz'&&(s.d.cm||{})[PL.ply];pmsg(c?moveLabel(PL.ply)+' — '+c:pick(['Bien vu !','Exact !','Oui !','Très bien !']),'ok');
@@ -887,9 +909,8 @@ async function plLineMove(s,u){if(!canMove())return;const exp=s.u[PL.ply];let ok
   if(va>=vb-40&&!(vb>=900&&va<900)){pmsg(s.replay?'Bon coup, mais ce n\'est pas celui de la ligne à retenir. Cherche encore !':'Coup jouable, mais il y a plus fort ici. Cherche encore !','info');return}}
  s.errs++;s.miss=true;loseHeart();snd('ko');shake();wrongSq=u.slice(2,4);render();
  if(PL.hearts<=0){PL.wait=true;return setTimeout(plFail,700)}
- if(s.errs>=3){arrows=[{u:exp,c:'#58b02c'}];drawArrows();pmsg('Pas tout à fait. La flèche verte montre le bon coup : joue-le.','ko')}
- else if(s.errs>=2){hintSq=exp.slice(0,2);render();pmsg('Pas tout à fait. Indice : la pièce à jouer est entourée en bleu.','ko')}
- else pmsg('Pas tout à fait. Réessaie !','ko')}
+ PL.wait=true;pmsg('Coup inutile : on recommence la position.','ko');
+ setTimeout(()=>{if(PL&&plStep()===s)plLine(s,true)},1100)}
 function plHint(s){if(!PL||PL.wait||PL.ply>=s.u.length)return;s.miss=true;hintSq=s.u[PL.ply].slice(0,2);render();
  pmsg('La pièce à jouer est entourée en bleu.','info')}
 function plLineDone(s){PL.wait=true;PL.ch++;if(!s.miss)PL.good++;snd('ok');
@@ -1017,40 +1038,43 @@ const ZST=[
  {k:'morra',n:'Gambit Smith-Morra (attaque)',me:'w',l:'e4 c5 d4 cxd4 c3'},
  {k:'roi',n:'Gambit du roi (attaque)',me:'w',l:'e4 e5 f4'}];
 const ZEX=[{k:'n',n:'Normal',t:9},{k:'d',n:'Dur',t:6},{k:'i',n:'Impitoyable',t:3.5}];
-const zOk=tok=>PL&&PL.zero&&PL.tok===tok;
-const zWp=(r,fen)=>{const v=posEval(fen,r);return winPct(PL.me==='w'?v:-v)};
+let Z=null;
+const zOk=tok=>PL&&Z&&Z.tok===tok;
+const zWp=(r,fen)=>{const v=posEval(fen,r);return winPct(Z.me==='w'?v:-v)};
 function zKey(c){return c.lv+'-'+c.ex+'-'+c.st}
+/* c : {lv, ex, st} ; o : {goal, fen, me, title, onDone} pour un défi de leçon */
+function zBegin(c,o={}){const st=ZST.find(x=>x.k===c.st)||ZST[0];const ex=ZEX.find(x=>x.k===c.ex)||ZEX[0];
+ Z={c,o,st,ex,me:o.me||st.me,tok:0,tries:1,useful:0,bestRun:o.goal?0:(S.zero[zKey(c)]||{}).best||0};zNew()}
 function zStart(c){closePop();stopGames();setAna(false);document.body.classList.add('noscroll');$('#player').classList.add('on');$('#player .modal')?.remove();
- const st=ZST.find(x=>x.k===c.st)||ZST[0];const ex=ZEX.find(x=>x.k===c.ex)||ZEX[0];
- PL={zero:c,st,ex,me:st.me,tok:0,tries:1,useful:0,bestRun:(S.zero[zKey(c)]||{}).best||0,t0:Date.now()};$('#pbody').style.setProperty('--nc','#c2367a');M={name:'player'};zNew()}
-function zHead(){return`<span class="tag">Zéro coup inutile · ${esc(LEVELS[PL.zero.lv].n)} · ${esc(PL.ex.n)}</span>
- <div class="zscore"><div><b id="zU">${PL.useful}</b><small>coups utiles</small></div><div><b id="zR">${PL.bestRun}</b><small>record</small></div><div><b>${PL.tries}</b><small>essai</small></div></div><p class="pmsg" id="pmsg"></p>`}
-function zNew(){PL.tok++;PL.useful=0;PL.pre=null;PL.wait=true;PL.target=Math.max(PL.bestRun,20);const tok=PL.tok;
- $('#hearts').innerHTML=`<span class="atry">Essai ${PL.tries}</span>`;$('#pbar').style.width='0%';
- boardStep(zHead());setPos(START,PL.me);for(const s of PL.st.l.split(' ').filter(Boolean))applyUci((()=>{const m=new Chess(G.fen()).move(s);return m.from+m.to})(),true);
- canMove=()=>PL&&PL.zero&&!PL.wait&&G.turn()===PL.me&&cur===fens.length-1;onUser=zMove;zFoot();
- pmsg(PL.tries===1?'Joue comme un fort joueur : chaque coup doit servir.':'On recommence. Ne refais pas la même erreur.','info');
- setTimeout(()=>{if(!zOk(tok))return;G.turn()===PL.me?zMyTurn():zBot(tok)},400)}
-function zFoot(){foot({nobtn:1,sec:[['Recommencer',()=>{if(PL&&PL.zero){PL.tries++;zNew()}}]],fn:()=>{}})}
-function zMyTurn(){if(zEnd())return;PL.preFen=G.fen();PL.pre=E.ready?analyse(PL.preFen,{depth:11}):null;PL.wait=false}
-function zEnd(){if(!G.game_over())return false;PL.wait=true;canMove=()=>false;
- if(G.in_checkmate()){G.turn()===PL.me?zFail(null,null,'Tu es maté.'):zWin('Échec et mat !')}else zWin('Partie nulle.',true);return true}
-async function zMove(u){if(!canMove())return;const tok=PL.tok;PL.wait=true;const fen0=G.fen();const mv=applyUci(u);if(!mv)return;
+ PL={zero:1,t0:Date.now()};$('#pbody').style.setProperty('--nc','#c2367a');M={name:'player'};zBegin(c)}
+function zHead(){const goal=Z.o.goal;return`<span class="tag ztag">${esc(Z.o.title||'Zéro coup inutile')} · ${esc(LEVELS[Z.c.lv].n)} · ${esc(Z.ex.n)}</span>
+ <div class="zscore"><div><b id="zU">${Z.useful}</b><small>coups utiles</small></div><div><b id="zR">${goal||Z.bestRun}</b><small>${goal?'objectif':'record'}</small></div><div><b>${Z.tries}</b><small>essai</small></div></div><p class="pmsg" id="pmsg"></p>`}
+function zNew(){$('#pbody').classList.remove('zfail');Z.tok++;Z.useful=0;Z.pre=null;Z.wait=true;Z.target=Z.o.goal||Math.max(Z.bestRun,20);const tok=Z.tok;
+ $('#hearts').innerHTML=`<span class="atry">Essai ${Z.tries}</span>`;$('#pbar').style.width='0%';
+ boardStep(zHead());setPos(Z.o.fen||START,Z.me);if(!Z.o.fen)for(const s of Z.st.l.split(' ').filter(Boolean)){const m=new Chess(G.fen()).move(s);applyUci(m.from+m.to,true)}
+ canMove=()=>Z&&Z.tok===tok&&!Z.wait&&G.turn()===Z.me&&cur===fens.length-1;onUser=zMove;zFoot();
+ pmsg(Z.tries===1?(Z.o.goal?`Fais ${Z.o.goal} coups utiles d'affilée.`:'Chaque coup doit servir.'):'On recommence. Ne refais pas la même erreur.','info');
+ setTimeout(()=>{if(!zOk(tok))return;G.turn()===Z.me?zMyTurn():zBot(tok)},350)}
+function zFoot(){foot({nobtn:1,sec:[['Recommencer',()=>{if(Z){Z.tries++;zNew()}}]]})}
+function zMyTurn(){if(zEnd())return;Z.preFen=G.fen();Z.pre=E.ready?analyse(Z.preFen,{depth:11}):null;Z.wait=false}
+function zEnd(){if(!G.game_over())return false;Z.wait=true;
+ if(G.in_checkmate()){G.turn()===Z.me?zFail(null,null,'Tu es maté.'):zWin('Échec et mat !')}else zWin('Partie nulle.',true);return true}
+async function zMove(u){if(!canMove())return;const tok=Z.tok;Z.wait=true;const fen0=G.fen();const mv=applyUci(u);if(!mv)return;
  if(G.in_checkmate())return zWin('Échec et mat !');
  pmsg('Stockfish juge ton coup…','info');
- let pre=PL.pre?await PL.pre:null;if(!zOk(tok))return;let mine=pre,loss=0;
+ let pre=Z.pre?await Z.pre:null;if(!zOk(tok))return;let mine=pre,loss=0;
  if(pre&&E.ready&&u!==pre.best){mine=await analyse(fen0,{depth:11,moves:u});if(!zOk(tok))return;loss=zWp(pre,fen0)-zWp(mine,fen0);
-  if(loss>PL.ex.t){pmsg('Je vérifie plus en profondeur…','info');const p2=await analyse(fen0,{depth:13});if(!zOk(tok))return;
+  if(loss>Z.ex.t){pmsg('Je vérifie plus en profondeur…','info');const p2=await analyse(fen0,{depth:13});if(!zOk(tok))return;
    if(p2&&p2.best===u)loss=0;else{const m2=await analyse(fen0,{depth:13,moves:u});if(!zOk(tok))return;if(p2&&m2){pre=p2;mine=m2;loss=zWp(p2,fen0)-zWp(m2,fen0)}}}}
- if(loss>PL.ex.t)return zFail(mv,{pre,mine,fen0,loss});
- PL.useful++;const z=$('#zU');if(z)z.textContent=PL.useful;
- $('#pbar').style.width=Math.min(100,PL.useful/PL.target*100)+'%';
- if(PL.useful>PL.bestRun){PL.bestRun=PL.useful;const zr=$('#zR');if(zr)zr.textContent=PL.useful;const k=zKey(PL.zero);S.zero[k]=Object.assign(S.zero[k]||{},{best:PL.useful});save()}
+ if(loss>Z.ex.t)return zFail(mv,{pre,mine,fen0,loss});
+ Z.useful++;const z=$('#zU');if(z)z.textContent=Z.useful;$('#pbar').style.width=Math.min(100,Z.useful/Z.target*100)+'%';
+ if(!Z.o.goal&&Z.useful>Z.bestRun){Z.bestRun=Z.useful;const zr=$('#zR');if(zr)zr.textContent=Z.useful;const k=zKey(Z.c);S.zero[k]=Object.assign(S.zero[k]||{},{best:Z.useful});save();if(Z.useful>=15)stepDone('zero')}
  pmsg(pre&&u===pre.best?pick(['Le meilleur coup !','Parfait.','Exactement le coup de Stockfish.']):pick(['Coup utile.','Bien joué.','Ça tient.','Bon coup.']),'ok');
- const v=mine?evalNum(mine.lines[0])*(PL.me==='w'?1:-1):0;
+ if(Z.o.goal&&Z.useful>=Z.o.goal)return zWin(`${Z.o.goal} coups utiles d'affilée.`);
+ const v=mine?evalNum(mine.lines[0])*(Z.me==='w'?1:-1):0;
  if(mine&&v>=700&&winPct(v)>=96)return zWin('Stockfish abandonne : ta position est gagnante.');
  if(zEnd())return;zBot(tok)}
-async function zBot(tok){PL.wait=true;const L=LEVELS[PL.zero.lv];
+async function zBot(tok){Z.wait=true;const L=LEVELS[Z.c.lv];
  const r=E.ready?await analyse(G.fen(),{skill:L.skill,depth:L.depth,ms:L.ms}):null;if(!zOk(tok))return;
  let b=r&&r.best;if(!b||!new Chess(G.fen()).move(uo(b))){const ms=G.moves({verbose:true});if(!ms.length)return zEnd();b=ms[Math.floor(Math.random()*ms.length)];b=b.from+b.to+(b.promotion||'')}
  setTimeout(()=>{if(!zOk(tok))return;applyUci(b);zMyTurn()},250)}
@@ -1065,16 +1089,25 @@ function zWhy(mv,d){const g=new Chess(d.fen0);const best=d.pre&&d.pre.best;const
  else if(rm&&(rm.san.includes('+')||rm.captured))why=`Après ton coup, l'adversaire joue ${rm.san}.`;
  else why=`Plus fort : ${bs}. Ton coup ne fait pas avancer ton jeu.`;
  return {why,line,bs,best}}
-function zFail(mv,d,txt){PL.wait=true;canMove=()=>false;snd('ko');shake();const tok=PL.tok;let title='Coup inutile : on recommence',text=txt||'';
+function zFail(mv,d,txt){Z.wait=true;$('#pbody').classList.add('zfail');snd('ko');shake();const tok=Z.tok;let title='Coup inutile : on recommence',text=txt||'';
  if(mv&&d){const w=zWhy(mv,d);G.undo();fens.pop();sans.pop();ucis.pop();cur=fens.length-1;wrongSq=mv.to;render();
   arrows=[{u:mv.from+mv.to,c:'#ee5555'}];if(w.best)arrows.push({u:w.best,c:'#58b02c'});drawArrows();
   text=`${mv.san} : tu perds ${Math.round(d.loss)} % de chances de gagner. ${w.why}${w.line?' Ligne : '+w.line+'.':''}`;
   pmsg('Flèche rouge : ton coup. Flèche verte : le bon coup.','ko')}
  else{title='Perdu : on recommence';pmsg(text,'ko')}
- foot({state:'ko',title,text,btn:'Recommencer la partie',fn:()=>{if(zOk(tok)){PL.tries++;zNew()}}})}
-function zWin(msg,draw){PL.wait=true;canMove=()=>false;const k=zKey(PL.zero);S.zero[k]=S.zero[k]||{};if(!draw)S.zero[k].wins=(S.zero[k].wins||0)+1;
- const xp=draw?20:60+Math.max(0,30-PL.tries*3);addXP(xp);snd('win');if(!draw)confetti();save();
- foot({state:'ok',title:draw?msg:'Victoire ! '+msg,text:`${PL.useful} coups utiles, ${PL.tries} essai${PL.tries>1?'s':''}. +${xp} XP.`,btn:'Nouvelle partie',fn:()=>{const c=PL.zero;zStart(c)},sec:[]})}
+ foot({state:'ko',title,text,btn:'Recommencer',fn:()=>{if(zOk(tok)){Z.tries++;zNew()}}})}
+function zWin(msg,draw){Z.wait=true;const o=Z.o;
+ if(o.onDone){snd('ok');const tries=Z.tries;Z=null;return o.onDone(msg,tries)}
+ const k=zKey(Z.c);S.zero[k]=S.zero[k]||{};if(!draw){S.zero[k].wins=(S.zero[k].wins||0)+1;stepDone('zero')}
+ const xp=draw?20:60+Math.max(0,30-Z.tries*3);addXP(xp);snd('win');if(!draw)confetti();save();
+ foot({state:'ok',title:draw?msg:'Victoire ! '+msg,text:`${Z.useful} coups utiles, ${Z.tries} essai${Z.tries>1?'s':''}. +${xp} XP.`,btn:'Nouvelle partie',fn:()=>zStart(Z.c)})}
+/* le défi « zéro coup inutile » de chaque leçon : plus dur au fil du mois, gambits pour attaquer */
+function lessonZero(n){const l=LS[n-1];const w=Math.ceil(n/7);
+ const c={lv:Math.min(6,1+w),ex:n>=15?'d':'n',st:['evans','danois','morra','roi'][n%4]};const o={goal:Math.min(20,6+w*2),title:'Défi attaquant'};
+ if(n===16)c.st='w';if(n===17||n===27)c.st='b';
+ const dk=(l.dr||[])[0];if(dk&&DR[dk]){o.fen=DR[dk].f;o.me=new Chess(DR[dk].f).turn();o.goal=Math.min(o.goal,10);c.ex='n'}
+ if(l.exam){c.lv=6;c.ex='d';o.goal=20}
+ return {c,o}}
 /* ---------- vues ---------- */
 const view=$('#view'),page=$('#page');let AUTO=null;
 function setWide(w,cls){document.body.classList.toggle('wide',w);document.body.classList.toggle('fiche',cls==='fiche')}
@@ -1134,6 +1167,7 @@ async function runStep(k){const T=ensureToday();const n=T.n,l=LS[n-1];
  if(k==='cours')return openPlayer(n);
  if(k==='ex'){AUTO=n;location.hash='#test-'+n;return}
  if(k==='warm'){try{await loadPuzzles()}catch(e){toast('Impossible de charger les exercices.');return}location.hash='#entrainement';setTimeout(()=>startSession(warmPuzzles(),{warm:true}),30);return}
+ if(k==='zero'){if(!E.ready){toast('Stockfish charge encore, patiente quelques secondes.');return}return zStart(Object.assign({lv:4,ex:'n',st:'evans'},S.prefs.z||{}))}
  if(k==='tech'){const key=(l.dr||[]).find(x=>!S.drills[x])||(l.dr||[])[0]||DRILLROT[n%DRILLROT.length];location.hash='#finales';setTimeout(()=>startDrill(key),30);return}
  if(k==='partie'){location.hash='#jouer';setTimeout(()=>startGame(+(S.prefs.lv??3),S.prefs.col||'w',null,'10+5'),30);return}
  if(k==='ana'){location.hash='#jouer';setTimeout(()=>{if(GM&&GM.over&&!GM.rev)gmAnalyse();else if(GM&&!GM.over)toast('Termine d\'abord ta partie.');else if(!GM)toast('Joue d\'abord la partie de l\'étape 5.')},30)}}
