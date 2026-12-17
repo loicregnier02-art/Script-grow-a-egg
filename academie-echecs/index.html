@@ -278,6 +278,15 @@ body.wide #work{display:none}body:not(.wide) #page{display:none}
 .fb p{margin:2px 0 0;font-size:15px}
 .pfoot.ok .fb p{color:var(--okink)}.pfoot.ko .fb p{color:var(--badink)}
 .lcard{max-width:720px;margin:12px auto}
+.atry{font-weight:900;font-size:17px;color:var(--nc,var(--blue));white-space:nowrap}
+.atkr ol{margin:8px 0 0;padding-left:22px;font-weight:700}.atkr li{margin:4px 0}
+.atkg{display:grid;gap:12px;margin-top:16px}
+.atkc{display:flex;align-items:center;gap:14px;text-align:left;border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;padding:14px 16px;background:var(--bg);cursor:pointer;width:100%;font:inherit;color:inherit}
+.atkc:hover{border-color:var(--nc)}.atkc>.ic{width:52px;height:52px;border-radius:14px;background:var(--nc);flex:none;position:relative}.atkc>.ic .p{inset:6px}
+.atkt{flex:1;display:grid;gap:4px}.atkt b{font-size:18px}.atkt small{color:var(--mute);font-weight:700}.atkt .bar i{background:var(--nc)}
+.atkban{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:14px 16px;border-radius:16px;background:#2b1d2f;color:#fff;text-decoration:none;box-shadow:0 5px 0 #c2367a}
+.atkban>.ic{width:46px;height:46px;border-radius:12px;background:#c2367a;position:relative;flex:none}.atkban>.ic .p{inset:5px}
+.atkban>span:nth-child(2){flex:1;display:grid}.atkban b{font-size:18px}.atkban small{opacity:.85;font-weight:700}
 .keys li{font-size:19px;font-weight:800;margin:6px 0}
 .trap{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0 76px;padding:12px 16px;border-radius:14px;background:var(--badbg);color:var(--badink);font-weight:700}
 .trap svg{width:24px;height:24px;flex:none}
@@ -437,13 +446,13 @@ const ICO={
  target:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ee5555"/><circle cx="12" cy="12" r="7" fill="#fff"/><circle cx="12" cy="12" r="4" fill="#ee5555"/></svg>',
  book:'<svg viewBox="0 0 24 24"><path fill="#58b02c" d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5A2.5 2.5 0 0 0 4 20.5z"/><path fill="#43901c" d="M6.5 18H20v4H6.5a2 2 0 0 1 0-4z"/></svg>'};
 $('#icFire').innerHTML=ICO.fire;$('#icBolt').innerHTML=ICO.bolt;
-const NAV=[['accueil','Apprendre','<span class="p wP"></span>'],['seance','Séance 2 h',ICO.clock],['entrainement','Exercices','<span class="p wN"></span>'],['finales','Finales','<span class="p wR"></span>'],['jouer','Jouer','<span class="p wK"></span>'],['profil','Profil',ICO.medal]];
+const NAV=[['accueil','Apprendre','<span class="p wP"></span>'],['attaque','Attaque','<span class="p wQ"></span>'],['seance','Séance 2 h',ICO.clock],['entrainement','Exercices','<span class="p wN"></span>'],['finales','Finales','<span class="p wR"></span>'],['jouer','Jouer','<span class="p wK"></span>'],['profil','Profil',ICO.medal]];
 $('#sidenav').innerHTML=NAV.map(([h,t,i])=>`<a href="#${h}" data-r="${h}"><span class="ic">${i}</span><span class="lbl">${t}</span></a>`).join('');
-$('#tabs').innerHTML=NAV.filter(n=>n[0]!=='finales').map(([h,t,i])=>`<a href="#${h}" data-r="${h}"><span class="ic">${i}</span><span>${t.replace(' 2 h','')}</span></a>`).join('');
+$('#tabs').innerHTML=NAV.filter(n=>n[0]!=='finales'&&n[0]!=='seance').map(([h,t,i])=>`<a href="#${h}" data-r="${h}"><span class="ic">${i}</span><span>${t.replace(' 2 h','')}</span></a>`).join('');
 
 /* ---------- progression ---------- */
 const KEY='academie2000';
-const OBJK=['les','prefs','badges','act','quiz','read','th','sol','ex','done','drills','games'];
+const OBJK=['atk','les','prefs','badges','act','quiz','read','th','sol','ex','done','drills','games'];
 let S={done:{},ex:{},sol:{},pr:1200,np:0,th:{},drills:{},exam:null,games:{w:0,d:0,l:0},t:0,xp:0,act:{},quiz:{},read:{},les:{},rush:0,today:null,sessions:0,bestWin:-1,badges:{},prefs:{}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&typeof j==='object')S=Object.assign(S,j)}catch(e){}
 const fixS=()=>{for(const k of OBJK)if(!S[k]||typeof S[k]!=='object')S[k]={}};fixS();
@@ -465,6 +474,7 @@ function addXP(n){if(!n){save();return}const before=rank().r[0];S.xp=(S.xp||0)+n
  if(after!==before){toast(`Nouveau niveau : ${esc(after)} !`,`<span class="p ${rank().r[2]}"></span>`);snd('win')}checkBadges();save()}
 const catDone=k=>CATS[k].days.every(d=>S.done[d]);
 const BADGES=[
+ ['atk10','Attaquant','10 mats du premier coup en mode attaquant','wQ',()=>Object.values(S.atk).filter(v=>v===1).length>=10],
  ['first','Premier pas','Réussir un exercice','wP',()=>solved()>=1],
  ['les1','Première leçon','Finir une leçon interactive','wP',()=>Object.keys(S.les).length>=1],
  ['les10','Studieux','10 leçons terminées','wB',()=>Object.keys(S.les).length>=10],
@@ -904,6 +914,91 @@ document.addEventListener('keydown',e=>{if(!PL||!$('#player').classList.contains
  if(e.key==='Enter'){const b=$('#pbtn');const a=document.activeElement;if(b&&!b.disabled&&a!==b&&!(a&&a.closest&&a.closest('.opt,[data-s]'))){e.preventDefault();b.click()}}
  else if(/^[1-4]$/.test(e.key)&&PL.key)PL.key(+e.key)});
 
+/* ---------- mode attaquant ---------- */
+const ATK=[
+ {k:'m2',t:'Mat en 2',c:'#d6452f',p:'wQ',f:p=>/\bmateIn2\b/.test(p[4]),
+  r:['Regarde d\'abord les échecs : ils ne laissent pas le choix.','Compte les cases de fuite du roi.','Le 1er coup enferme, le 2e mate.']},
+ {k:'sac',t:'Sacrifie et mate',c:'#c2367a',p:'wB',f:p=>/\bsacrifice\b/.test(p[4])&&/\bmateIn[2-5]\b/.test(p[4]),
+  r:['Si le mat est forcé, le matériel ne compte plus.','Sacrifie pour ouvrir le roi ou attirer une pièce.','Après le sacrifice : échec ou menace de mat, à chaque coup.']},
+ {k:'m3',t:'Mat en 3',c:'#dd8a1f',p:'wR',f:p=>/\bmateIn3\b/.test(p[4]),
+  r:['Calcule les 3 coups avant de toucher une pièce.','Échec, prise, menace : dans cet ordre.','Chaque réponse du roi doit être forcée.']},
+ {k:'roi',t:'Attaque du roi',c:'#2f7fd6',p:'wN',f:p=>/\b(kingsideAttack|attackingF2F7|exposedKing)\b/.test(p[4])&&/\bmateIn[2-5]\b/.test(p[4]),
+  r:['Plus d\'attaquants que de défenseurs près du roi.','h7, g7, f7 : les cases faibles autour du roi.','Ne reprends pas de matériel : continue d\'attaquer.']},
+ {k:'m45',t:'Mat en 4 et 5',c:'#55657a',p:'wK',f:p=>/\bmateIn[45]\b/.test(p[4]),
+  r:['Échecs forcés d\'abord : ils réduisent les réponses.','Si le roi s\'échappe, coupe-lui la route.','Un seul coup lent et la défense respire.']}];
+function atkPool(L){const seen=new Set(),out=[];for(const arr of [P.pool,...Object.values(P.t)])for(const p of arr)if(!seen.has(p[0])&&L.f(p)){seen.add(p[0]);out.push(p)}return out.sort((a,b)=>a[3]-b[3])}
+const atkOk=tok=>PL&&PL.atk&&PL.tok===tok;
+function atkSide(r){const m=r&&r.lines[0]&&r.lines[0].mate;if(m==null)return null;const v=m*(PL.me==='w'?1:-1);return v>0?v:null}
+async function atkStart(k){const L=ATK.find(x=>x.k===k);if(!L)return;
+ try{await loadPuzzles()}catch(e){toast('Impossible de charger les positions.');return}
+ const pool=atkPool(L);let list=pool.filter(p=>!S.atk[p[0]]).slice(0,10);if(list.length<10)list=list.concat(shuffle(pool.filter(p=>S.atk[p[0]])).slice(0,10-list.length));
+ closePop();stopGames();setAna(false);document.body.classList.add('noscroll');$('#player').classList.add('on');$('#player .modal')?.remove();
+ PL={atk:L,list,i:0,pt:1,helped:0,perfect:0,resets:0,xp:0,tok:0,t0:Date.now()};$('#pbody').style.setProperty('--nc',L.c);
+ M={name:'player'};atkRule()}
+function atkTries(){const h=$('#hearts');h.innerHTML=`<span class="atry">Essai ${PL.pt}</span>`;h.setAttribute('aria-label','Essai '+PL.pt);h.classList.remove('hit');void h.offsetWidth;if(PL.pt>1)h.classList.add('hit')}
+function atkRule(){const L=PL.atk;canMove=()=>false;onUser=null;$('#pbar').style.width='0%';atkTries();BHOME.appendChild(BW);
+ $('#pbody').innerHTML=`<div class="lcard"><span class="tag">Mode attaquant</span><h1 style="margin:0 0 14px">${esc(L.t)}</h1>${bubble(`<ul class="keys">${L.r.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`)}
+ <div class="trap">${ICO.warn}<span><b>Règle :</b> un coup inutile et la position recommence. Stockfish défend au maximum.</span></div></div>`;
+ foot({btn:'À l\'attaque',fn:()=>{PL.p=PL.list[0];atkPos()}})}
+function atkPos(){const p=PL.p;PL.u=p[2].split(' ');PL.me=new Chess(p[1]).turn()==='w'?'b':'w';PL.mk=Math.ceil((PL.u.length-1)/2);
+ PL.book=true;PL.ply=0;PL.wait=true;PL.pre=null;PL.tok++;const tok=PL.tok;
+ $('#pbar').style.width=(PL.i/PL.list.length*100)+'%';atkTries();
+ boardStep(`<span class="tag">${esc(PL.atk.t)} · ${PL.i+1}/${PL.list.length}</span><p style="margin:0 0 6px"><b>Les ${side(PL.me)} matent en ${PL.mk} coup${PL.mk>1?'s':''}.</b> Que des coups utiles.</p><p class="pmsg" id="pmsg"></p>`);
+ setPos(p[1],PL.me);canMove=()=>PL&&PL.atk&&!PL.wait&&G.turn()===PL.me&&cur===fens.length-1;onUser=atkMove;
+ foot({btn:'Continuer',dis:true,sec:[['Indice',atkHint]],fn:()=>{}});
+ setTimeout(()=>{if(!atkOk(tok))return;applyUci(PL.u[0]);PL.ply=1;atkMyTurn()},PL.pt>1?350:650)}
+function atkMyTurn(){if(G.game_over())return G.in_checkmate()?atkWin():atkFail(null);
+ if(PL.book)PL.rem=Math.ceil((PL.u.length-PL.ply)/2);
+ PL.pre=E.ready?analyse(G.fen(),{ms:1500}):null;PL.wait=false;
+ const exp=PL.book?PL.u[PL.ply]:null;
+ if(exp&&PL.pt>=3){hintSq=exp.slice(0,2);if(PL.pt>=5)arrows=[{u:exp,c:'#58b02c'}];render();if(arrows.length)drawArrows();pmsg(PL.pt>=5?'Essai '+PL.pt+' : la flèche verte montre le coup.':'Essai '+PL.pt+' : la pièce à jouer est entourée en bleu.','info')}
+ else if(PL.ply<=1)pmsg('À toi : chaque coup doit forcer.','info')}
+async function atkHint(){if(!PL||!PL.atk||PL.wait)return;let u=PL.book?PL.u[PL.ply]:null;if(!u&&PL.pre){const r=await PL.pre;u=r&&r.best}
+ if(!u||!PL||!PL.atk)return;PL.helped=1;hintSq=u.slice(0,2);render();pmsg('La pièce à jouer est entourée en bleu.','info')}
+async function atkMove(u){if(!canMove())return;const tok=PL.tok;const exp=PL.book?PL.u[PL.ply]:null;
+ const g2=new Chess(G.fen());const mv=g2.move(uo(u));if(!mv)return;PL.wait=true;
+ applyUci(u);if(g2.in_checkmate())return atkWin();
+ if(exp&&u===exp){PL.ply++;pmsg(pick(['Bien vu !','Exact !','Oui, ça force !','Très bien !']),'ok');return atkReply(tok)}
+ let k=null;
+ if(E.ready){pmsg('Stockfish vérifie ton coup…','info');
+  const pb=PL.pre?await PL.pre:null;if(!atkOk(tok))return;
+  if(pb&&pb.best===u&&atkSide(pb))k=Math.max(1,atkSide(pb)-1);
+  else{let r=await analyse(G.fen(),{ms:1300});if(!atkOk(tok))return;k=atkSide(r);
+   if(!(k!=null&&k<=PL.rem-1)){r=await analyse(G.fen(),{ms:3000});if(!atkOk(tok))return;const k2=atkSide(r);if(k2!=null&&(k==null||k2<k))k=k2}}}
+ if(k!=null&&k<=PL.rem-1){PL.book=false;PL.rem=k;pmsg('Coup utile : le mat tient toujours.','ok');return atkReply(tok)}
+ atkFail(k,mv)}
+async function atkReply(tok){PL.wait=true;
+ if(PL.book&&PL.ply<PL.u.length){setTimeout(()=>{if(!atkOk(tok))return;applyUci(PL.u[PL.ply]);PL.ply++;atkMyTurn()},450);return}
+ PL.book=false;const r=E.ready?await analyse(G.fen(),{ms:900}):null;if(!atkOk(tok))return;
+ let b=r&&r.best;if(!b||!new Chess(G.fen()).move(uo(b))){const ms=G.moves({verbose:true});if(!ms.length)return atkMyTurn();b=ms[0].from+ms[0].to+(ms[0].promotion||'')}
+ setTimeout(()=>{if(!atkOk(tok))return;applyUci(b);atkMyTurn()},250)}
+function atkFail(k,mv){PL.wait=true;PL.resets++;snd('ko');shake();const tok=PL.tok;
+ const forc=mv&&(/[+#]/.test(mv.san)||mv.captured);
+ const why=k==null?(forc?'Après ce coup, plus de mat forcé : le roi s\'échappe.':'Ce coup ne force rien : pas d\'échec, pas de prise, et le mat disparaît.'):'Le mat tient encore, mais c\'est plus lent : un coup perdu.';
+ pmsg('Coup inutile. '+why+' On recommence.','ko');
+ foot({state:'ko',title:'Coup inutile : on recommence',text:why,btn:'Recommencer',fn:()=>{if(atkOk(tok)){PL.pt++;atkPos()}}});
+ setTimeout(()=>{if(atkOk(tok)){PL.pt++;atkPos()}},2600)}
+function atkWin(){PL.wait=true;canMove=()=>false;snd('win');const p=PL.p;const clean=PL.pt===1&&!PL.helped;
+ if(!S.atk[p[0]]||PL.pt<S.atk[p[0]])S.atk[p[0]]=PL.pt;if(clean)PL.perfect++;recordPuzzle(p,clean,true);PL.xp+=clean?15:8;save();
+ const line=sans.slice(1).join(' ');
+ foot({state:'ok',title:PL.pt===1?'Mat ! Que des coups utiles.':'Mat ! Réussi au '+PL.pt+'e essai.',text:'Ta ligne : '+line,btn:'Continuer',fn:atkNext})}
+function atkNext(){PL.i++;PL.pt=1;PL.helped=0;if(PL.i>=PL.list.length)return atkEnd();PL.p=PL.list[PL.i];atkPos()}
+function atkEnd(){const L=PL.atk;BHOME.appendChild(BW);canMove=()=>false;onUser=null;$('#pbar').style.width='100%';const secs=Math.round((Date.now()-PL.t0)/1000);
+ addXP(PL.xp);confetti();snd('win');S.atkRuns=(S.atkRuns||0)+1;save();
+ $('#pbody').innerHTML=`<div class="endc"><span class="ic hero" style="color:var(--gold)">${ICO.trophy}</span><div class="big">Série terminée !</div>
+ <div class="endt"><div style="--tc:#58b02c"><small>Du 1er coup</small><b>${PL.perfect}/${PL.list.length}</b></div><div style="--tc:#ee5555"><small>Recommencées</small><b>${PL.resets}</b></div><div style="--tc:#df9b00"><small>XP</small><b>+${PL.xp}</b></div></div>
+ <p class="lead">${PL.resets===0?'Zéro coup inutile. Tu attaques comme un fort joueur.':PL.perfect>=7?'Très bien. Vise zéro recommencement.':'Refais la série : le but, c\'est zéro coup inutile.'}</p></div>`;
+ const k=L.k;foot({btn:'Série suivante',fn:()=>atkStart(k),sec:[['Quitter',closePlayer]]})}
+async function vAtk(){setWide(true);CTX.lesson=null;
+ if(!P){page.innerHTML='<div class="pg"><h1>Mode attaquant</h1><p class="pload muted">Chargement des positions…</p></div>';try{await loadPuzzles()}catch(e){page.querySelector('.pload').textContent='Impossible de charger les positions.';return}if(location.hash!=='#attaque')return}
+ const perfect=Object.values(S.atk).filter(v=>v===1).length;
+ page.innerHTML=`<div class="pg"><h1>Mode attaquant</h1>
+ <p class="lead">Contre Stockfish au maximum. <b>Un coup inutile = la position recommence.</b></p>
+ <div class="card atkr"><b>La mentalité d'attaquant</b><ol><li>Échecs, prises, menaces : regarde-les en premier.</li><li>Un sacrifice qui ouvre le roi vaut plus qu'une pièce.</li><li>Chaque coup doit forcer. Sinon, la défense respire.</li></ol></div>
+ <div class="atkg">${ATK.map(L=>{const pool=atkPool(L);const n=pool.filter(p=>S.atk[p[0]]).length;return`<button class="atkc" type="button" style="--nc:${L.c}" data-l="${L.k}"><span class="ic"><span class="p ${L.p}"></span></span><span class="atkt"><b>${esc(L.t)}</b><small>${n}/${pool.length} matés</small><span class="bar"><i style="width:${pool.length?n/pool.length*100:0}%"></i></span></span><span class="b s pri">Go</span></button>`}).join('')}</div>
+ <p class="muted" style="margin-top:14px">${perfect} mat${perfect>1?'s':''} réussi${perfect>1?'s':''} du premier coup.</p></div>`;
+ page.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>atkStart(b.dataset.l))}
+
 /* ---------- vues ---------- */
 const view=$('#view'),page=$('#page');let AUTO=null;
 function setWide(w,cls){document.body.classList.toggle('wide',w);document.body.classList.toggle('fiche',cls==='fiche')}
@@ -914,7 +1009,7 @@ function route(){let h=location.hash.slice(1)||'accueil';if(h==='programme')h='a
  const navk=m?'accueil':h;document.querySelectorAll('#sidenav a,#tabs a').forEach(a=>{if(a.dataset.r===navk)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(h!==lastH){lastH=h;window.scrollTo({top:0})}
  if(m){const n=Math.max(1,Math.min(30,+m[2]));return m[1]==='jour'?vDay(n):vTest(n)}
- if(h==='seance')return vSeance();if(h==='cours')return vLib();if(h==='profil')return vProfil();if(h==='entrainement')return vTrain();if(h==='finales')return vDrills();if(h==='jouer')return vGame();vHome()}
+ if(h==='seance')return vSeance();if(h==='attaque')return vAtk();if(h==='cours')return vLib();if(h==='profil')return vProfil();if(h==='entrainement')return vTrain();if(h==='finales')return vDrills();if(h==='jouer')return vGame();vHome()}
 window.addEventListener('hashchange',route);
 function mini(f,o){const g=new Chess(f);o=o||(f===START?'w':g.turn());let h='';
  for(let i=0;i<64;i++){const fi=o==='w'?i%8:7-i%8,r=o==='w'?7-Math.floor(i/8):Math.floor(i/8);const s=FILES[fi]+(r+1);const p=g.get(s);
@@ -933,7 +1028,7 @@ function vHome(){setWide(true);CTX.lesson=null;const T=ensureToday();const cn=ne
   const all=catDone(k);const x=OFF[c.days.length%8];
   nodes+=`<div class="nrow trophy"><div class="nwrap" style="--x:${x}"><span class="node ${all?'':'todo'}" style="--nc:${all?'#ffc200':c.c};cursor:default" role="img" aria-label="Fin de l'unité ${ui}${all?' : terminée':''}"><span class="ic">${ICO.trophy}</span></span></div></div>`;
   units+=`<section aria-label="Unité ${ui}"><div class="unit" style="--nc:${c.c}"><div><small>Unité ${ui}</small><h2>${esc(c.t)}</h2><p>${esc(c.d)}</p></div><a class="b s" href="#cours" data-guide="${k}">Guide</a></div><div class="path">${nodes}</div></section>`}
- page.innerHTML=`<div class="learn"><div class="col">${seanceCard(T,true)}${units}</div>
+ page.innerHTML=`<div class="learn"><div class="col">${seanceCard(T,true)}<a class="atkban" href="#attaque"><span class="ic"><span class="p wQ"></span></span><span><b>Mode attaquant</b><small>Sacrifie, mate. Un coup inutile = on recommence.</small></span><span class="b s pri">Go</span></a>${units}</div>
  <aside class="aside">
   <div class="card"><div class="lvl"><span class="ic"><span class="p ${r[2]}"></span></span><div style="flex:1"><b>${esc(r[0])}</b><span class="muted">${S.xp} XP${nx?' · encore '+(nx[1]-S.xp)+' pour '+esc(nx[0]):''}</span><div class="bar gold" style="margin-top:6px"><i style="width:${nx?(S.xp-r[1])/(nx[1]-r[1])*100:100}%"></i></div></div></div></div>
   ${seanceCard(T)}
