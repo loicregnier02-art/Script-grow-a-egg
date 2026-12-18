@@ -298,6 +298,20 @@ body.wide #work{display:none}body:not(.wide) #page{display:none}
 .visban{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#3a2c00,#6b5200);color:#fff;text-decoration:none;box-shadow:0 5px 0 #c99700,0 0 22px rgba(255,196,0,.35);border:0;width:100%;font:inherit;text-align:left;cursor:pointer}
 .visban>.ic{width:46px;height:46px;border-radius:12px;background:#ffc400;position:relative;flex:none;box-shadow:0 0 14px #ffc400}.visban>.ic .p{inset:5px}
 .visban>span:nth-child(2){flex:1;display:grid}.visban b{font-size:18px;color:#ffd84d}.visban small{opacity:.9;font-weight:700}
+@media(max-width:899px){.zscore,.ztag{display:none !important}.coachrow:has(.ztag) .avatar{display:none}.coachrow:has(.ztag) .bubble::before{display:none}.coachrow:has(.ztag) .bubble{padding:8px 12px}
+ .zscore div{display:flex;gap:5px;align-items:baseline;justify-content:center;padding:3px 4px}.zscore b{font-size:17px}.zscore small{font-size:10px}
+ .ztech{font-size:13px;margin:2px 0}.ztech.key{padding:4px 8px}.zgold{font-size:12px}
+ .pfoot .fb:not(:has(.ico)):only-child{flex:1 1 100%;flex-wrap:nowrap}.pfoot .fb:not(:has(.ico)):only-child .b{flex:1;padding-left:8px;padding-right:8px;font-size:13px}}
+.zgold{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;color:var(--mute);margin:2px 0}.zgold b{color:var(--text,#333)}
+.zch{color:#e0a800;font-size:18px;letter-spacing:2px;text-shadow:0 0 8px rgba(255,196,0,.8)}
+.ztech{margin:4px 0;font-weight:700;font-size:15px;color:var(--mute)}.ztech.key{color:#8a6400;background:#fff6d6;border-radius:10px;padding:6px 10px;box-shadow:0 0 0 2px #ffd34d}
+.board.mateglow{box-shadow:0 0 0 4px #ffc400,0 0 28px 8px rgba(255,196,0,.75);animation:mglow 1s ease-in-out infinite alternate}
+@keyframes mglow{from{box-shadow:0 0 0 3px #ffc400,0 0 14px 4px rgba(255,196,0,.5)}to{box-shadow:0 0 0 5px #ffd84d,0 0 32px 10px rgba(255,196,0,.85)}}
+.arrows .spiral{fill:none;stroke:#ffc400;stroke-width:.09;stroke-linecap:round;filter:url(#glow);stroke-dasharray:60;stroke-dashoffset:60;animation:spin 1.3s ease-out forwards,sfade 2.2s ease-in forwards}
+.arrows .grect{fill:none;stroke:#ffc400;stroke-width:.07;filter:url(#glow)}.arrows .grect.g1,.arrows .grect.g2{opacity:.7;animation:sfade 2.2s ease-in forwards}
+@keyframes spin{to{stroke-dashoffset:0}}@keyframes sfade{0%,60%{opacity:1}100%{opacity:0}}
+.b.goldb{background:linear-gradient(135deg,#ffd84d,#ffb300);border-color:#c99700;color:#4a3500}
+@media(prefers-reduced-motion:reduce){.board.mateglow,.arrows .spiral{animation:none;stroke-dashoffset:0}}
 .zscore{display:flex;gap:8px;margin:8px 0}.zscore div{flex:1;border:2px solid var(--line);border-radius:12px;padding:6px 8px;text-align:center}
 .zscore b{display:block;font-size:24px;font-weight:900;color:var(--nc)}.zscore small{font-size:12px;font-weight:800;color:var(--mute);text-transform:uppercase}
 .zcard{display:grid;gap:12px}.zf{display:grid;gap:4px}.zf label{font-weight:800;font-size:14px}.zf select{font:inherit;font-weight:700;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:inherit}
@@ -584,7 +598,7 @@ let GOLD={},onTap=null;
 let G=new Chess(),fens=[START],sans=[],ucis=[],cur=0,orient='w',sel=null,canMove=()=>false,onUser=null,hintSq=null,wrongSq=null,arrows=[],MARKS={},CM=null;
 const grid=$('#grid'),boardEl=$('#board'),BW=$('#bwrap'),BHOME=$('#bslot');
 const uo=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined});
-function setPos(fen,o){G=new Chess(fen);fens=[G.fen()];sans=[];ucis=[];cur=0;orient=o||G.turn();sel=null;hintSq=null;wrongSq=null;arrows=[];GOLD={};onTap=null;CM=null;render()}
+function setPos(fen,o){boardEl.classList.remove('mateglow');G=new Chess(fen);fens=[G.fen()];sans=[];ucis=[];cur=0;orient=o||G.turn();sel=null;hintSq=null;wrongSq=null;arrows=[];GOLD={};onTap=null;CM=null;render()}
 function applyUci(u,quiet){const mv=G.move(uo(u));if(!mv)return null;fens.push(G.fen());sans.push(mv.san);ucis.push(u);cur=fens.length-1;sel=null;hintSq=null;wrongSq=null;arrows=[];GOLD={};render();if(!quiet)snd(mv.captured?'cap':'move');return mv}
 function shown(){return cur===fens.length-1?G:new Chess(fens[cur])}
 function sqName(i){const f=orient==='w'?i%8:7-i%8,r=orient==='w'?7-Math.floor(i/8):Math.floor(i/8);return FILES[f]+(r+1)}
@@ -1038,14 +1052,19 @@ function atkEnd(){const L=PL.atk;BHOME.appendChild(BW);canMove=()=>false;onUser=
 async function vAtk(){setWide(true);CTX.lesson=null;
  if(!P){page.innerHTML='<div class="pg"><h1>Zéro coup inutile</h1><p class="pload muted">Chargement…</p></div>';try{await loadPuzzles()}catch(e){}if(location.hash!=='#attaque')return}
  const zp=Object.assign({lv:4,ex:'n',st:'w'},S.prefs.z||{});const rec=(S.zero[zKey(zp)]||{});
- page.innerHTML=`<div class="pg"><h1>Zéro coup inutile</h1>
- <button class="visban" type="button" data-vis="1"><span class="ic"><span class="p wN"></span></span><span><b>Vision d'or : voir le mat</b><small>Commence ici : 12 mats, l'or te montre le chemin puis disparaît.</small></span><span class="b s pri">Go</span></button>
- <p class="lead">Une partie entière contre Stockfish. <b>Un coup inutile et la partie recommence du début.</b></p>
+ page.innerHTML=`<div class="pg"><h1>Le chemin d'or</h1>
+ <p class="lead">Un vrai match contre Stockfish. <b>Aucun mouvement inutile</b> : sinon, la partie recommence du début. Le rectangle d'or t'aide à voir le chemin de la victoire.</p>
  <div class="card zcard"><div class="zf"><label for="zLv">Adversaire</label><select id="zLv">${LEVELS.map((l,i)=>`<option value="${i}" ${i==zp.lv?'selected':''}>${l.n}</option>`).join('')}</select></div>
  <div class="zf"><label for="zEx">Exigence</label><select id="zEx">${ZEX.map(x=>`<option value="${x.k}" ${x.k===zp.ex?'selected':''}>${x.n} · perte max ${x.t} %</option>`).join('')}</select></div>
  <div class="zf"><label for="zSt">Départ</label><select id="zSt">${ZST.map(x=>`<option value="${x.k}" ${x.k===zp.st?'selected':''}>${x.n}</option>`).join('')}</select></div>
- <button class="b pri full" type="button" id="zGo">Jouer</button><p class="muted" id="zRec" style="margin:0">Record : ${rec.best||0} coups utiles d'affilée${rec.wins?' · '+rec.wins+' victoire'+(rec.wins>1?'s':''):''}</p></div>
- <div class="card atkr"><b>Ce qui compte comme coup inutile</b><ol><li>Un coup qui fait baisser tes chances de gagner (Stockfish mesure).</li><li>Un coup lent quand il y avait une attaque, une prise ou un mat.</li><li>Un coup qui laisse une pièce en prise.</li></ol></div>
+ <button class="b pri full goldb" type="button" id="zGo">Lancer le match</button><p class="muted" id="zRec" style="margin:0">Record : ${rec.best||0} coups utiles d'affilée${rec.wins?' · '+rec.wins+' victoire'+(rec.wins>1?'s':''):''}</p></div>
+ <div class="card atkr gtech"><b>Les 4 techniques du match</b><ol>
+ <li><b>Le rectangle d'or.</b> Avant chaque coup, cherche LA case où frapper : celle qui touche le roi ou une pièce mal défendue.</li>
+ <li><b>Aucun mouvement inutile.</b> Chaque coup attaque, défend ou améliore une pièce. Sinon, on recommence.</li>
+ <li><b>La cage.</b> Compte les cases de fuite du roi adverse : moins il en a, plus le mat est proche.</li>
+ <li><b>Le sacrifice.</b> Plus d'attaquants que de défenseurs près du roi ? Sacrifie pour ouvrir.</li></ol>
+ <p class="muted" style="margin:10px 0 0"><b style="color:#c99700">◆ En match :</b> 3 rectangles d'or par partie, +1 tous les 5 coups utiles. 1er appui : la case où frapper. 2e : tout le chemin. Quand un mat existe, l'échiquier s'illumine en or.</p></div>
+ <button class="visban" type="button" data-vis="1"><span class="ic"><span class="p wN"></span></span><span><b>Entraînement : Vision d'or</b><small>12 mats pour apprendre à voir le chemin avant le match.</small></span><span class="b s pri">Go</span></button>
  <h2 style="margin-top:26px">Échauffement : mats forcés</h2>
  <div class="atkg">${ATK.map(L=>{const pool=atkPool(L);const n=pool.filter(p=>S.atk[p[0]]).length;return`<button class="atkc" type="button" style="--nc:${L.c}" data-l="${L.k}"><span class="ic"><span class="p ${L.p}"></span></span><span class="atkt"><b>${esc(L.t)}</b><small>${n}/${pool.length} matés</small><span class="bar"><i style="width:${pool.length?n/pool.length*100:0}%"></i></span></span><span class="b s">Go</span></button>`}).join('')}</div></div>`;
  const cfg=()=>({lv:+$('#zLv').value,ex:$('#zEx').value,st:$('#zSt').value});
@@ -1128,6 +1147,39 @@ function visEnd(){BHOME.appendChild(BW);canMove=()=>false;onUser=null;$('#pbar')
  <div class="endt"><div style="--tc:#c99700"><small>Vus seul</small><b>${PL.clean}/${PL.list.length}</b></div><div style="--tc:#ee5555"><small>Recommencées</small><b>${PL.resets}</b></div><div style="--tc:#58b02c"><small>XP</small><b>+${PL.xp}</b></div></div>
  <p class="lead">${PL.clean>=10?'Tu vois le chemin du mat. Passe au Zéro coup inutile.':'Refais une série : le but, c\'est de tout voir sans or.'}</p></div>`;
  foot({btn:'Série suivante',fn:visStart,sec:[['Quitter',closePlayer]]})}
+
+/* ---------- le rectangle d'or en match : guide la vision vers le chemin de la victoire ---------- */
+const PV={p:1,n:3,b:3,r:5,q:9,k:0};
+function kingZone(g,me){const en=me==='w'?'b':'w';const ks=findKing(g,en);if(!ks)return{a:0,d:0};const kf=FILES.indexOf(ks[0]),kr=+ks[1];
+ const inZ=t=>Math.max(Math.abs(FILES.indexOf(t[0])-kf),Math.abs(+t[1]-kr))<=1;
+ const count=(fen,c)=>{const pp=fen.split(' ');pp[1]=c;pp[3]='-';const x=new Chess(pp.join(' '));if(x.fen().split(' ')[0]!==pp[0])return 0;const set=new Set();
+  for(const m of x.moves({verbose:true}))if(m.piece!=='k'&&inZ(m.to)&&(m.piece!=='p'||m.captured||m.flags.includes('e')))set.add(m.from);return set.size};
+ return{a:count(g.fen(),me),d:count(g.fen(),en)}}
+function zTech(fen,r){const l=r&&r.lines[0];if(!l)return null;const sg=Z.me==='w'?1:-1;const mate=l.mate!=null?l.mate*sg:null;
+ const g=new Chess(fen);const bm=r.best?g.move(uo(r.best)):null;if(!bm)return null;
+ const sac=bm.captured?PV[bm.piece]>PV[bm.captured]+1&&g.moves({verbose:true}).some(m=>m.to===bm.to):g.moves({verbose:true}).some(m=>m.to===bm.to)&&PV[bm.piece]>=3;
+ if(mate>0)return{k:'mate',n:mate,t:`Le chemin du mat est ouvert : mat en ${mate}. Échec, prise, menace : que des coups forcés.`};
+ if(sac&&bm.san.includes('+'))return{k:'sac',t:'Moment clé : un sacrifice avec échec ouvre le roi.'};
+ if(sac)return{k:'sac',t:'Moment clé : il y a un sacrifice pour l\'attaque.'};
+ return null}
+function zGuide(tok,id,r){if(!zOk(tok)||Z.turn!==id||!r)return;Z.cur=r;const t=zTech(Z.preFen,r);const ev=evalNum(r.lines[0])*(Z.me==='w'?1:-1);
+ const kz=kingZone(G,Z.me);const kz_=$('#zK');if(kz_)kz_.textContent=`${kz.a} attaquant${kz.a>1?'s':''} contre ${kz.d} défenseur${kz.d>1?'s':''}`;
+ const jump=Z.lastEv!=null&&ev-Z.lastEv>=150;Z.lastEv=ev;const tech=$('#zT');
+ if(t&&t.k==='mate'){boardEl.classList.add('mateglow');GOLD=cage(G,Z.me==='w'?'b':'w');render();snd('ok')}
+ const msg=t?t.t:jump?'Moment clé : l\'adversaire vient de se tromper. Punis-le.':kz.a>kz.d?'Tu as plus d\'attaquants près du roi : cherche le rectangle d\'or.':'Améliore ta pire pièce ou prépare l\'attaque : aucun coup pour rien.';
+ if(tech){tech.textContent=msg;tech.className='ztech'+(t||jump?' key':'')}}
+function spiral(to){const svg=$('#arrows');svg.querySelectorAll('.spiral,.grect').forEach(n=>n.remove());const NS='http://www.w3.org/2000/svg';const [cx,cy]=sqXY(to);
+ const phi=1.618034,b=Math.log(phi)/(Math.PI/2),rEnd=.3,tMax=Math.log(9/rEnd)/b;let d='';for(let i=0;i<=160;i++){const t=tMax*(1-i/160);const rr=rEnd*Math.exp(b*t);const x=cx+rr*Math.cos(t+1.2),y=cy+rr*Math.sin(t+1.2);d+=(i?'L':'M')+x.toFixed(3)+' '+y.toFixed(3)}
+ const pth=document.createElementNS(NS,'path');pth.setAttribute('d',d);pth.setAttribute('class','spiral');svg.appendChild(pth);
+ [[1,1],[phi,1],[phi*phi,phi]].forEach(([w,h],i)=>{const rc=document.createElementNS(NS,'rect');rc.setAttribute('x',cx-w/2);rc.setAttribute('y',cy-h/2);rc.setAttribute('width',w);rc.setAttribute('height',h);rc.setAttribute('class','grect g'+i);svg.appendChild(rc)});
+ setTimeout(()=>svg.querySelectorAll('.spiral,.grect.g1,.grect.g2').forEach(n=>n.remove()),2200)}
+async function zGold(){if(!Z||Z.wait||G.turn()!==Z.me)return;if(Z.reveal>=2)return pmsg('Tout le chemin est déjà affiché.','info');
+ if(Z.gold<=0){toast('Plus d\'or : fais 5 coups utiles pour en regagner.');return}
+ const tok=Z.tok,id=Z.turn;const r=Z.cur||(Z.pre?await Z.pre:null);if(!zOk(tok)||Z.turn!==id||!r||!r.best)return;
+ Z.gold--;Z.reveal++;Z.usedGold=1;snd('ok');const u=r.best;
+ if(Z.reveal===1){hintSq=u.slice(0,2);GOLD[u.slice(2,4)]='tgt';render();spiral(u.slice(2,4));pmsg('Le rectangle d\'or : c\'est là que tu frappes. Quelle pièce y va ?','info')}
+ else{arrows=goldPath(((r.lines[0]||{}).pv||[u]).slice(0,5),0);render();pmsg('Le chemin d\'or : tes coups en plein, ses réponses en pointillés.','info')}
+ zFoot()}
 /* ---------- zéro coup inutile : partie complète, un coup inutile = on recommence ---------- */
 const ZST=[
  {k:'w',n:'Blancs, position initiale',me:'w',l:''},
@@ -1143,22 +1195,24 @@ const zWp=(r,fen)=>{const v=posEval(fen,r);return winPct(Z.me==='w'?v:-v)};
 function zKey(c){return c.lv+'-'+c.ex+'-'+c.st}
 /* c : {lv, ex, st} ; o : {goal, fen, me, title, onDone} pour un défi de leçon */
 function zBegin(c,o={}){const st=ZST.find(x=>x.k===c.st)||ZST[0];const ex=ZEX.find(x=>x.k===c.ex)||ZEX[0];
- Z={c,o,st,ex,me:o.me||st.me,tok:0,tries:1,useful:0,bestRun:o.goal?0:(S.zero[zKey(c)]||{}).best||0};zNew()}
+ Z={c,o,st,ex,me:o.me||st.me,tok:0,turn:0,gold:3,tries:1,useful:0,bestRun:o.goal?0:(S.zero[zKey(c)]||{}).best||0};zNew()}
 function zStart(c){closePop();stopGames();setAna(false);document.body.classList.add('noscroll');$('#player').classList.add('on');$('#player .modal')?.remove();
  PL={zero:1,t0:Date.now()};$('#pbody').style.setProperty('--nc','#c2367a');M={name:'player'};zBegin(c)}
-function zHead(){const goal=Z.o.goal;return`<span class="tag ztag">${esc(Z.o.title||'Zéro coup inutile')} · ${esc(LEVELS[Z.c.lv].n)} · ${esc(Z.ex.n)}</span>
- <div class="zscore"><div><b id="zU">${Z.useful}</b><small>coups utiles</small></div><div><b id="zR">${goal||Z.bestRun}</b><small>${goal?'objectif':'record'}</small></div><div><b>${Z.tries}</b><small>essai</small></div></div><p class="pmsg" id="pmsg"></p>`}
-function zNew(){$('#pbody').classList.remove('zfail');Z.tok++;Z.useful=0;Z.pre=null;Z.wait=true;Z.target=Z.o.goal||Math.max(Z.bestRun,20);const tok=Z.tok;
- $('#hearts').innerHTML=`<span class="atry">Essai ${Z.tries}</span>`;$('#pbar').style.width='0%';
+function zHead(){const goal=Z.o.goal;return`<span class="tag ztag">${esc(Z.o.title||'Le chemin d\'or')} · ${esc(LEVELS[Z.c.lv].n)} · ${esc(Z.ex.n)}</span>
+ <div class="zscore"><div><b id="zU">${Z.useful}</b><small>coups utiles</small></div><div><b id="zR">${goal||Z.bestRun}</b><small>${goal?'objectif':'record'}</small></div><div><b>${Z.tries}</b><small>essai</small></div></div>
+ <div class="zgold"><span>Autour de son roi : <b id="zK">–</b></span><span class="zch" id="zC">${'◆'.repeat(Z.gold)}</span></div><p class="ztech" id="zT">Aucun mouvement inutile.</p><p class="pmsg" id="pmsg"></p>`}
+function zNew(){$('#pbody').classList.remove('zfail');Z.tok++;Z.useful=0;Z.pre=null;Z.gold=3;Z.lastEv=null;Z.wait=true;Z.target=Z.o.goal||Math.max(Z.bestRun,20);const tok=Z.tok;
+ zTop();$('#pbar').style.width='0%';
  boardStep(zHead());setPos(Z.o.fen||START,Z.me);if(!Z.o.fen)for(const s of Z.st.l.split(' ').filter(Boolean)){const m=new Chess(G.fen()).move(s);applyUci(m.from+m.to,true)}
  canMove=()=>Z&&Z.tok===tok&&!Z.wait&&G.turn()===Z.me&&cur===fens.length-1;onUser=zMove;zFoot();
  pmsg(Z.tries===1?(Z.o.goal?`Fais ${Z.o.goal} coups utiles d'affilée.`:'Chaque coup doit servir.'):'On recommence. Ne refais pas la même erreur.','info');
  setTimeout(()=>{if(!zOk(tok))return;G.turn()===Z.me?zMyTurn():zBot(tok)},350)}
-function zFoot(){foot({nobtn:1,sec:[['Recommencer',()=>{if(Z){Z.tries++;zNew()}}]]})}
-function zMyTurn(){if(zEnd())return;Z.preFen=G.fen();Z.pre=E.ready?analyse(Z.preFen,{depth:11}):null;Z.wait=false}
+function zTop(){$('#hearts').innerHTML=`<span class="atry">${Z.useful} ✓ · essai ${Z.tries}</span>`}
+function zFoot(){foot({nobtn:1,sec:[[`Rectangle d'or ${'◆'.repeat(Z.gold)||'(vide)'}`,zGold],['Recommencer',()=>{if(Z){Z.tries++;zNew()}}]]});const c=$('#zC');if(c)c.textContent='◆'.repeat(Z.gold);const b=$('#pfoot [data-s="0"]');if(b)b.classList.add('goldb')}
+function zMyTurn(){if(zEnd())return;Z.preFen=G.fen();Z.turn++;Z.reveal=0;Z.cur=null;Z.pre=E.ready?analyse(Z.preFen,{depth:11}):null;Z.wait=false;const tok=Z.tok,id=Z.turn;if(Z.pre)Z.pre.then(r=>zGuide(tok,id,r))}
 function zEnd(){if(!G.game_over())return false;Z.wait=true;
  if(G.in_checkmate()){G.turn()===Z.me?zFail(null,null,'Tu es maté.'):zWin('Échec et mat !')}else zWin('Partie nulle.',true);return true}
-async function zMove(u){if(!canMove())return;const tok=Z.tok;Z.wait=true;const fen0=G.fen();const mv=applyUci(u);if(!mv)return;
+async function zMove(u){if(!canMove())return;const tok=Z.tok;Z.wait=true;boardEl.classList.remove('mateglow');const fen0=G.fen();const mv=applyUci(u);if(!mv)return;
  if(G.in_checkmate())return zWin('Échec et mat !');
  pmsg('Stockfish juge ton coup…','info');
  let pre=Z.pre?await Z.pre:null;if(!zOk(tok))return;let mine=pre,loss=0;
@@ -1166,12 +1220,12 @@ async function zMove(u){if(!canMove())return;const tok=Z.tok;Z.wait=true;const f
   if(loss>Z.ex.t){pmsg('Je vérifie plus en profondeur…','info');const p2=await analyse(fen0,{depth:13});if(!zOk(tok))return;
    if(p2&&p2.best===u)loss=0;else{const m2=await analyse(fen0,{depth:13,moves:u});if(!zOk(tok))return;if(p2&&m2){pre=p2;mine=m2;loss=zWp(p2,fen0)-zWp(m2,fen0)}}}}
  if(loss>Z.ex.t)return zFail(mv,{pre,mine,fen0,loss});
- Z.useful++;const z=$('#zU');if(z)z.textContent=Z.useful;$('#pbar').style.width=Math.min(100,Z.useful/Z.target*100)+'%';
+ Z.useful++;const z=$('#zU');if(z)z.textContent=Z.useful;zTop();if(Z.useful%5===0&&Z.gold<5){Z.gold++;zFoot();toast('+1 rectangle d\'or');}$('#pbar').style.width=Math.min(100,Z.useful/Z.target*100)+'%';
  if(!Z.o.goal&&Z.useful>Z.bestRun){Z.bestRun=Z.useful;const zr=$('#zR');if(zr)zr.textContent=Z.useful;const k=zKey(Z.c);S.zero[k]=Object.assign(S.zero[k]||{},{best:Z.useful});save();if(Z.useful>=15)stepDone('zero')}
  pmsg(pre&&u===pre.best?pick(['Le meilleur coup !','Parfait.','Exactement le coup de Stockfish.']):pick(['Coup utile.','Bien joué.','Ça tient.','Bon coup.']),'ok');
  if(Z.o.goal&&Z.useful>=Z.o.goal)return zWin(`${Z.o.goal} coups utiles d'affilée.`);
  const v=mine?evalNum(mine.lines[0])*(Z.me==='w'?1:-1):0;
- if(mine&&v>=700&&winPct(v)>=96)return zWin('Stockfish abandonne : ta position est gagnante.');
+
  if(zEnd())return;zBot(tok)}
 async function zBot(tok){Z.wait=true;const L=LEVELS[Z.c.lv];
  const r=E.ready?await analyse(G.fen(),{skill:L.skill,depth:L.depth,ms:L.ms}):null;if(!zOk(tok))return;
@@ -1190,9 +1244,9 @@ function zWhy(mv,d){const g=new Chess(d.fen0);const best=d.pre&&d.pre.best;const
  return {why,line,bs,best}}
 function zFail(mv,d,txt){Z.wait=true;$('#pbody').classList.add('zfail');snd('ko');shake();const tok=Z.tok;let title='Coup inutile : on recommence',text=txt||'';
  if(mv&&d){const w=zWhy(mv,d);G.undo();fens.pop();sans.pop();ucis.pop();cur=fens.length-1;wrongSq=mv.to;render();
-  arrows=[{u:mv.from+mv.to,c:'#ee5555'}];if(w.best)arrows.push({u:w.best,c:'#58b02c'});drawArrows();
+  arrows=[{u:mv.from+mv.to,c:'#ee5555'}].concat(w.best?goldPath(((d.pre.lines[0]||{}).pv||[w.best]).slice(0,4),0):[]);if(w.best)GOLD[w.best.slice(2,4)]='tgt';render();
   text=`${mv.san} : tu perds ${Math.round(d.loss)} % de chances de gagner. ${w.why}${w.line?' Ligne : '+w.line+'.':''}`;
-  pmsg('Flèche rouge : ton coup. Flèche verte : le bon coup.','ko')}
+  pmsg('Flèche rouge : ton coup. En or : le chemin que tu devais voir.','ko')}
  else{title='Perdu : on recommence';pmsg(text,'ko')}
  foot({state:'ko',title,text,btn:'Recommencer',fn:()=>{if(zOk(tok)){Z.tries++;zNew()}}})}
 function zWin(msg,draw){Z.wait=true;const o=Z.o;
@@ -1236,7 +1290,7 @@ function vHome(){setWide(true);CTX.lesson=null;const T=ensureToday();const cn=ne
   const all=catDone(k);const x=OFF[c.days.length%8];
   nodes+=`<div class="nrow trophy"><div class="nwrap" style="--x:${x}"><span class="node ${all?'':'todo'}" style="--nc:${all?'#ffc200':c.c};cursor:default" role="img" aria-label="Fin de l'unité ${ui}${all?' : terminée':''}"><span class="ic">${ICO.trophy}</span></span></div></div>`;
   units+=`<section aria-label="Unité ${ui}"><div class="unit" style="--nc:${c.c}"><div><small>Unité ${ui}</small><h2>${esc(c.t)}</h2><p>${esc(c.d)}</p></div><a class="b s" href="#cours" data-guide="${k}">Guide</a></div><div class="path">${nodes}</div></section>`}
- page.innerHTML=`<div class="learn"><div class="col">${seanceCard(T,true)}<button class="visban" type="button" data-vis="1"><span class="ic"><span class="p wN"></span></span><span><b>Vision d'or : voir le mat</b><small>Le cours intense : sacrifier et voir le chemin du mat.</small></span><span class="b s pri">Go</span></button><a class="atkban" href="#attaque"><span class="ic"><span class="p wQ"></span></span><span><b>Zéro coup inutile</b><small>Une partie entière contre Stockfish. Un coup inutile = tout recommence.</small></span><span class="b s pri">Go</span></a>${units}</div>
+ page.innerHTML=`<div class="learn"><div class="col">${seanceCard(T,true)}<button class="visban" type="button" data-vis="1"><span class="ic"><span class="p wN"></span></span><span><b>Vision d'or : voir le mat</b><small>Le cours intense : sacrifier et voir le chemin du mat.</small></span><span class="b s pri">Go</span></button><a class="atkban" href="#attaque"><span class="ic"><span class="p wQ"></span></span><span><b>Le chemin d'or : le match</b><small>Aucun mouvement inutile. Le rectangle d'or te montre où frapper.</small></span><span class="b s pri">Go</span></a>${units}</div>
  <aside class="aside">
   <div class="card"><div class="lvl"><span class="ic"><span class="p ${r[2]}"></span></span><div style="flex:1"><b>${esc(r[0])}</b><span class="muted">${S.xp} XP${nx?' · encore '+(nx[1]-S.xp)+' pour '+esc(nx[0]):''}</span><div class="bar gold" style="margin-top:6px"><i style="width:${nx?(S.xp-r[1])/(nx[1]-r[1])*100:100}%"></i></div></div></div></div>
   ${seanceCard(T)}
