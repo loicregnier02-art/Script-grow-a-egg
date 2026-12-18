@@ -598,8 +598,9 @@ let GOLD={},onTap=null;
 let G=new Chess(),fens=[START],sans=[],ucis=[],cur=0,orient='w',sel=null,canMove=()=>false,onUser=null,hintSq=null,wrongSq=null,arrows=[],MARKS={},CM=null;
 const grid=$('#grid'),boardEl=$('#board'),BW=$('#bwrap'),BHOME=$('#bslot');
 const uo=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined});
-function setPos(fen,o){boardEl.classList.remove('mateglow');G=new Chess(fen);fens=[G.fen()];sans=[];ucis=[];cur=0;orient=o||G.turn();sel=null;hintSq=null;wrongSq=null;arrows=[];GOLD={};onTap=null;CM=null;render()}
-function applyUci(u,quiet){const mv=G.move(uo(u));if(!mv)return null;fens.push(G.fen());sans.push(mv.san);ucis.push(u);cur=fens.length-1;sel=null;hintSq=null;wrongSq=null;arrows=[];GOLD={};render();if(!quiet)snd(mv.captured?'cap':'move');return mv}
+function clearGold(){boardEl.classList.remove('mateglow');$('#arrows').querySelectorAll('.spiral,.grect').forEach(n=>n.remove())}
+function setPos(fen,o){clearGold();G=new Chess(fen);fens=[G.fen()];sans=[];ucis=[];cur=0;orient=o||G.turn();sel=null;hintSq=null;wrongSq=null;arrows=[];GOLD={};onTap=null;CM=null;render()}
+function applyUci(u,quiet){const mv=G.move(uo(u));if(!mv)return null;fens.push(G.fen());sans.push(mv.san);ucis.push(u);cur=fens.length-1;sel=null;hintSq=null;wrongSq=null;arrows=[];GOLD={};clearGold();render();if(!quiet)snd(mv.captured?'cap':'move');return mv}
 function shown(){return cur===fens.length-1?G:new Chess(fens[cur])}
 function sqName(i){const f=orient==='w'?i%8:7-i%8,r=orient==='w'?7-Math.floor(i/8):Math.floor(i/8);return FILES[f]+(r+1)}
 function render(){
@@ -1051,23 +1052,24 @@ function atkEnd(){const L=PL.atk;BHOME.appendChild(BW);canMove=()=>false;onUser=
  const k=L.k;foot({btn:'Série suivante',fn:()=>atkStart(k),sec:[['Quitter',closePlayer]]})}
 async function vAtk(){setWide(true);CTX.lesson=null;
  if(!P){page.innerHTML='<div class="pg"><h1>Zéro coup inutile</h1><p class="pload muted">Chargement…</p></div>';try{await loadPuzzles()}catch(e){}if(location.hash!=='#attaque')return}
- const zp=Object.assign({lv:4,ex:'n',st:'w'},S.prefs.z||{});const rec=(S.zero[zKey(zp)]||{});
+ const zp=Object.assign({lv:4,ex:'n',st:'w',g:'inf'},S.prefs.z||{});const rec=(S.zero[zKey(zp)]||{});
  page.innerHTML=`<div class="pg"><h1>Le chemin d'or</h1>
  <p class="lead">Un vrai match contre Stockfish. <b>Aucun mouvement inutile</b> : sinon, la partie recommence du début. Le rectangle d'or t'aide à voir le chemin de la victoire.</p>
  <div class="card zcard"><div class="zf"><label for="zLv">Adversaire</label><select id="zLv">${LEVELS.map((l,i)=>`<option value="${i}" ${i==zp.lv?'selected':''}>${l.n}</option>`).join('')}</select></div>
  <div class="zf"><label for="zEx">Exigence</label><select id="zEx">${ZEX.map(x=>`<option value="${x.k}" ${x.k===zp.ex?'selected':''}>${x.n} · perte max ${x.t} %</option>`).join('')}</select></div>
  <div class="zf"><label for="zSt">Départ</label><select id="zSt">${ZST.map(x=>`<option value="${x.k}" ${x.k===zp.st?'selected':''}>${x.n}</option>`).join('')}</select></div>
+ <div class="zf"><label for="zG">Rectangles d'or</label><select id="zG"><option value="inf" ${zp.g==='inf'?'selected':''}>Illimités ∞ (entraînement)</option><option value="lim" ${zp.g!=='inf'?'selected':''}>Limités : 3 par partie, +1 tous les 5 coups utiles</option></select></div>
  <button class="b pri full goldb" type="button" id="zGo">Lancer le match</button><p class="muted" id="zRec" style="margin:0">Record : ${rec.best||0} coups utiles d'affilée${rec.wins?' · '+rec.wins+' victoire'+(rec.wins>1?'s':''):''}</p></div>
  <div class="card atkr gtech"><b>Les 4 techniques du match</b><ol>
  <li><b>Le rectangle d'or.</b> Avant chaque coup, cherche LA case où frapper : celle qui touche le roi ou une pièce mal défendue.</li>
  <li><b>Aucun mouvement inutile.</b> Chaque coup attaque, défend ou améliore une pièce. Sinon, on recommence.</li>
  <li><b>La cage.</b> Compte les cases de fuite du roi adverse : moins il en a, plus le mat est proche.</li>
  <li><b>Le sacrifice.</b> Plus d'attaquants que de défenseurs près du roi ? Sacrifie pour ouvrir.</li></ol>
- <p class="muted" style="margin:10px 0 0"><b style="color:#c99700">◆ En match :</b> 3 rectangles d'or par partie, +1 tous les 5 coups utiles. 1er appui : la case où frapper. 2e : tout le chemin. Quand un mat existe, l'échiquier s'illumine en or.</p></div>
+ <p class="muted" style="margin:10px 0 0"><b style="color:#c99700">◆ En match :</b> illimités, ou limités (3 par partie, +1 tous les 5 coups utiles). 1er appui : la case où frapper. 2e : tout le chemin. 3e : on cache. Dès que tu joues, l'or s'efface. Quand un mat existe, l'échiquier s'illumine en or.</p></div>
  <button class="visban" type="button" data-vis="1"><span class="ic"><span class="p wN"></span></span><span><b>Entraînement : Vision d'or</b><small>12 mats pour apprendre à voir le chemin avant le match.</small></span><span class="b s pri">Go</span></button>
  <h2 style="margin-top:26px">Échauffement : mats forcés</h2>
  <div class="atkg">${ATK.map(L=>{const pool=atkPool(L);const n=pool.filter(p=>S.atk[p[0]]).length;return`<button class="atkc" type="button" style="--nc:${L.c}" data-l="${L.k}"><span class="ic"><span class="p ${L.p}"></span></span><span class="atkt"><b>${esc(L.t)}</b><small>${n}/${pool.length} matés</small><span class="bar"><i style="width:${pool.length?n/pool.length*100:0}%"></i></span></span><span class="b s">Go</span></button>`}).join('')}</div></div>`;
- const cfg=()=>({lv:+$('#zLv').value,ex:$('#zEx').value,st:$('#zSt').value});
+ const cfg=()=>({lv:+$('#zLv').value,ex:$('#zEx').value,st:$('#zSt').value,g:$('#zG').value});
  page.querySelectorAll('.zcard select').forEach(el=>el.onchange=()=>{S.prefs.z=cfg();save();const r=S.zero[zKey(cfg())]||{};$('#zRec').textContent=`Record : ${r.best||0} coups utiles d'affilée`+(r.wins?' · '+r.wins+' victoire'+(r.wins>1?'s':''):'')});
  $('#zGo').onclick=()=>{if(!E.ready){toast('Stockfish charge encore, patiente quelques secondes.');return}const c=cfg();S.prefs.z=c;save();zStart(c)};
  page.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>atkStart(b.dataset.l));page.querySelectorAll('[data-vis]').forEach(b=>b.onclick=()=>visStart())}
@@ -1172,11 +1174,12 @@ function spiral(to){const svg=$('#arrows');svg.querySelectorAll('.spiral,.grect'
  const phi=1.618034,b=Math.log(phi)/(Math.PI/2),rEnd=.3,tMax=Math.log(9/rEnd)/b;let d='';for(let i=0;i<=160;i++){const t=tMax*(1-i/160);const rr=rEnd*Math.exp(b*t);const x=cx+rr*Math.cos(t+1.2),y=cy+rr*Math.sin(t+1.2);d+=(i?'L':'M')+x.toFixed(3)+' '+y.toFixed(3)}
  const pth=document.createElementNS(NS,'path');pth.setAttribute('d',d);pth.setAttribute('class','spiral');svg.appendChild(pth);
  [[1,1],[phi,1],[phi*phi,phi]].forEach(([w,h],i)=>{const rc=document.createElementNS(NS,'rect');rc.setAttribute('x',cx-w/2);rc.setAttribute('y',cy-h/2);rc.setAttribute('width',w);rc.setAttribute('height',h);rc.setAttribute('class','grect g'+i);svg.appendChild(rc)});
- setTimeout(()=>svg.querySelectorAll('.spiral,.grect.g1,.grect.g2').forEach(n=>n.remove()),2200)}
-async function zGold(){if(!Z||Z.wait||G.turn()!==Z.me)return;if(Z.reveal>=2)return pmsg('Tout le chemin est déjà affiché.','info');
- if(Z.gold<=0){toast('Plus d\'or : fais 5 coups utiles pour en regagner.');return}
+ const tk=(Z&&Z.turn)||0;setTimeout(()=>{if(((Z&&Z.turn)||0)===tk)svg.querySelectorAll('.spiral,.grect.g1,.grect.g2').forEach(n=>n.remove())},2200)}
+function zHide(){Z.reveal=3;hintSq=null;arrows=[];GOLD={};clearGold();render();pmsg('Or caché. À toi de trouver le chemin.','info');zFoot()}
+async function zGold(){if(!Z||Z.wait||G.turn()!==Z.me)return;if(Z.reveal>=2)return zHide();if(Z.reveal===3){Z.reveal=0}
+ if(!zInf()&&Z.gold<=0){toast('Plus d\'or : fais 5 coups utiles pour en regagner.');return}
  const tok=Z.tok,id=Z.turn;const r=Z.cur||(Z.pre?await Z.pre:null);if(!zOk(tok)||Z.turn!==id||!r||!r.best)return;
- Z.gold--;Z.reveal++;Z.usedGold=1;snd('ok');const u=r.best;
+ if(!zInf())Z.gold--;Z.reveal++;Z.usedGold=1;snd('ok');const u=r.best;
  if(Z.reveal===1){hintSq=u.slice(0,2);GOLD[u.slice(2,4)]='tgt';render();spiral(u.slice(2,4));pmsg('Le rectangle d\'or : c\'est là que tu frappes. Quelle pièce y va ?','info')}
  else{arrows=goldPath(((r.lines[0]||{}).pv||[u]).slice(0,5),0);render();pmsg('Le chemin d\'or : tes coups en plein, ses réponses en pointillés.','info')}
  zFoot()}
@@ -1192,7 +1195,9 @@ const ZEX=[{k:'n',n:'Normal',t:9},{k:'d',n:'Dur',t:6},{k:'i',n:'Impitoyable',t:3
 let Z=null;
 const zOk=tok=>PL&&Z&&Z.tok===tok;
 const zWp=(r,fen)=>{const v=posEval(fen,r);return winPct(Z.me==='w'?v:-v)};
-function zKey(c){return c.lv+'-'+c.ex+'-'+c.st}
+function zKey(c){return c.lv+'-'+c.ex+'-'+c.st+(c.g==='inf'?'-inf':'')}
+const zInf=()=>Z&&Z.c.g==='inf';
+const zDia=()=>zInf()?'∞':'◆'.repeat(Z.gold);
 /* c : {lv, ex, st} ; o : {goal, fen, me, title, onDone} pour un défi de leçon */
 function zBegin(c,o={}){const st=ZST.find(x=>x.k===c.st)||ZST[0];const ex=ZEX.find(x=>x.k===c.ex)||ZEX[0];
  Z={c,o,st,ex,me:o.me||st.me,tok:0,turn:0,gold:3,tries:1,useful:0,bestRun:o.goal?0:(S.zero[zKey(c)]||{}).best||0};zNew()}
@@ -1200,7 +1205,7 @@ function zStart(c){closePop();stopGames();setAna(false);document.body.classList.
  PL={zero:1,t0:Date.now()};$('#pbody').style.setProperty('--nc','#c2367a');M={name:'player'};zBegin(c)}
 function zHead(){const goal=Z.o.goal;return`<span class="tag ztag">${esc(Z.o.title||'Le chemin d\'or')} · ${esc(LEVELS[Z.c.lv].n)} · ${esc(Z.ex.n)}</span>
  <div class="zscore"><div><b id="zU">${Z.useful}</b><small>coups utiles</small></div><div><b id="zR">${goal||Z.bestRun}</b><small>${goal?'objectif':'record'}</small></div><div><b>${Z.tries}</b><small>essai</small></div></div>
- <div class="zgold"><span>Autour de son roi : <b id="zK">–</b></span><span class="zch" id="zC">${'◆'.repeat(Z.gold)}</span></div><p class="ztech" id="zT">Aucun mouvement inutile.</p><p class="pmsg" id="pmsg"></p>`}
+ <div class="zgold"><span>Autour de son roi : <b id="zK">–</b></span><span class="zch" id="zC">${zDia()}</span></div><p class="ztech" id="zT">Aucun mouvement inutile.</p><p class="pmsg" id="pmsg"></p>`}
 function zNew(){$('#pbody').classList.remove('zfail');Z.tok++;Z.useful=0;Z.pre=null;Z.gold=3;Z.lastEv=null;Z.wait=true;Z.target=Z.o.goal||Math.max(Z.bestRun,20);const tok=Z.tok;
  zTop();$('#pbar').style.width='0%';
  boardStep(zHead());setPos(Z.o.fen||START,Z.me);if(!Z.o.fen)for(const s of Z.st.l.split(' ').filter(Boolean)){const m=new Chess(G.fen()).move(s);applyUci(m.from+m.to,true)}
@@ -1208,11 +1213,11 @@ function zNew(){$('#pbody').classList.remove('zfail');Z.tok++;Z.useful=0;Z.pre=n
  pmsg(Z.tries===1?(Z.o.goal?`Fais ${Z.o.goal} coups utiles d'affilée.`:'Chaque coup doit servir.'):'On recommence. Ne refais pas la même erreur.','info');
  setTimeout(()=>{if(!zOk(tok))return;G.turn()===Z.me?zMyTurn():zBot(tok)},350)}
 function zTop(){$('#hearts').innerHTML=`<span class="atry">${Z.useful} ✓ · essai ${Z.tries}</span>`}
-function zFoot(){foot({nobtn:1,sec:[[`Rectangle d'or ${'◆'.repeat(Z.gold)||'(vide)'}`,zGold],['Recommencer',()=>{if(Z){Z.tries++;zNew()}}]]});const c=$('#zC');if(c)c.textContent='◆'.repeat(Z.gold);const b=$('#pfoot [data-s="0"]');if(b)b.classList.add('goldb')}
-function zMyTurn(){if(zEnd())return;Z.preFen=G.fen();Z.turn++;Z.reveal=0;Z.cur=null;Z.pre=E.ready?analyse(Z.preFen,{depth:11}):null;Z.wait=false;const tok=Z.tok,id=Z.turn;if(Z.pre)Z.pre.then(r=>zGuide(tok,id,r))}
+function zFoot(){const lb=Z.reveal===2?'Cacher l\'or':Z.reveal===1?`Tout le chemin ${zDia()||'(vide)'}`:`Rectangle d'or ${zDia()||'(vide)'}`;foot({nobtn:1,sec:[[lb,zGold],['Recommencer',()=>{if(Z){Z.tries++;zNew()}}]]});const c=$('#zC');if(c)c.textContent=zDia();const b=$('#pfoot [data-s="0"]');if(b)b.classList.add('goldb')}
+function zMyTurn(){if(zEnd())return;Z.preFen=G.fen();Z.turn++;Z.reveal=0;Z.cur=null;zFoot();Z.pre=E.ready?analyse(Z.preFen,{depth:11}):null;Z.wait=false;const tok=Z.tok,id=Z.turn;if(Z.pre)Z.pre.then(r=>zGuide(tok,id,r))}
 function zEnd(){if(!G.game_over())return false;Z.wait=true;
  if(G.in_checkmate()){G.turn()===Z.me?zFail(null,null,'Tu es maté.'):zWin('Échec et mat !')}else zWin('Partie nulle.',true);return true}
-async function zMove(u){if(!canMove())return;const tok=Z.tok;Z.wait=true;boardEl.classList.remove('mateglow');const fen0=G.fen();const mv=applyUci(u);if(!mv)return;
+async function zMove(u){if(!canMove())return;const tok=Z.tok;Z.wait=true;const fen0=G.fen();const mv=applyUci(u);if(!mv)return;Z.reveal=0;zFoot();
  if(G.in_checkmate())return zWin('Échec et mat !');
  pmsg('Stockfish juge ton coup…','info');
  let pre=Z.pre?await Z.pre:null;if(!zOk(tok))return;let mine=pre,loss=0;
@@ -1220,7 +1225,7 @@ async function zMove(u){if(!canMove())return;const tok=Z.tok;Z.wait=true;boardEl
   if(loss>Z.ex.t){pmsg('Je vérifie plus en profondeur…','info');const p2=await analyse(fen0,{depth:13});if(!zOk(tok))return;
    if(p2&&p2.best===u)loss=0;else{const m2=await analyse(fen0,{depth:13,moves:u});if(!zOk(tok))return;if(p2&&m2){pre=p2;mine=m2;loss=zWp(p2,fen0)-zWp(m2,fen0)}}}}
  if(loss>Z.ex.t)return zFail(mv,{pre,mine,fen0,loss});
- Z.useful++;const z=$('#zU');if(z)z.textContent=Z.useful;zTop();if(Z.useful%5===0&&Z.gold<5){Z.gold++;zFoot();toast('+1 rectangle d\'or');}$('#pbar').style.width=Math.min(100,Z.useful/Z.target*100)+'%';
+ Z.useful++;const z=$('#zU');if(z)z.textContent=Z.useful;zTop();if(!zInf()&&Z.useful%5===0&&Z.gold<5){Z.gold++;zFoot();toast('+1 rectangle d\'or');}$('#pbar').style.width=Math.min(100,Z.useful/Z.target*100)+'%';
  if(!Z.o.goal&&Z.useful>Z.bestRun){Z.bestRun=Z.useful;const zr=$('#zR');if(zr)zr.textContent=Z.useful;const k=zKey(Z.c);S.zero[k]=Object.assign(S.zero[k]||{},{best:Z.useful});save();if(Z.useful>=15)stepDone('zero')}
  pmsg(pre&&u===pre.best?pick(['Le meilleur coup !','Parfait.','Exactement le coup de Stockfish.']):pick(['Coup utile.','Bien joué.','Ça tient.','Bon coup.']),'ok');
  if(Z.o.goal&&Z.useful>=Z.o.goal)return zWin(`${Z.o.goal} coups utiles d'affilée.`);
@@ -1322,7 +1327,7 @@ async function runStep(k){const T=ensureToday();const n=T.n,l=LS[n-1];
  if(k==='ex'){AUTO=n;location.hash='#test-'+n;return}
  if(k==='warm')return visStart();
  if(k==='warmOld'){try{await loadPuzzles()}catch(e){toast('Impossible de charger les exercices.');return}location.hash='#entrainement';setTimeout(()=>startSession(warmPuzzles(),{warm:true}),30);return}
- if(k==='zero'){if(!E.ready){toast('Stockfish charge encore, patiente quelques secondes.');return}return zStart(Object.assign({lv:4,ex:'n',st:'evans'},S.prefs.z||{}))}
+ if(k==='zero'){if(!E.ready){toast('Stockfish charge encore, patiente quelques secondes.');return}return zStart(Object.assign({lv:4,ex:'n',st:'evans',g:'inf'},S.prefs.z||{}))}
  if(k==='tech'){const key=(l.dr||[]).find(x=>!S.drills[x])||(l.dr||[])[0]||DRILLROT[n%DRILLROT.length];location.hash='#finales';setTimeout(()=>startDrill(key),30);return}
  if(k==='partie'){location.hash='#jouer';setTimeout(()=>startGame(+(S.prefs.lv??3),S.prefs.col||'w',null,'10+5'),30);return}
  if(k==='ana'){location.hash='#jouer';setTimeout(()=>{if(GM&&GM.over&&!GM.rev)gmAnalyse();else if(GM&&!GM.over)toast('Termine d\'abord ta partie.');else if(!GM)toast('Joue d\'abord la partie de l\'étape 5.')},30)}}
